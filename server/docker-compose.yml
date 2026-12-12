@@ -1,0 +1,41 @@
+# Touchline league server behind Caddy, which gets and renews an HTTPS
+# certificate for your domain by itself.
+#
+#   cd server
+#   echo "DOMAIN=football.example.com" > .env     # a domain pointing at this server
+#   docker compose up -d --build
+#
+# No domain yet? Set DOMAIN=:80 to serve plain HTTP on port 80 (fine for a
+# quick test, not for real use: tokens would cross the internet unencrypted).
+services:
+  touchline:
+    build:
+      context: ..
+      dockerfile: server/Dockerfile
+    restart: unless-stopped
+    environment:
+      - MAX_LEAGUES=50
+    volumes:
+      - touchline-data:/data
+    expose:
+      - "8080"
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - touchline
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      - DOMAIN=${DOMAIN:?Set DOMAIN in server/.env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  touchline-data:
+  caddy-data:
+  caddy-config:

@@ -28,6 +28,10 @@ The `TouchlineUITests` suite covers live play through half-time, an instant resu
 
 After each release, run `node tools/publish-website.js` to put the new IPA on the Gooners LLC website.
 
+## Online leagues
+
+`server/` is a league server for playing friends: each manager takes a club, the server plays every match with the game's own engine, and a web client lets you play from any phone browser. See [server/README.md](server/README.md) to run it with Docker.
+
 ## Crowd sound
 
 `Touchline/Sounds` holds public-domain (CC0) recordings from Freesound, listed in `Touchline/Sounds/CREDITS.md`. `tools/build-crowd-sounds.js` rebuilds them from the source files.
