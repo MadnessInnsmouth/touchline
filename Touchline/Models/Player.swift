@@ -343,7 +343,12 @@ public struct Player: Codable, Identifiable, Hashable {
     
     /// An amount (held in pounds) in the currency of the user's league.
     public static func formatCurrency(_ amount: Int) -> String {
-        let c = Currency.active
+        formatCurrency(amount, in: Currency.active)
+    }
+
+    /// Money in a given currency, whatever the user's club uses: the club
+    /// picker shows a Spanish club's budget in euros before you sign.
+    public static func formatCurrency(_ amount: Int, in c: Currency) -> String {
         let value = Double(amount) * c.rate
         let sign = value < 0 ? "-" : ""
         let v = abs(value)
@@ -360,7 +365,10 @@ public struct Player: Codable, Identifiable, Hashable {
 
     /// A VoiceOver-friendly spoken amount, e.g. "96 million pounds".
     public static func spokenCurrency(_ amount: Int) -> String {
-        let c = Currency.active
+        spokenCurrency(amount, in: Currency.active)
+    }
+
+    public static func spokenCurrency(_ amount: Int, in c: Currency) -> String {
         let value = Double(amount) * c.rate
         let sign = value < 0 ? "minus " : ""
         let v = abs(value)
@@ -426,33 +434,60 @@ public struct Player: Codable, Identifiable, Hashable {
     /// A believable weekly wage for a player. Scales steeply with ability so
     /// elite players earn six figures while squad players earn a modest sum.
     public static func calculateWage(overall: Int, age: Int, tier: LeagueTier) -> Int {
-        // Base curve calibrated so an 85-overall earns ~£110k/wk, a 65 ~£12k/wk
-        // and a 95-overall superstar ~£330k/wk at the top of the game.
-        let curve = 1_309.0 * pow(1.117, Double(max(0, overall - 45)))
-        // Country and division scale the money on offer.
-        let countryFactor: Double = {
-            switch tier.country {
-            case .england, .spain, .italy, .germany: return 1.0
-            case .france: return 0.8
-            case .portugal, .netherlands, .turkey, .scotland, .belgium: return 0.6
-            default: return 0.45
-            }
-        }()
-        let levelFactor: Double = {
-            switch tier.level {
-            // Lower divisions pay less, but not the near-minimum wages the
-            // steep ability curve alone produced (League Two players were on
-            // £500 a week; the real average is nearer £1,500).
-            case 1: return 1.0
-            case 2: return 0.35
-            case 3: return 0.40
-            default: return 0.50
-            }
-        }()
+        // Base curve, Premier League money: a 75-overall squad player earns
+        // about £45k a week, an 85 about £150k and a 95-overall superstar
+        // over £500k, as Haaland does.
+        let curve = 1_150.0 * pow(1.13, Double(max(0, overall - 45)))
+        let weekly0 = curve * wageLevel(for: tier)
         // Younger players earn slightly less for the same ability.
         let ageFactor = age < 21 ? 0.75 : (age < 24 ? 0.9 : 1.0)
-        let weekly = curve * countryFactor * levelFactor * ageFactor
+        let weekly = weekly0 * ageFactor
         return max(500, Int((weekly / 100).rounded() * 100))
+    }
+
+    /// The pay scale before the real-economy update, kept to re-base wages
+    /// in older saves.
+    static func legacyWage(overall: Int, age: Int, tier: LeagueTier) -> Int {
+        let curve = 1_309.0 * pow(1.117, Double(max(0, overall - 45)))
+        let countryFactor: Double
+        switch tier.country {
+        case .england, .spain, .italy, .germany: countryFactor = 1.0
+        case .france: countryFactor = 0.8
+        case .portugal, .netherlands, .turkey, .scotland, .belgium: countryFactor = 0.6
+        default: countryFactor = 0.45
+        }
+        let levelFactor: Double = [1: 1.0, 2: 0.35, 3: 0.40][tier.level] ?? 0.50
+        let ageFactor = age < 21 ? 0.75 : (age < 24 ? 0.9 : 1.0)
+        return max(500, Int((curve * countryFactor * levelFactor * ageFactor / 100).rounded() * 100))
+    }
+
+    /// What a division pays for the same ability, relative to the Premier
+    /// League. The Championship pays nearly top-flight money (wages there
+    /// run close to turnover); the Saudi Pro League pays more; most second
+    /// tiers abroad pay well under half.
+    public static func wageLevel(for tier: LeagueTier) -> Double {
+        let country: Double
+        switch tier.country {
+        case .england: country = 1.0
+        case .saudiArabia: country = 1.15
+        case .spain, .germany, .italy: country = 0.82
+        case .france: country = 0.7
+        case .portugal, .netherlands, .turkey: country = 0.55
+        case .scotland, .belgium, .brazil, .mexico, .unitedStates, .russia: country = 0.45
+        case .argentina, .austria, .switzerland, .denmark, .greece, .japan: country = 0.36
+        default: country = 0.3
+        }
+        let level: Double
+        switch (tier.country, tier.level) {
+        case (_, 1): level = 1.0
+        case (.england, 2): level = 0.95
+        case (.england, 3): level = 0.8
+        case (.england, _): level = 0.7
+        case (_, 2): level = 0.5
+        case (_, 3): level = 0.42
+        default: level = 0.38
+        }
+        return country * level
     }
 }
 

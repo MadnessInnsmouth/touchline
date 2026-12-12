@@ -125,9 +125,9 @@ public enum ManagerBackground: String, Codable, CaseIterable, Identifiable, Hash
 
 // MARK: - Manager Profile
 
-/// The user's managerial persona. Purely cosmetic + reputation tracking; the
-/// match engine does not yet weight coaching attributes, but they are surfaced
-/// on the profile for flavour and future use.
+/// The user's managerial persona: identity, reputation and coaching
+/// attributes. The average of the four attributes nudges the team's
+/// performance on matchday (see GameState.coachingMultiplier).
 public struct ManagerProfile: Codable, Hashable {
     public var firstName: String
     public var lastName: String

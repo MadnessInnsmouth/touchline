@@ -120,6 +120,9 @@ extension OnlineLeague {
         // The computer's clubs choose their side as AI clubs do in a career.
         if isManaged(home.id) { home.ensureTacticalIntegrity() } else { home.prepareAIMatchday() }
         if isManaged(away.id) { away.ensureTacticalIntegrity() } else { away.prepareAIMatchday() }
+        // ... and a way of playing that suits them against this opponent.
+        if !isManaged(home.id) { MatchEngine.chooseAIStyle(for: home, against: away, isHome: true).apply(to: &home.tactics) }
+        if !isManaged(away.id) { MatchEngine.chooseAIStyle(for: away, against: home, isHome: false).apply(to: &away.tactics) }
         let homeBans = home.players.filter { $0.suspendedMatches > 0 }.reduce(into: [UUID: Int]()) { $0[$1.id] = $1.suspendedMatches }
         let awayBans = away.players.filter { $0.suspendedMatches > 0 }.reduce(into: [UUID: Int]()) { $0[$1.id] = $1.suspendedMatches }
 

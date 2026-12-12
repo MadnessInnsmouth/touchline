@@ -51,17 +51,32 @@ public struct InjuryEngine {
         carryingKnock: Bool,
         proneness knownProneness: Double? = nil
     ) -> Double {
-        var risk = knownProneness ?? proneness(of: player)
+        let base = baseMatchRisk(player: player, proneness: knownProneness ?? proneness(of: player))
+        return matchInjuryRisk(base: base, fatigue: fatigue, minute: minute, pressing: pressing, carryingKnock: carryingKnock)
+    }
+
+    /// The part of the risk fixed for the whole match: his body, his match
+    /// fitness, his age and his conditioning.
+    public static func baseMatchRisk(player: Player, proneness: Double) -> Double {
+        var risk = proneness
         // Short of match fitness: the classic soft-tissue injury.
         let fitness = player.matchFitness
         if fitness < 55 { risk *= 2.6 } else if fitness < 70 { risk *= 1.8 } else if fitness < 85 { risk *= 1.25 }
-        // Tired legs in the closing stages.
-        risk *= 1.0 + fatigue / 60.0
-        if minute > 75 { risk *= 1.2 }
         // Older bodies.
         if player.age >= 33 { risk *= 1.6 } else if player.age >= 30 { risk *= 1.25 } else if player.age <= 19 { risk *= 1.1 }
         // Conditioning.
         risk *= 1.25 - Double(player.attributes.stamina + player.attributes.strength) / 400.0
+        return risk
+    }
+
+    /// The minute's risk from the fixed part: tiredness, the closing stages,
+    /// the press and any knock.
+    public static func matchInjuryRisk(base: Double, fatigue: Double, minute: Int,
+                                       pressing: PressingIntensity, carryingKnock: Bool) -> Double {
+        var risk = base
+        // Tired legs in the closing stages.
+        risk *= 1.0 + fatigue / 60.0
+        if minute > 75 { risk *= 1.2 }
         switch pressing {
         case .high: risk *= 1.2
         case .medium: break

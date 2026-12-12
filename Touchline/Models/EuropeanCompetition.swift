@@ -442,18 +442,63 @@ public struct EuropeanCompetitionState: Codable, Identifiable, Hashable {
     }
 }
 
-/// UEFA-style money, in pounds: participation, per-win payments (a draw pays
-/// a third) and a winner's bonus.
+/// UEFA prize money for the 2024-27 cycle, in pounds (at €1.17): a starting
+/// fee, win and draw bonuses in the league phase, a ranking bonus for the
+/// final league-phase table, a fee for each knockout round reached and a
+/// bonus for the winner. The "value pillar" (UEFA's coefficient and
+/// TV-market money) is paid with the starting fee and follows the club's
+/// standing. A Champions League winner banks about £120m in all, as PSG
+/// did in 2024/25.
 public struct EuropeanPrizes {
     public let participation: Int
     public let win: Int
+    public let draw: Int
+    /// Per league-phase place from the bottom: 36th gets one share, 1st 36.
+    public let rankingShare: Int
+    public let topEightBonus: Int
+    public let topSixteenBonus: Int
+    /// Fee for reaching each knockout stage.
+    public let stageFees: [String: Int]
     public let championBonus: Int
+    /// Value-pillar money for the least and most marketable clubs.
+    public let valuePillar: ClosedRange<Int>
 
     public init(_ competition: EuropeanCompetition) {
         switch competition {
-        case .championsLeague: participation = 16_000_000; win = 1_800_000; championBonus = 15_000_000
-        case .europaLeague: participation = 4_000_000; win = 400_000; championBonus = 6_000_000
-        case .conferenceLeague: participation = 2_600_000; win = 250_000; championBonus = 4_000_000
+        case .championsLeague:
+            participation = 15_910_000; win = 1_795_000; draw = 598_000; rankingShare = 235_000
+            topEightBonus = 1_709_000; topSixteenBonus = 855_000
+            stageFees = ["Knockout Play-off": 855_000, "Round of 16": 9_400_000, "Quarter-Final": 10_680_000,
+                         "Semi-Final": 12_820_000, "Final": 15_810_000]
+            championBonus = 5_560_000
+            valuePillar = 2_500_000...34_000_000
+        case .europaLeague:
+            participation = 3_680_000; win = 385_000; draw = 128_000; rankingShare = 64_000
+            topEightBonus = 513_000; topSixteenBonus = 256_000
+            stageFees = ["Knockout Play-off": 256_000, "Round of 16": 1_500_000, "Quarter-Final": 2_140_000,
+                         "Semi-Final": 3_590_000, "Final": 5_980_000]
+            championBonus = 5_130_000
+            valuePillar = 500_000...4_000_000
+        case .conferenceLeague:
+            participation = 2_710_000; win = 342_000; draw = 114_000; rankingShare = 24_000
+            topEightBonus = 342_000; topSixteenBonus = 171_000
+            stageFees = ["Knockout Play-off": 171_000, "Round of 16": 684_000, "Quarter-Final": 1_110_000,
+                         "Semi-Final": 2_140_000, "Final": 3_420_000]
+            championBonus = 2_560_000
+            valuePillar = 250_000...1_700_000
         }
+    }
+
+    /// Value-pillar share for a club of this reputation.
+    public func valuePillar(reputation: Int) -> Int {
+        let x = max(0, min(1, Double(reputation - 55) / 42.0))
+        return valuePillar.lowerBound + Int(Double(valuePillar.upperBound - valuePillar.lowerBound) * x * x)
+    }
+
+    /// League-phase ranking bonus for a final place (1-based) out of `clubs`.
+    public func rankingBonus(place: Int, of clubs: Int) -> Int {
+        var amount = rankingShare * max(0, clubs - place + 1)
+        if place <= 8 { amount += topEightBonus } else if place <= 16 { amount += topSixteenBonus }
+        return amount
     }
 }

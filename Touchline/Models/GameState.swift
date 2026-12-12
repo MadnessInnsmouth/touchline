@@ -1111,6 +1111,9 @@ public final class GameState: Codable {
             var competition = europeanCompetitions[idx]
             let name = competition.competition.displayName
             let alreadyPlayed = Set(competition.fixtures.filter { $0.isPlayed }.map { $0.id })
+            let stagesBefore = Set(competition.fixtures.map { "\($0.homeClubId)|\($0.stage)" }
+                                   + competition.fixtures.map { "\($0.awayClubId)|\($0.stage)" })
+            let leaguePhaseWasComplete = competition.leaguePhaseComplete
             // Ties the manager played as a match day keep their real score.
             var playedByUser: [String: MatchResult] = [:]
             for tie in competition.fixtures where tie.matchweek == week && !tie.isPlayed {
@@ -1124,13 +1127,15 @@ public final class GameState: Codable {
                 return self.playEuropeanMatch(home: home, away: away, competition: name, week: week)
             }
 
-            // Pay UEFA-style result money and report the user's results.
+            // UEFA money: win and draw bonuses in the league phase only.
             let prizes = EuropeanPrizes(competition.competition)
             for fixture in competition.fixtures where fixture.isPlayed && !alreadyPlayed.contains(fixture.id) {
-                let homeWon = fixture.homeGoals > fixture.awayGoals
-                let draw = fixture.homeGoals == fixture.awayGoals
-                payEuropeanMoney(fixture.homeClubId, homeWon ? prizes.win : (draw ? prizes.win / 3 : 0))
-                payEuropeanMoney(fixture.awayClubId, !homeWon && !draw ? prizes.win : (draw ? prizes.win / 3 : 0))
+                if fixture.stage == "League Phase" {
+                    let homeWon = fixture.homeGoals > fixture.awayGoals
+                    let draw = fixture.homeGoals == fixture.awayGoals
+                    payEuropeanMoney(fixture.homeClubId, homeWon ? prizes.win : (draw ? prizes.draw : 0))
+                    payEuropeanMoney(fixture.awayClubId, !homeWon && !draw ? prizes.win : (draw ? prizes.draw : 0))
+                }
                 if let uid = userClubId, fixture.homeClubId == uid || fixture.awayClubId == uid {
                     let stage = fixture.stage + (fixture.leg > 0 ? ", leg \(fixture.leg)" : "")
                     addNews(
@@ -1139,6 +1144,37 @@ public final class GameState: Codable {
                         category: .general,
                         sender: name
                     )
+                }
+            }
+
+            // The league-phase ranking bonus, once the table is final.
+            if !leaguePhaseWasComplete && competition.leaguePhaseComplete {
+                let table = competition.table()
+                for (index, row) in table.enumerated() {
+                    let bonus = prizes.rankingBonus(place: index + 1, of: table.count)
+                    payEuropeanMoney(row.clubId, bonus)
+                    if row.clubId == userClubId {
+                        addNews(headline: "\(competition.competition.displayName) Ranking Bonus",
+                                body: "Finishing \(index + 1)\(standingRankSuffix(index + 1)) in the league phase is worth \(Player.formatCurrency(bonus)) from UEFA.",
+                                category: .board, sender: competition.competition.displayName)
+                    }
+                }
+            }
+            // A fee for every knockout round reached (once, though a
+            // two-legged tie has two fixtures).
+            var paidNow = Set<String>()
+            for fixture in competition.fixtures {
+                guard let fee = prizes.stageFees[fixture.stage] else { continue }
+                for club in [fixture.homeClubId, fixture.awayClubId] {
+                    let key = "\(club)|\(fixture.stage)"
+                    guard !stagesBefore.contains(key) else { continue }
+                    guard paidNow.insert(key).inserted else { continue }
+                    payEuropeanMoney(club, fee)
+                    if club == userClubId {
+                        addNews(headline: "Through to the \(fixture.stage)",
+                                body: "Reaching the \(competition.competition.displayName) \(fixture.stage.lowercased()) earns \(Player.formatCurrency(fee)) from UEFA.",
+                                category: .board, sender: competition.competition.displayName)
+                    }
                 }
             }
 
@@ -1176,6 +1212,8 @@ public final class GameState: Codable {
         let userManagesAway = awayClub.isUserClub && gameMode == .manageClub
         if !userManagesHome { homeClub.prepareAIMatchday() }
         if !userManagesAway { awayClub.prepareAIMatchday() }
+        if !userManagesHome { MatchEngine.chooseAIStyle(for: homeClub, against: awayClub, isHome: true).apply(to: &homeClub.tactics) }
+        if !userManagesAway { MatchEngine.chooseAIStyle(for: awayClub, against: homeClub, isHome: false).apply(to: &awayClub.tactics) }
         var discipline: [UUID: (Int, Int)] = [:]
         for player in homeClub.players + awayClub.players {
             discipline[player.id] = (player.suspendedMatches, player.yellowCards)
@@ -1269,12 +1307,15 @@ public final class GameState: Codable {
     /// Participation fees for every club entered in a European competition.
     private func payEuropeanParticipationFees() {
         for competition in europeanCompetitions {
-            let fee = EuropeanPrizes(competition.competition).participation
-            for id in competition.participantClubIds { payEuropeanMoney(id, fee) }
+            let prizes = EuropeanPrizes(competition.competition)
+            for id in competition.participantClubIds {
+                payEuropeanMoney(id, prizes.participation + prizes.valuePillar(reputation: club(withId: id)?.reputation ?? 60))
+            }
             if let uid = userClubId, competition.participantClubIds.contains(uid) {
+                let pillar = prizes.valuePillar(reputation: userClub?.reputation ?? 60)
                 addNews(
                     headline: "\(competition.competition.displayName) Draw",
-                    body: "We are in this season's \(competition.competition.displayName), worth \(Player.formatCurrency(fee)) just for taking part.",
+                    body: "We are in this season's \(competition.competition.displayName). UEFA pays a \(Player.formatCurrency(prizes.participation)) starting fee and \(Player.formatCurrency(pillar)) from its coefficient and TV-market pot, with \(Player.formatCurrency(prizes.win)) for every league-phase win and \(Player.formatCurrency(prizes.draw)) for a draw.",
                     category: .general,
                     sender: competition.competition.displayName
                 )
@@ -2112,20 +2153,6 @@ public final class GameState: Codable {
         }
     }
 
-    /// Prize money for winning a tie in the given round.
-    private func cupPrize(roundIndex: Int, of roundCount: Int, country: LeagueCountry) -> Int {
-        let scale: Double
-        switch country {
-        case .england, .spain, .italy, .germany, .france: scale = 1.0
-        case .portugal, .netherlands, .turkey, .scotland, .belgium, .brazil, .argentina: scale = 0.5
-        default: scale = 0.3
-        }
-        // Escalates towards the final: the last round pays the most.
-        let stepsFromFinal = roundCount - 1 - roundIndex
-        let base = 2_400_000.0 / pow(2.0, Double(stepsFromFinal))
-        return max(25_000, Int(base * scale))
-    }
-
     /// Advances cups whose current round has been fully played: pays prize
     /// money, then draws the next round or crowns the winner.
     public func progressDomesticCups() {
@@ -2148,24 +2175,29 @@ public final class GameState: Codable {
                 }
                 winners.append(winner)
                 let loser = winner == tie.homeClubId ? tie.awayClubId : tie.homeClubId
-                let prize = cupPrize(roundIndex: cup.currentRoundIndex, of: cup.rounds.count, country: cup.country)
-                if let w = clubs.firstIndex(where: { $0.id == winner }) {
-                    clubs[w].finances.balance += prize
-                    clubs[w].finances.transferBudget += prize / 2
-                    if clubs[w].isUserClub { seasonLedger?.prizeMoney += prize }
+                // Real prize funds: the FA Cup pays £2m to the winner of the
+                // final and £1m to the runner-up; early rounds are worth
+                // tens of thousands.
+                let prize = CupMoney.prize(for: cup, roundIndex: cup.currentRoundIndex, winner: true)
+                let consolation = CupMoney.prize(for: cup, roundIndex: cup.currentRoundIndex, winner: false)
+                for (id, amount) in [(winner, prize), (loser, consolation)] where amount > 0 {
+                    guard let i = clubs.firstIndex(where: { $0.id == id }) else { continue }
+                    clubs[i].finances.balance += amount
+                    clubs[i].finances.transferBudget += amount / 2
+                    if clubs[i].isUserClub { seasonLedger?.prizeMoney += amount }
                 }
                 if let uid = userClubId {
                     if loser == uid {
                         addNews(
                             headline: "Out of the \(cup.name)",
-                            body: "\(clubName(for: winner)) knocked us out in the \(cup.currentRoundName.lowercased()).",
+                            body: "\(clubName(for: winner)) knocked us out in the \(cup.currentRoundName.lowercased())." + (consolation > 0 ? " The run is still worth \(Player.formatCurrency(consolation)) in prize money." : ""),
                             category: .general,
                             sender: "\(cup.name)"
                         )
                     } else if winner == uid && cup.currentRoundIndex < cup.rounds.count - 1 {
                         addNews(
                             headline: "Through in the \(cup.name)",
-                            body: "Victory over \(clubName(for: loser)) takes us into the next round and earns \(Player.formatCurrency(prize)) in prize money.",
+                            body: "Victory over \(clubName(for: loser)) takes us into the next round" + (prize > 0 ? " and earns \(Player.formatCurrency(prize)) in prize money." : "."),
                             category: .general,
                             sender: "\(cup.name)"
                         )
@@ -2413,6 +2445,9 @@ public final class GameState: Codable {
         let assistantRotates = matchSettings.assistantRotatesTiredPlayers
         if !userManages(homeClub) { homeClub.prepareAIMatchday() } else if assistantRotates && !matchSettings.autoSelectMatchdayLineup { homeClub.rotateTiredStarters() }
         if !userManages(awayClub) { awayClub.prepareAIMatchday() } else if assistantRotates && !matchSettings.autoSelectMatchdayLineup { awayClub.rotateTiredStarters() }
+        // AI managers pick a way of playing for this opponent.
+        if !userManages(homeClub) { MatchEngine.chooseAIStyle(for: homeClub, against: awayClub, isHome: true).apply(to: &homeClub.tactics) }
+        if !userManages(awayClub) { MatchEngine.chooseAIStyle(for: awayClub, against: homeClub, isHome: false).apply(to: &awayClub.tactics) }
         
         // Snapshot pre-match bans. Players who were already suspended when the
         // fixture kicked off have now served one match of that ban.
@@ -5141,6 +5176,9 @@ public final class GameState: Codable {
                 honours.append("\(userClub.leagueTier.displayName) Champions")
             }
             honours.append(contentsOf: userCupWins)
+            for competition in europeanCompetitions where competition.championClubId == userClub.id {
+                honours.append("\(competition.competition.displayName) Winners")
+            }
             userSeasonSnapshot = (
                 club: userClub,
                 position: position + 1,
@@ -5222,6 +5260,11 @@ public final class GameState: Codable {
             return dest
         }
         
+        // A season of parachute money has been paid.
+        for i in clubs.indices where !clubs[i].finances.parachutePayments.isEmpty {
+            clubs[i].finances.parachutePayments.removeFirst()
+        }
+
         // Apply promotions.
         for (fromTier, clubIds) in promotions {
             guard let toTier = destinationTierForPromotion(from: fromTier) else { continue }
@@ -5265,6 +5308,7 @@ public final class GameState: Codable {
         let promotedIds = Set((promotions.values.flatMap { $0 } + playOffPromotions.values.flatMap { $0 }).filter { moved.contains($0) })
         let relegatedIds = Set(relegations.values.flatMap { $0 }.filter { moved.contains($0) })
         evolveClubReputations(finalTables: finalTables, promoted: promotedIds, relegated: relegatedIds)
+        refreshCentralIncome()
         checkSeasonAchievements(finalTables: finalTables, promoted: userClubId.map { promotedIds.contains($0) } ?? false)
 
         // The owner's tenure record.
@@ -5292,30 +5336,32 @@ public final class GameState: Codable {
             judgeSeasonObjective(position: review.position, teams: teams, promoted: promotedIds.contains(uid))
         }
 
-        // Distribute merit prize money based on final standings.
-        // Merit money is a share of each club's own broadcast income (which
-        // already reflects its country and division): champions earn half as
-        // much again, the bottom club a tenth. Flat Premier League-sized sums
-        // used to pay Scottish and French clubs fortunes.
+        // Merit money by final position, from each division's real
+        // distribution (`LeagueEconomy`): in the Premier League £2.66m a
+        // place, £53.1m to the champions. Divisions that share their money
+        // flatly (the EFL, MLS) pay none.
         for (tier, table) in finalTables {
+            let economy = LeagueEconomy.of(tier)
             let n = max(1, table.count)
             for (idx, standing) in table.enumerated() {
-                let ratio = Double(n - idx) / Double(n)
-                guard let clubTv = broadcastIncomeThisSeason[standing.clubId] else { continue }
-                let prize = max(50_000, Int(Double(clubTv) * (0.1 + 0.4 * ratio)))
-                if let cIdx = clubs.firstIndex(where: { $0.id == standing.clubId }) {
+                guard let cIdx = clubs.firstIndex(where: { $0.id == standing.clubId }) else { continue }
+                let prize = economy.merit(position: idx + 1, of: n)
+                if prize > 0 {
                     clubs[cIdx].finances.balance += prize
                     clubs[cIdx].finances.transferBudget += prize / 2
-                    if standing.clubId == userClubId {
-                        seasonLedger?.prizeMoney += prize
-                        addNews(
-                            headline: "Prize Money: \(Player.formatCurrency(prize)) Awarded",
-                            body: "\(clubs[cIdx].name) banked \(Player.formatCurrency(prize)) for finishing in \(idx + 1)\(standingRankSuffix(idx + 1)) place in the \(tier.displayName).",
-                            category: .board,
-                            sender: "League Committee"
-                        )
-                    }
                 }
+                guard standing.clubId == userClubId else { continue }
+                if prize > 0 { seasonLedger?.prizeMoney += prize }
+                let central = broadcastIncomeThisSeason[standing.clubId] ?? clubs[cIdx].finances.tvIncome
+                let place = "\(idx + 1)\(standingRankSuffix(idx + 1))"
+                addNews(
+                    headline: prize > 0 ? "Merit Payment: \(Player.formatCurrency(prize))" : "League Money for the Season",
+                    body: prize > 0
+                        ? "Finishing \(place) in the \(tier.displayName) earns \(Player.formatCurrency(prize)) in merit money. Through the season the league also paid \(Player.formatCurrency(central)) in central broadcast and commercial money, so the season was worth \(Player.formatCurrency(central + prize)) from the league in all."
+                        : "The \(tier.displayName) shares its money flatly, with no payment for league position. The club received \(Player.formatCurrency(central)) in central money through the season.",
+                    category: .board,
+                    sender: "League Committee"
+                )
             }
         }
 
@@ -5487,28 +5533,39 @@ public final class GameState: Codable {
     /// Attendance follows reputation.
     private func evolveClubReputations(finalTables: [LeagueTier: [LeagueStanding]],
                                        promoted: Set<UUID>, relegated: Set<UUID>) {
-        let europeans = Set(europeanCompetitions.flatMap { $0.participantClubIds })
-        let trophyWinners = Set(domesticCups.compactMap { $0.championClubId }
-                                + europeanCompetitions.compactMap { $0.championClubId })
-        for (_, table) in finalTables {
+        let cupWinners = Set(domesticCups.compactMap { $0.championClubId })
+        // A long European run builds a name across the continent.
+        var europeanRun: [UUID: Double] = [:]
+        for competition in europeanCompetitions {
+            for id in competition.participantClubIds {
+                europeanRun[id, default: 0] += competition.runValue(for: id) * competition.competition.prestigeWeight
+            }
+        }
+        for (tableTier, table) in finalTables {
             let n = table.count
             guard n > 1 else { continue }
             let ids = table.map { $0.clubId }
             let byReputation = ids.sorted { (club(withId: $0)?.reputation ?? 0) > (club(withId: $1)?.reputation ?? 0) }
             let divisionAverage = Double(ids.compactMap { club(withId: $0)?.reputation }.reduce(0, +)) / Double(n)
+            let prestige = Double(tableTier.prestige)
             for (index, id) in ids.enumerated() {
                 guard let cIdx = clubs.firstIndex(where: { $0.id == id }) else { continue }
                 let position = index + 1
                 let expected = (byReputation.firstIndex(of: id) ?? index) + 1
                 var delta = Double(expected - position) / max(2.0, Double(n) / 6.0)
                 delta = max(-3, min(3, delta))
-                if index == 0 { delta += 2 }                 // champions
+                if index == 0 { delta += 1 + prestige / 40 }     // champions: a Premier League title is worth more
                 if promoted.contains(id) { delta += 4 }
                 if relegated.contains(id) { delta -= 4 }
-                if trophyWinners.contains(id) { delta += 2 }
-                if europeans.contains(id) { delta += 1 }
-                // Mean reversion toward the division's typical stature.
+                if cupWinners.contains(id) { delta += 0.5 + prestige / 80 }
+                // Up to five points for winning the Champions League.
+                delta += min(5, (europeanRun[id] ?? 0) * 0.55)
+                // Mean reversion toward the division's typical stature, and a
+                // soft ceiling: a club cannot outgrow its league by much.
                 delta += (divisionAverage - Double(clubs[cIdx].reputation)) * 0.03
+                let ceiling = prestige + 22
+                if Double(clubs[cIdx].reputation) > ceiling { delta -= (Double(clubs[cIdx].reputation) - ceiling) * 0.15 }
+                delta = max(-7, min(8, delta))
                 let newRep = max(15, min(99, clubs[cIdx].reputation + Int(delta.rounded())))
                 if clubs[cIdx].isUserClub && newRep != clubs[cIdx].reputation {
                     addNews(
@@ -5645,6 +5702,16 @@ public final class GameState: Codable {
         }
     }
     
+    /// Central money for the coming season: the division's equal share, the
+    /// club's star share at its new reputation, and any parachute payment.
+    func refreshCentralIncome() {
+        for i in clubs.indices {
+            let economy = LeagueEconomy.of(clubs[i].leagueTier)
+            clubs[i].finances.tvIncome = economy.centralIncome(reputation: clubs[i].reputation)
+                + (clubs[i].finances.parachutePayments.first ?? 0)
+        }
+    }
+
     /// Moves a club into a new tier, updating both the club record and the league membership lists.
     public func moveClub(_ clubId: UUID, to newTier: LeagueTier) {
         guard let clubIdx = clubs.firstIndex(where: { $0.id == clubId }) else { return }
@@ -5663,7 +5730,20 @@ public final class GameState: Codable {
         )
         clubs[clubIdx].finances.transferBudget = newFinances.transferBudget
         clubs[clubIdx].finances.wageBudget = newFinances.wageBudget
-        clubs[clubIdx].finances.tvIncome = newFinances.tvIncome
+        // Parachute payments soften relegation from a top flight that pays
+        // them (two seasons from the Premier League: £49m, then £40m).
+        let oldEconomy = LeagueEconomy.of(oldTier)
+        if oldTier.country == newTier.country && newTier.level > oldTier.level && oldTier.level == 1 && !oldEconomy.parachute.isEmpty {
+            clubs[clubIdx].finances.parachutePayments = oldEconomy.parachute
+            if clubs[clubIdx].isUserClub {
+                addNews(headline: "Parachute Payments",
+                        body: "Relegation from the \(oldTier.displayName) comes with parachute money: \(oldEconomy.parachute.map { Player.formatCurrency($0) }.joined(separator: ", then ")) over the next \(oldEconomy.parachute.count == 1 ? "season" : "\(oldEconomy.parachute.count) seasons"), on top of the \(newTier.displayName)'s own central money.",
+                        category: .board, sender: "League Committee")
+            }
+        } else if newTier.level < oldTier.level {
+            clubs[clubIdx].finances.parachutePayments = []
+        }
+        clubs[clubIdx].finances.tvIncome = newFinances.tvIncome + (clubs[clubIdx].finances.parachutePayments.first ?? 0)
         clubs[clubIdx].finances.matchdayIncome = newFinances.matchdayIncome
         clubs[clubIdx].finances.sponsorshipIncome = newFinances.sponsorshipIncome
         clubs[clubIdx].finances.merchandiseIncome = newFinances.merchandiseIncome
@@ -6142,17 +6222,6 @@ public final class GameState: Codable {
         )
         manager.careerHistory.append(record)
 
-        // Reputation drifts toward a target based on league strength and finish.
-        let tierBonus: Int
-        switch club.leagueTier.level {
-        case 1: tierBonus = club.leagueTier.country == .england ? 25 : 20
-        case 2: tierBonus = 15
-        case 3: tierBonus = 8
-        default: tierBonus = 3
-        }
-        let positionPenalty = min(20, max(0, position - 1) * 2)
-        let target = min(100, max(5, club.reputation / 2 + tierBonus - positionPenalty))
-        manager.reputation = (manager.reputation * 2 + target) / 3
         manager.age += 1
 
         // Coaching is judged against expectations: where the club "should"
@@ -6184,26 +6253,71 @@ public final class GameState: Codable {
             default: manager.defending = max(1, manager.defending - 1)
             }
         }
-        // Overachieving and silverware make a manager's name, too.
-        manager.reputation = min(100, manager.reputation + max(0, beatBy) / 2 + trophies * 3)
+        // Reputation: what the season was worth (the size of the job, the
+        // stage it was on, beating expectations, silverware) pulls the name
+        // towards it. Names are built faster than they are lost, and no
+        // single season makes or breaks a career.
+        let previousReputation = manager.reputation
+        manager.reputation = updatedManagerReputation(club: club, position: position, tableSize: tableSize,
+                                                      expected: expected, honours: honours)
+        let reputationChange = manager.reputation - previousReputation
         if gains >= 4 {
             let summary = trophies > 0
                 ? "\(trophies) \(trophies == 1 ? "trophy" : "trophies") and a\(position)\(position == 1 ? "st" : position == 2 ? "nd" : position == 3 ? "rd" : "th")-place finish with a side expected to come \(expected)\(expected == 1 ? "st" : expected == 2 ? "nd" : expected == 3 ? "rd" : "th")"
                 : "finishing \(position)\(position == 1 ? "st" : position == 2 ? "nd" : position == 3 ? "rd" : "th") with a side expected to come \(expected)\(expected == 1 ? "st" : expected == 2 ? "nd" : expected == 3 ? "rd" : "th")"
             addNews(
                 headline: "Your Coaching Reputation Grows",
-                body: "The game has noticed: \(summary). Your coaching rating rises to \(manager.overallCoaching) and your reputation to \(manager.reputation).",
+                body: "The game has noticed: \(summary). Your coaching rating rises to \(manager.overallCoaching) and your reputation \(reputationChange > 0 ? "climbs from \(previousReputation) to \(manager.reputation)" : "holds at \(manager.reputation)").",
                 category: .award,
                 sender: "League Managers Association"
             )
         } else if losses > 0 {
             addNews(
                 headline: "A Disappointing Season",
-                body: "Finishing \(position) with a side expected to come \(expected) has cost you some standing. Your coaching rating is now \(manager.overallCoaching).",
+                body: "Finishing \(position) with a side expected to come \(expected) has cost you some standing. Your coaching rating is now \(manager.overallCoaching) and your reputation \(manager.reputation).",
+                category: .board,
+                sender: "League Managers Association"
+            )
+        } else if reputationChange != 0 {
+            addNews(
+                headline: reputationChange > 0 ? "Your Name Is Getting Around" : "Your Stock Has Fallen",
+                body: "After a season at \(club.name), your reputation moves from \(previousReputation) to \(manager.reputation).",
                 category: .board,
                 sender: "League Managers Association"
             )
         }
+    }
+
+    /// The manager's reputation after a season. The job sets the baseline:
+    /// managing a big club in a big league is a statement on its own. On top
+    /// come beating (or missing) expectations, the title, promotion or
+    /// relegation, cups and European runs. Reputation then moves part of
+    /// the way towards that worth: a third of the gap going up, a quarter
+    /// going down, never more than 12 points up or 8 down in a season.
+    func updatedManagerReputation(club: Club, position: Int, tableSize: Int, expected: Int, honours: [String]) -> Int {
+        let prestige = Double(club.leagueTier.prestige)
+        let n = Double(max(2, tableSize))
+        var worth = prestige * 0.78 + Double(club.reputation - 50) * 0.25
+        worth += Double(expected - position) / n * 30
+        if position == 1 { worth += 4 + prestige * 0.06 }
+        let nowTier = clubs.first { $0.id == club.id }?.leagueTier ?? club.leagueTier
+        if nowTier.country == club.leagueTier.country {
+            if nowTier.level < club.leagueTier.level { worth += 5 }
+            if nowTier.level > club.leagueTier.level { worth -= 10 }
+        }
+        // Domestic cups only: European runs are counted below.
+        let europeanTitles = Set(EuropeanCompetition.allCases.map { "\($0.displayName) Winners" })
+        let cupWins = honours.filter { $0.hasSuffix("Winners") && !europeanTitles.contains($0) }.count
+        worth += Double(cupWins) * (2 + prestige * 0.03)
+        for competition in europeanCompetitions {
+            let run = competition.runValue(for: club.id)
+            guard run > 0 else { continue }
+            worth += run * 1.6 * competition.competition.prestigeWeight
+        }
+        let current = Double(manager.reputation)
+        var delta = worth > current ? (worth - current) / 3 : (worth - current) / 4
+        delta = max(-8, min(12, delta))
+        return min(100, max(1, Int((current + delta).rounded())))
     }
 
     /// Clubs in the division the club finished the season in.
@@ -6287,7 +6401,11 @@ public final class GameState: Codable {
     /// The board's target for the user's club: where its reputation ranks in
     /// its division decides the ambition, with a little slack.
     public func boardTarget(for club: Club) -> (goal: String, position: Int)? {
-        guard let league = currentLeague ?? leagues.first(where: { $0.tier == club.leagueTier }) else { return nil }
+        // The user's own club may be playing in a league named by its
+        // fixtures; any other club (a job offer, the club picker) is judged
+        // in its own division.
+        let ownLeague = club.id == userClubId ? currentLeague : nil
+        guard let league = ownLeague ?? leagues.first(where: { $0.tier == club.leagueTier }) else { return nil }
         let members = league.clubIds.compactMap { self.club(withId: $0) }
         let n = members.count
         guard n > 1 else { return nil }

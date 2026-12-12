@@ -321,9 +321,9 @@ public enum PressingIntensity: String, Codable, CaseIterable, Identifiable, Hash
     
     public var staminaDrainMultiplier: Double {
         switch self {
-        case .low: return 0.85
+        case .low: return 0.88
         case .medium: return 1.00
-        case .high: return 1.25
+        case .high: return 1.12
         }
     }
     
@@ -832,7 +832,11 @@ public enum LeagueTier: Int, Codable, CaseIterable, Identifiable, Comparable, Ha
 
     /// The country this division belongs to.
     public var country: LeagueCountry {
-        LeagueCountry.allCases.first { self.rawValue / 10 == $0.index } ?? .england
+        // Direct lookup: this used to search every country, working out each
+        // one's index by searching again, and it is asked for constantly.
+        let position = rawValue / 10 - 1
+        let all = LeagueCountry.ordered
+        return position >= 0 && position < all.count ? all[position] : .england
     }
 
     /// The division level within the country (1 = top flight).
@@ -948,8 +952,12 @@ public enum LeagueCountry: String, Codable, CaseIterable, Identifiable, Hashable
 
     /// Stable index used to derive `LeagueTier.rawValue`.
     public var index: Int {
-        return (LeagueCountry.allCases.firstIndex(of: self) ?? 0) + 1
+        return (LeagueCountry.positions[self] ?? 0) + 1
     }
+
+    /// Every country in declaration order, built once.
+    static let ordered: [LeagueCountry] = Array(allCases)
+    static let positions: [LeagueCountry: Int] = Dictionary(uniqueKeysWithValues: ordered.enumerated().map { ($1, $0) })
 
     public var displayName: String {
         switch self {
@@ -1299,9 +1307,9 @@ public enum GameMode: String, Codable, CaseIterable, Identifiable, Hashable {
     public var modeDescription: String {
         switch self {
         case .createClub:
-            return "Create and own a club: appoint managers, build a staff team and invest in your facilities."
+            return "Found a new club in League Two and own it: appoint the manager, hire staff, set budgets and invest in facilities."
         case .manageClub:
-            return "Take charge of an existing English club with real squads and established expectations."
+            return "Take charge of any club in the world, with its real squad, its budget and a board with expectations."
         }
     }
     

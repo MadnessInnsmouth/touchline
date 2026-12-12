@@ -174,13 +174,16 @@ public struct CrestView: View {
         shortName: String,
         primaryColor: Color,
         secondaryColor: Color,
-        size: CGFloat = 48
+        size: CGFloat = 48,
+        seedKey: String? = nil
     ) {
         self.shortName = shortName
         self.primaryColor = primaryColor
         self.secondaryColor = secondaryColor
         self.size = size
-        self.seedKey = shortName
+        // A club's crest seeds from its full name; pass it to preview the
+        // badge a club will have.
+        self.seedKey = seedKey ?? shortName
     }
     
     /// Convenience initialiser building the crest directly from a `Club`.

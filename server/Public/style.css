@@ -57,3 +57,4 @@ th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: l
 #toast.show { display: block; }
 fieldset { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
 .check { display: flex; gap: 8px; align-items: center; font-weight: 400; margin: 4px 0; }
+.hint { color: #6b7d80; font-size: 0.9em; margin: 0.2em 0 0.8em; }

@@ -247,6 +247,20 @@ struct OptionsView: Codable {
     var tempos: [String]
     var widths: [String]
     var passingStyles: [String]
+    /// Named styles: each sets the five instructions at once.
+    var playStyles: [PlayStyleOption]
+
+    struct PlayStyleOption: Codable {
+        var id: String
+        var name: String
+        var summary: String
+        var needs: String
+        var mentality: String
+        var pressing: String
+        var tempo: String
+        var width: String
+        var passingStyle: String
+    }
 
     static let current = OptionsView(
         formations: FormationPreset.allCases.map(\.rawValue),
@@ -257,6 +271,11 @@ struct OptionsView: Codable {
         pressing: PressingIntensity.allCases.map(\.rawValue),
         tempos: Tempo.allCases.map(\.rawValue),
         widths: Width.allCases.map(\.rawValue),
-        passingStyles: PassingStyle.allCases.map(\.rawValue)
+        passingStyles: PassingStyle.allCases.map(\.rawValue),
+        playStyles: PlayStyle.allCases.map {
+            PlayStyleOption(id: $0.rawValue, name: $0.displayName, summary: $0.summary, needs: $0.needs,
+                            mentality: $0.mentality.rawValue, pressing: $0.pressing.rawValue, tempo: $0.tempo.rawValue,
+                            width: $0.width.rawValue, passingStyle: $0.passingStyle.rawValue)
+        }
     )
 }

@@ -108,6 +108,18 @@ public struct MatchEngine {
         static let offsidePerMinute = 0.042
         static let counterBase = 0.010
         static let homeAdvantage = 1.035
+        /// Offsets that make an average side's tactical fits come out near
+        /// zero (measured across the top two divisions of every country; the
+        /// press offset allows for legs tiring through an average match).
+        static let pressTechniqueOffset = 3.8
+        static let aerialOffset = -3.4
+        static let paceOffset = 3.2
+        static let crossingOffset = -3.7
+        static let organisationOffset = -6.4
+        static let lowBlockOffset = -2.85
+        /// The outlook's threat difference, measured over 6,000 simulated
+        /// matches, converts to goal difference per game at about 1 : 11.
+        static let outlookToGoals = 0.09
         static let xgMedian = 0.066
         static let xgSpread = 0.95
         static let blockRate = 0.23
@@ -143,15 +155,25 @@ public struct MatchEngine {
         var mustComeOff = false
         /// The manager has been told (live matches).
         var managerTold = false
-        /// `InjuryEngine.proneness(of:)`, worked out the first time it is
-        /// needed: it hashes the player's id string, and was being recomputed
-        /// for all 22 players in every minute of every match.
+        /// `InjuryEngine.baseMatchRisk`, worked out the first time it is
+        /// needed: proneness hashes the player's id string, and was being
+        /// recomputed for all 22 players in every minute of every match.
         var injuryProneness: Double?
+
+        /// Form, morale, match fitness and sharpness: fixed for the match,
+        /// so worked out once rather than every minute.
+        let condition: Double
 
         init(player: Player, slot: Position) {
             self.player = player
             self.slot = slot
             self.slotRating = MatchEngine.rating(of: player, in: slot)
+            let formModifier = 1.0 + ((player.averageForm - 6.5) * 0.02)
+            var c = min(1.08, max(0.92, formModifier))
+            c *= player.morale.performanceMultiplier
+            c *= 0.82 + min(100.0, max(0.0, player.matchFitness)) / 100.0 * 0.18
+            c *= 0.92 + min(100.0, max(0.0, player.sharpness)) / 100.0 * 0.08
+            self.condition = c
         }
 
         var isOnPitch: Bool { !isSentOff && !leftInjured && !isSubstitutedOut }
@@ -160,14 +182,7 @@ public struct MatchEngine {
         /// tiredness and any knock he is carrying.
         func effectiveSkill() -> Double {
             guard isOnPitch else { return 0 }
-            var skill = slotRating
-            let formModifier = 1.0 + ((player.averageForm - 6.5) * 0.02)
-            skill *= min(1.08, max(0.92, formModifier))
-            skill *= player.morale.performanceMultiplier
-            let fitness = min(100.0, max(0.0, player.matchFitness))
-            skill *= 0.82 + fitness / 100.0 * 0.18
-            let sharpness = min(100.0, max(0.0, player.sharpness))
-            skill *= 0.92 + sharpness / 100.0 * 0.08
+            var skill = slotRating * condition
             skill *= 1.0 - (currentFatigue / 100.0) * 0.30
             if carryingKnock { skill *= 0.90 }
             if mustComeOff { skill *= 0.55 }
@@ -257,7 +272,13 @@ public struct MatchEngine {
             bench = club.substitutePlayers
         }
 
-        var onPitchCount: Int { active.filter { $0.isOnPitch }.count }
+        /// Counted in place: filtering copied every player (and retained
+        /// every string in him) twice a minute, a quarter of a match's cost.
+        var onPitchCount: Int {
+            var n = 0
+            for i in active.indices where active[i].isOnPitch { n += 1 }
+            return n
+        }
 
         /// Substitutions are limited in number and in "windows": changes made
         /// at the same stoppage, or at half-time, count as one.
@@ -657,6 +678,31 @@ public struct MatchEngine {
         var mentality: Int      // 0 defensive ... 4 all-out attack
         var tactics: Tactics
         var pace: Double        // of the forwards, for counter-attacks
+        var profile: TacticalProfile
+    }
+
+    /// What the eleven on the pitch are good at, for judging how well a
+    /// tactical plan suits them and the opponent. Attribute averages on the
+    /// 1-99 scale; pressing includes tiredness, so a press fades late on.
+    public struct TacticalProfile: Hashable {
+        /// Passing, first touch, composure and vision across the outfield.
+        public var technique = 60.0
+        /// Work rate, stamina, pace and aggression of the midfield and attack.
+        public var press = 60.0
+        /// Heading, jumping and strength of the forwards.
+        public var aerialAttack = 60.0
+        /// Heading, jumping and strength of the centre-backs.
+        public var aerialDefence = 60.0
+        /// Crossing from the wide players.
+        public var crossing = 60.0
+        /// Pace of the back line.
+        public var defensivePace = 60.0
+        /// Positioning, marking and concentration of the defenders and holding midfielders.
+        public var organisation = 60.0
+        /// Shooting from distance by the midfield and attack.
+        public var longShots = 60.0
+        /// Pace of the forwards.
+        public var forwardPace = 60.0
     }
 
     private static func setup(_ side: SideState, club: Club, isHome: Bool, config: SimulationConfig,
@@ -670,31 +716,40 @@ public struct MatchEngine {
         var keeper = 30.0
         var defenders = 0.0, midfielders = 0.0, forwards = 0.0
         var paceSum = 0.0, paceN = 0.0
-        for p in side.active where p.isOnPitch {
-            let skill = p.effectiveSkill() * boost
-            switch p.slot {
-            case .GK:
-                keeper = skill
-            case .CB, .LB, .RB, .LWB, .RWB:
-                defSum += skill; defW += 1; defenders += 1
-                if p.slot == .LWB || p.slot == .RWB { midSum += skill * 0.4; midW += 0.4; attSum += skill * 0.2; attW += 0.2 }
-            case .CDM:
-                midSum += skill; midW += 1; defSum += skill * 0.5; defW += 0.5; midfielders += 1; defenders += 0.4
-            case .CM:
-                midSum += skill; midW += 1; midfielders += 1
-                attSum += skill * 0.3; attW += 0.3
-            case .CAM:
-                midSum += skill * 0.7; midW += 0.7; attSum += skill * 0.7; attW += 0.7; midfielders += 0.7; forwards += 0.4
-            case .LM, .RM:
-                midSum += skill * 0.8; midW += 0.8; attSum += skill * 0.5; attW += 0.5; midfielders += 0.8; forwards += 0.2
-            case .LW, .RW:
-                attSum += skill; attW += 1; midSum += skill * 0.3; midW += 0.3; forwards += 0.8
-                paceSum += Double(p.player.attributes.pace); paceN += 1
-            case .ST, .CF:
-                attSum += skill; attW += 1; forwards += 1
-                paceSum += Double(p.player.attributes.pace); paceN += 1
+        var prof = ProfileSums()
+        var onPitch = 0
+        // Read in place: iterating the array copied every player (retaining
+        // each of his strings) twice a minute.
+        side.active.withUnsafeBufferPointer { active in
+            for i in active.indices where active[i].isOnPitch {
+                onPitch += 1
+                let skill = active[i].effectiveSkill() * boost
+                prof.add(active[i])
+                let slot = active[i].slot
+                switch slot {
+                case .GK:
+                    keeper = skill
+                case .CB, .LB, .RB, .LWB, .RWB:
+                    defSum += skill; defW += 1; defenders += 1
+                    if slot == .LWB || slot == .RWB { midSum += skill * 0.4; midW += 0.4; attSum += skill * 0.2; attW += 0.2 }
+                case .CDM:
+                    midSum += skill; midW += 1; defSum += skill * 0.5; defW += 0.5; midfielders += 1; defenders += 0.4
+                case .CM:
+                    midSum += skill; midW += 1; midfielders += 1
+                    attSum += skill * 0.3; attW += 0.3
+                case .CAM:
+                    midSum += skill * 0.7; midW += 0.7; attSum += skill * 0.7; attW += 0.7; midfielders += 0.7; forwards += 0.4
+                case .LM, .RM:
+                    midSum += skill * 0.8; midW += 0.8; attSum += skill * 0.5; attW += 0.5; midfielders += 0.8; forwards += 0.2
+                case .LW, .RW:
+                    attSum += skill; attW += 1; midSum += skill * 0.3; midW += 0.3; forwards += 0.8
+                    paceSum += Double(active[i].player.attributes.pace); paceN += 1
+                case .ST, .CF:
+                    attSum += skill; attW += 1; forwards += 1
+                    paceSum += Double(active[i].player.attributes.pace); paceN += 1
+                }
+                if slot != .GK { allSum += skill; allN += 1 }
             }
-            if p.slot != .GK { allSum += skill; allN += 1 }
         }
         let all = allN > 0 ? allSum / allN : 30
         var defence = defW > 0 ? defSum / defW : all * 0.8
@@ -705,7 +760,7 @@ public struct MatchEngine {
         midfield *= 1.0 + 0.035 * (midfielders - 3.6)
         attack *= 1.0 + 0.045 * (forwards - 2.0)
         // A man down hurts everywhere, most of all in keeping the ball.
-        let numbers = Double(side.onPitchCount) / 11.0
+        let numbers = Double(onPitch) / 11.0
         defence *= pow(numbers, 0.9)
         midfield *= pow(numbers, 1.3)
         attack *= pow(numbers, 1.1)
@@ -721,7 +776,61 @@ public struct MatchEngine {
             mentality = max(0, min(4, mentality))
         }
         return Setup(attack: attack, midfield: midfield, defence: defence, keeper: keeper, mentality: mentality,
-                     tactics: club.tactics, pace: paceN > 0 ? paceSum / paceN : 60)
+                     tactics: club.tactics, pace: paceN > 0 ? paceSum / paceN : 60, profile: prof.profile)
+    }
+
+    /// Running totals for a `TacticalProfile`, filled player by player.
+    private struct ProfileSums {
+        var tech = 0.0, techN = 0.0, press = 0.0, pressN = 0.0, airA = 0.0, airAN = 0.0
+        var airD = 0.0, airDN = 0.0, cross = 0.0, crossN = 0.0, dPace = 0.0, dPaceN = 0.0
+        var org = 0.0, orgN = 0.0, longS = 0.0, longSN = 0.0, fPace = 0.0, fPaceN = 0.0
+
+        mutating func add(_ p: ActiveMatchPlayer) {
+            guard p.slot != .GK else { return }
+            let a = p.player.attributes
+            // Tired legs press badly and run in behind slowly.
+            let legs = 1.0 - min(100, max(0, p.currentFatigue)) / 100.0 * 0.2
+            tech += Double(a.passing + a.firstTouch + a.composure + a.vision) / 4; techN += 1
+            let aerial = Double(a.heading + a.jumping + a.strength) / 3
+            switch p.slot.category {
+            case .defender:
+                dPace += Double(a.pace) * legs; dPaceN += 1
+                org += Double(a.positioning + a.marking + a.concentration) / 3; orgN += 1
+                if p.slot == .CB { airD += aerial; airDN += 1 }
+            case .midfielder:
+                press += Double(a.workRate + a.stamina + a.pace + a.aggression) / 4 * legs; pressN += 1
+                longS += Double(a.longShots); longSN += 1
+                if p.slot == .CDM { org += Double(a.positioning + a.marking + a.concentration) / 3; orgN += 1 }
+                if p.slot == .CAM { airA += aerial * 0.5; airAN += 0.5 }
+            case .forward:
+                press += Double(a.workRate + a.stamina + a.pace + a.aggression) / 4 * legs; pressN += 1
+                longS += Double(a.longShots); longSN += 1
+                fPace += Double(a.pace) * legs; fPaceN += 1
+                if p.slot == .ST || p.slot == .CF { airA += aerial; airAN += 1 } else { airA += aerial * 0.4; airAN += 0.4 }
+            case .goalkeeper:
+                break
+            }
+            switch p.slot {
+            case .LB, .RB, .LWB, .RWB, .LM, .RM, .LW, .RW:
+                cross += Double(a.crossing); crossN += 1
+            default: break
+            }
+        }
+
+        var profile: TacticalProfile {
+            func avg(_ s: Double, _ n: Double, _ fallback: Double = 55) -> Double { n > 0 ? s / n : fallback }
+            return TacticalProfile(technique: avg(tech, techN), press: avg(press, pressN),
+                                   aerialAttack: avg(airA, airAN, 50), aerialDefence: avg(airD, airDN, 50),
+                                   crossing: avg(cross, crossN, 45), defensivePace: avg(dPace, dPaceN),
+                                   organisation: avg(org, orgN), longShots: avg(longS, longSN),
+                                   forwardPace: avg(fPace, fPaceN))
+        }
+    }
+
+    /// The tactical profile of a club's chosen eleven, before kick-off.
+    public static func tacticalProfile(of club: Club) -> TacticalProfile {
+        setup(SideState(club: club), club: club, isHome: false, config: SimulationConfig(neutralVenue: true),
+              minute: 1, goalDiff: 0, isUserSide: true).profile
     }
 
     /// Compares viable XIs using the engine's positional strengths and the
@@ -805,6 +914,72 @@ public struct MatchEngine {
         return selected.tactics
     }
 
+    /// The projected change in goal difference per match from playing each
+    /// style instead of the balanced approach, with this eleven against this
+    /// opponent as it is set up.
+    public static func styleOutlook(for club: Club, against opponent: Club, isHome: Bool,
+                                    config: SimulationConfig = SimulationConfig()) -> [PlayStyle: Double] {
+        // The match is judged at three moments, with legs tiring in between:
+        // a pressing game that wins the first half can be paid for in the
+        // last twenty minutes, and the outlook has to see that.
+        let checkpoints = [1, 45, 78]
+        // Tiredness builds at a steady rate per player, so the state at each
+        // checkpoint is worked out directly instead of minute by minute.
+        func states(_ base: SideState, tactics: Tactics) -> [SideState] {
+            let drain = fatigueDrain(tactics)
+            let rates = base.active.map { fatiguePerMinute($0, drain: drain) }
+            return checkpoints.map { checkpoint in
+                var side = base
+                for idx in side.active.indices {
+                    side.active[idx].currentFatigue = min(100.0, rates[idx] * Double(checkpoint - 1))
+                }
+                return side
+            }
+        }
+        let opposingStates = states(SideState(club: opponent), tactics: opponent.tactics)
+        let opposing = zip(checkpoints, opposingStates).map { minute, side in
+            setup(side, club: opponent, isHome: !isHome, config: config, minute: minute, goalDiff: 0, isUserSide: true)
+        }
+        let ownBase = SideState(club: club)
+        var cache: [Double: [SideState]] = [:]
+        func edge(_ style: PlayStyle) -> Double {
+            var candidate = club
+            style.apply(to: &candidate.tactics)
+            let drain = fatigueDrain(candidate.tactics)
+            let ownStates = cache[drain] ?? states(ownBase, tactics: candidate.tactics)
+            cache[drain] = ownStates
+            var total = 0.0
+            for (i, side) in ownStates.enumerated() {
+                let own = setup(side, club: candidate, isHome: isHome, config: config, minute: checkpoints[i], goalDiff: 0, isUserSide: true)
+                let share = possessionShare(own, opposing[i])
+                total += projectedThreat(own, against: opposing[i], possession: share)
+                    - projectedThreat(opposing[i], against: own, possession: 1 - share)
+            }
+            return total / Double(checkpoints.count) * 90
+        }
+        let base = edge(.balanced)
+        var outlook: [PlayStyle: Double] = [:]
+        for style in PlayStyle.allCases { outlook[style] = style == .balanced ? 0 : (edge(style) - base) * Tuning.outlookToGoals }
+        return outlook
+    }
+
+    /// An AI manager's choice of style for a match: what suits the squad
+    /// against this opponent, with a lean towards the club's own philosophy
+    /// so that not every side plays the same way.
+    public static func chooseAIStyle(for club: Club, against opponent: Club, isHome: Bool,
+                                     config: SimulationConfig = SimulationConfig()) -> PlayStyle {
+        let outlook = styleOutlook(for: club, against: opponent, isHome: isHome, config: config)
+        let favourite = PlayStyle.philosophy(of: club)
+        return PlayStyle.allCases.max { a, b in
+            // Few managers park the bus unless they must.
+            func score(_ s: PlayStyle) -> Double {
+                (outlook[s] ?? 0) + (s == favourite ? 0.05 : 0) - (s == .parkTheBus ? 0.11 : 0) + Double.random(in: 0..<0.04)
+            }
+            let sa = score(a), sb = score(b)
+            return sa < sb
+        } ?? favourite
+    }
+
     private static func mentalityIndex(_ m: Mentality) -> Int {
         switch m {
         case .defensive: return 0
@@ -817,22 +992,93 @@ public struct MatchEngine {
 
     /// (chances made, chances conceded, exposure to counter-attacks)
     private static let mentalityEffects: [(make: Double, concede: Double, exposure: Double)] = [
-        (0.72, 0.80, 0.45), (0.86, 0.90, 0.72), (1.0, 1.0, 1.0), (1.13, 1.10, 1.35), (1.27, 1.24, 1.8)
+        (0.72, 0.78, 0.45), (0.86, 0.89, 0.72), (1.0, 1.0, 1.0), (1.12, 1.11, 1.35), (1.24, 1.25, 1.8)
     ]
 
     private static func softCap(_ ratio: Double, _ cap: Double) -> Double {
         exp(cap * tanh(log(max(0.01, ratio)) / cap))
     }
 
+    /// How well a tactical choice suits a side's players against this
+    /// opponent, from -1 (it will backfire) to +1 (made for it). Every
+    /// comparison is between like attributes, or offset so that an average
+    /// side against an average side scores about zero.
+    private enum Fit {
+        static func edge(_ x: Double, _ y: Double) -> Double { max(-1, min(1, (x - y) / 10)) }
+
+        /// Playing through the lines: technique against the opponent's press.
+        static func shortPassing(_ s: Setup, against o: Setup) -> Double {
+            let pressure: Double
+            switch o.tactics.pressing { case .low: pressure = -6; case .medium: pressure = 0; case .high: pressure = 5 }
+            return edge(s.profile.technique, o.profile.press + Tuning.pressTechniqueOffset + pressure)
+        }
+        /// Big men up top against the centre-backs.
+        static func longBall(_ s: Setup, against o: Setup) -> Double {
+            edge(s.profile.aerialAttack, o.profile.aerialDefence + Tuning.aerialOffset)
+        }
+        /// Balls in behind: forward pace against defensive pace, and a high
+        /// line leaves more room to run into.
+        static func direct(_ s: Setup, against o: Setup) -> Double {
+            var f = edge(s.profile.forwardPace, o.profile.defensivePace + Tuning.paceOffset)
+            switch o.tactics.pressing { case .low: f -= 0.35; case .medium: break; case .high: f += 0.35 }
+            return max(-1, min(1, f))
+        }
+        /// Crossing for headers, best against a narrow defence.
+        static func wide(_ s: Setup, against o: Setup) -> Double {
+            var f = edge((s.profile.crossing + s.profile.aerialAttack) / 2, o.profile.aerialDefence + Tuning.crossingOffset)
+            if o.tactics.width == .narrow { f += 0.3 } else if o.tactics.width == .wide { f -= 0.15 }
+            return max(-1, min(1, f))
+        }
+        /// Combinations through the middle, hardest against a compact block.
+        static func narrow(_ s: Setup, against o: Setup) -> Double {
+            var f = edge(s.profile.technique, o.profile.organisation + Tuning.organisationOffset)
+            if o.tactics.width == .narrow { f -= 0.3 } else if o.tactics.width == .wide { f += 0.2 }
+            if o.tactics.pressing == .low { f -= 0.2 }
+            return max(-1, min(1, f))
+        }
+        static func fastTempo(_ s: Setup, against o: Setup) -> Double {
+            edge(s.profile.forwardPace, o.profile.defensivePace + Tuning.paceOffset)
+        }
+        static func slowTempo(_ s: Setup, against o: Setup) -> Double {
+            edge(s.profile.technique, o.profile.press + Tuning.pressTechniqueOffset)
+        }
+        /// The press: energy against the opponent's composure on the ball. A
+        /// long or direct game goes over it.
+        static func highPress(_ s: Setup, against o: Setup) -> Double {
+            var f = edge(s.profile.press + Tuning.pressTechniqueOffset, o.profile.technique)
+            switch o.tactics.passingStyle {
+            case .long: f -= 0.5
+            case .direct: f -= 0.25
+            case .short: f += 0.15
+            case .mixed: break
+            }
+            return max(-1, min(1, f))
+        }
+        /// A deep block: organisation against crossing and long shots.
+        static func lowBlock(_ s: Setup, against o: Setup) -> Double {
+            edge(s.profile.organisation + Tuning.organisationOffset, (o.profile.crossing + o.profile.longShots) / 2 + Tuning.lowBlockOffset)
+        }
+    }
+
     private static func possessionShare(_ home: Setup, _ away: Setup) -> Double {
-        func possessionStrength(_ s: Setup) -> Double {
-            var v = s.midfield * s.tactics.passingStyle.possessionMultiplier
-            switch s.tactics.pressing { case .low: v *= 0.95; case .medium: break; case .high: v *= 1.04 }
-            switch s.tactics.tempo { case .slow: v *= 1.03; case .normal: break; case .fast: v *= 0.97 }
+        func possessionStrength(_ s: Setup, _ o: Setup) -> Double {
+            var v = s.midfield
+            switch s.tactics.passingStyle {
+            case .short: v *= 1.0 + 0.08 * Fit.shortPassing(s, against: o)
+            case .mixed: break
+            case .long: v *= 0.98
+            case .direct: v *= 0.98
+            }
+            switch s.tactics.pressing {
+            case .low: v *= 0.96
+            case .medium: break
+            case .high: v *= 1.01 + 0.07 * Fit.highPress(s, against: o)
+            }
+            switch s.tactics.tempo { case .slow: v *= 1.01; case .normal: break; case .fast: v *= 0.99 }
             v *= 1.0 + 0.01 * Double(s.mentality - 2)   // attacking sides commit more men forward on the ball
             return max(1, v)
         }
-        let ratio = pow(possessionStrength(home) / possessionStrength(away), Tuning.possessionExponent)
+        let ratio = pow(possessionStrength(home, away) / possessionStrength(away, home), Tuning.possessionExponent)
         let logit = Tuning.possessionCap * tanh(log(ratio) / Tuning.possessionCap)
         return min(0.72, max(0.28, 1.0 / (1.0 + exp(-logit))))
     }
@@ -943,33 +1189,56 @@ public struct MatchEngine {
         let resist = def.defence * 0.7 + def.midfield * 0.3
         let r = softCap(threat / max(1, resist), Tuning.threatCap)
 
-        // Tactical shape of the attack and of the defence.
+        // Tactical shape of the attack and of the defence. Each choice is a
+        // trade-off whose pay-off depends on the players and the opponent
+        // (see `Fit`): in a vacuum no style is better than another.
         var shotMod = 1.0, xgShift = 0.0, cornerMod = 1.0, offsideMod = 1.0
-        switch attTactics.tempo {
-        case .fast: shotMod *= 1.10; xgShift -= 0.05; offsideMod *= 1.2
-        case .normal: break
-        case .slow: shotMod *= 0.88; xgShift += 0.06; offsideMod *= 0.8
+        switch attTactics.passingStyle {
+        case .short:
+            let f = Fit.shortPassing(att, against: def)
+            shotMod *= 0.94 + 0.11 * f; xgShift += 0.05 + 0.10 * f
+        case .mixed: break
+        case .long:
+            let f = Fit.longBall(att, against: def)
+            shotMod *= 1.06 + 0.11 * f; xgShift += -0.07 + 0.12 * f; cornerMod *= 1.1
+        case .direct:
+            let f = Fit.direct(att, against: def)
+            shotMod *= 1.07 + 0.11 * f; xgShift += -0.05 + 0.13 * f; offsideMod *= 1.25
         }
         switch attTactics.width {
-        case .wide: shotMod *= 1.04; cornerMod *= 1.25; xgShift -= 0.04
+        case .wide:
+            let f = Fit.wide(att, against: def)
+            shotMod *= 1.03 + 0.08 * f; xgShift += -0.04 + 0.09 * f; cornerMod *= 1.25
         case .normal: break
-        case .narrow: shotMod *= 0.97; cornerMod *= 0.8; xgShift += 0.04
+        case .narrow:
+            let f = Fit.narrow(att, against: def)
+            shotMod *= 0.97 + 0.08 * f; xgShift += 0.03 + 0.09 * f; cornerMod *= 0.8
         }
-        switch attTactics.passingStyle {
-        case .short: shotMod *= 0.95; xgShift += 0.08
-        case .mixed: break
-        case .long: shotMod *= 1.03; xgShift -= 0.10; cornerMod *= 1.1
-        case .direct: shotMod *= 1.08; xgShift -= 0.05; offsideMod *= 1.25
+        switch attTactics.tempo {
+        case .fast:
+            let f = Fit.fastTempo(att, against: def)
+            shotMod *= 1.08 + 0.08 * f; xgShift += -0.06 + 0.08 * f; offsideMod *= 1.2
+        case .normal: break
+        case .slow:
+            let f = Fit.slowTempo(att, against: def)
+            shotMod *= 0.88 + 0.08 * f; xgShift += 0.07 + 0.08 * f; offsideMod *= 0.8
         }
         switch defTactics.pressing {
-        case .low: shotMod *= 1.06; xgShift -= 0.12; offsideMod *= 0.7
+        case .low:
+            // A deep block gives up shots, but from poor angles, unless the
+            // attack can cross or shoot from distance.
+            let f = Fit.lowBlock(def, against: att)
+            shotMod *= 1.07 - 0.06 * f; xgShift -= 0.12 + 0.08 * f; offsideMod *= 0.7
         case .medium: break
-        case .high: shotMod *= 0.93; xgShift += 0.12; offsideMod *= 1.35
+        case .high:
+            // A working press stifles the build-up; a beaten one leaves acres.
+            let f = Fit.highPress(def, against: att)
+            shotMod *= 0.95 - 0.11 * f; xgShift += 0.03 - 0.12 * f; offsideMod *= 1.35
         }
         switch defTactics.width {
-        case .wide: shotMod *= 1.04
+        case .wide: shotMod *= 1.03
         case .normal: break
-        case .narrow: shotMod *= 0.95; cornerMod *= 1.1
+        case .narrow: shotMod *= 0.96; cornerMod *= 1.1
         }
 
         let pShot = Tuning.shotBase * pow(r, Tuning.shotExponent) * attM.make * defM.concede * shotMod
@@ -982,6 +1251,23 @@ public struct MatchEngine {
         if countering.mentality <= 1 { chance *= 1.2 }
         if countering.tactics.passingStyle == .direct { chance *= 1.2 }
         if countering.tactics.pressing == .low { chance *= 1.1 }
+        // Winning the ball high up the pitch is a chance in itself.
+        if countering.tactics.pressing == .high {
+            chance *= 1.0 + 0.5 * Fit.highPress(countering, against: possessing)
+        }
+        // Playing out from the back against a press that is too good for you.
+        if possessing.tactics.passingStyle == .short {
+            chance *= 1.0 + 0.8 * max(0, -Fit.shortPassing(possessing, against: countering))
+        }
+        // A high line is a gift to quick forwards.
+        if possessing.tactics.pressing == .high {
+            chance *= 1.0 + 0.2 * max(0, Fit.edge(countering.profile.forwardPace, possessing.profile.defensivePace + Tuning.paceOffset))
+        }
+        switch possessing.tactics.tempo {
+        case .slow: chance *= 0.9      // patient sides keep men behind the ball
+        case .normal: break
+        case .fast: chance *= 1.05
+        }
         return chance
     }
 
@@ -1051,10 +1337,17 @@ public struct MatchEngine {
     private static func creditDefensiveAction(_ side: inout SideState) {
         guard Double.random(in: 0..<1) < 0.36 else { return }
         side.tackles += 1
-        let candidates = side.active.indices.filter {
-            side.active[$0].isOnPitch && [.defender, .midfielder].contains(side.active[$0].slot.category)
+        // One defender or midfielder at random, picked without building a
+        // list (this runs in most minutes of every match).
+        var chosen: Int?
+        var seen = 0
+        for i in side.active.indices where side.active[i].isOnPitch {
+            let category = side.active[i].slot.category
+            guard category == .defender || category == .midfielder else { continue }
+            seen += 1
+            if Int.random(in: 0..<seen) == 0 { chosen = i }
         }
-        guard let idx = candidates.randomElement() else { return }
+        guard let idx = chosen else { return }
         side.active[idx].currentRating += 0.03
     }
 
@@ -1609,19 +1902,26 @@ public struct MatchEngine {
     // MARK: - Fatigue
 
     private static func updateFatigue(_ side: inout SideState, tactics: Tactics) {
-        var drain = tactics.pressing.staminaDrainMultiplier
-        switch tactics.tempo { case .fast: drain *= 1.08; case .normal: break; case .slow: drain *= 0.94 }
+        let drain = fatigueDrain(tactics)
         for idx in side.active.indices where side.active[idx].isOnPitch {
             side.active[idx].minutesPlayed += 1
-            let stamina = Double(side.active[idx].player.attributes.stamina)
-            // A keeper barely tires.
-            let positionDrain = side.active[idx].slot == .GK ? 0.3 : 1.0
-            // Arriving short of match fitness, a player tires sooner.
-            let fitness = side.active[idx].player.matchFitness
-            let fitnessDrain = 1.0 + max(0, 85 - fitness) / 100.0
-            let perMinute = max(0.08, 0.56 - stamina * 0.0031) * drain * positionDrain * fitnessDrain
-            side.active[idx].currentFatigue = min(100.0, side.active[idx].currentFatigue + perMinute)
+            side.active[idx].currentFatigue = min(100.0, side.active[idx].currentFatigue + fatiguePerMinute(side.active[idx], drain: drain))
         }
+    }
+
+    private static func fatigueDrain(_ tactics: Tactics) -> Double {
+        var drain = tactics.pressing.staminaDrainMultiplier
+        switch tactics.tempo { case .fast: drain *= 1.08; case .normal: break; case .slow: drain *= 0.94 }
+        return drain
+    }
+
+    private static func fatiguePerMinute(_ p: ActiveMatchPlayer, drain: Double) -> Double {
+        let stamina = Double(p.player.attributes.stamina)
+        // A keeper barely tires.
+        let positionDrain = p.slot == .GK ? 0.3 : 1.0
+        // Arriving short of match fitness, a player tires sooner.
+        let fitnessDrain = 1.0 + max(0, 85 - p.player.matchFitness) / 100.0
+        return max(0.08, 0.56 - stamina * 0.0031) * drain * positionDrain * fitnessDrain
     }
 
     // MARK: - Injuries
@@ -1631,14 +1931,19 @@ public struct MatchEngine {
     private static func checkInjuries(_ side: inout SideState, club: Club, isHome: Bool, minute: Int, config: SimulationConfig,
                                       events: inout [MatchEvent]) {
         for idx in side.active.indices where side.active[idx].isOnPitch && !side.active[idx].mustComeOff {
-            let proneness = side.active[idx].injuryProneness ?? InjuryEngine.proneness(of: side.active[idx].player)
-            side.active[idx].injuryProneness = proneness
-            let risk = InjuryEngine.matchInjuryRisk(player: side.active[idx].player,
+            let base: Double
+            if let known = side.active[idx].injuryProneness {
+                base = known
+            } else {
+                base = InjuryEngine.baseMatchRisk(player: side.active[idx].player,
+                                                  proneness: InjuryEngine.proneness(of: side.active[idx].player))
+                side.active[idx].injuryProneness = base
+            }
+            let risk = InjuryEngine.matchInjuryRisk(base: base,
                                                     fatigue: side.active[idx].currentFatigue,
                                                     minute: minute,
                                                     pressing: club.tactics.pressing,
-                                                    carryingKnock: side.active[idx].carryingKnock,
-                                                    proneness: proneness)
+                                                    carryingKnock: side.active[idx].carryingKnock)
             if Double.random(in: 0..<1) < Tuning.injuryHazard * risk {
                 injure(&side, index: idx, club: club, isHome: isHome, minute: minute, contact: false, events: &events)
             }

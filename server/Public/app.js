@@ -236,6 +236,24 @@ async function teamView(L) {
     h("select", { id: "t-" + name, name }, values.map(v => h("option", { value: v, selected: v === current, text: nice(v) }))));
 
   const formationSelect = sel("formation", "Formation", opts.formations, t.formation);
+  // A named style fills in the five instructions; they can still be tuned.
+  const styles = opts.playStyles || [];
+  const matching = styles.find(s => s.mentality === t.mentality && s.pressing === t.pressing &&
+    s.tempo === t.tempo && s.width === t.width && s.passingStyle === t.passingStyle);
+  const styleNote = h("p", { class: "hint", text: matching ? matching.summary + " Needs: " + matching.needs : "Custom instructions." });
+  const styleSelect = h("div", {},
+    h("label", { for: "t-playStyle", text: "Play style" }),
+    h("select", { id: "t-playStyle", name: "playStyle" },
+      [h("option", { value: "", selected: !matching, text: "Custom" })].concat(
+        styles.map(s => h("option", { value: s.id, selected: matching && matching.id === s.id, text: s.name })))),
+    styleNote);
+  form.append(styleSelect);
+  styleSelect.querySelector("select").addEventListener("change", e => {
+    const s = styles.find(x => x.id === e.target.value);
+    if (!s) { styleNote.textContent = "Custom instructions."; return; }
+    for (const key of ["mentality", "pressing", "tempo", "width", "passingStyle"]) form[key].value = s[key];
+    styleNote.textContent = s.summary + " Needs: " + s.needs;
+  });
   form.append(formationSelect,
     sel("mentality", "Mentality", opts.mentalities, t.mentality),
     sel("pressing", "Pressing", opts.pressing, t.pressing),

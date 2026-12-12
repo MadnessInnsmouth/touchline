@@ -210,7 +210,7 @@ public struct MainMenuView: View {
                         } label: {
                             MenuRowLabel(icon: mode == .createClub ? "building.columns.fill" : "person.fill.badge.plus",
                                          title: mode == .createClub ? "New Owner Career" : "New Manager Career",
-                                         detail: mode == .createClub ? "Run the club as chairman" : "Pick the team, tactics and transfers")
+                                         detail: mode == .createClub ? "Found a club and run it as owner" : "Pick any club: team, tactics, transfers")
                         }
                         .buttonStyle(.gfOutline)
                         .accessibilityLabel("\(mode.displayName). \(mode.modeDescription)")
@@ -292,409 +292,6 @@ public struct MainMenuView: View {
         // Owner careers begin by founding their club; manager careers begin by
         // creating the person who will run training and matches.
         gameState.currentScreen = mode == .createClub ? .clubCreation : .managerCreation
-    }
-}
-
-// MARK: - Game Mode Card
-
-public struct GameModeCard: View {
-    public let mode: GameMode
-    public let action: () -> Void
-    
-    public var body: some View {
-        Button(action: action) {
-            HStack(spacing: 16) {
-                Image(systemName: iconName).accessibilityHidden(true)
-                    .font(.title)
-                    .frame(width: 58, height: 58)
-                    .background(
-                        LinearGradient(colors: mode == .createClub ? [Color(hex: "8E44AD"), Color(hex: "3498DB")] : [Color.pitchGreen, Color(hex: "1ABC9C")],
-                                       startPoint: .topLeading, endPoint: .bottomTrailing),
-                        in: RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    )
-                    .foregroundStyle(.white)
-                
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(mode.displayName)
-                        .font(.headline)
-                        .foregroundStyle(.primary)
-                    Text(mode.modeDescription)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                
-                Spacer(minLength: 0)
-            }
-            .gfCard()
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(mode.displayName). \(mode.modeDescription)")
-        .accessibilityHint("Double tap to start \(mode.displayName)")
-    }
-    
-    private var iconName: String {
-        switch mode {
-        case .createClub: return "shield.lefthalf.filled"
-        case .manageClub: return "person.badge.shield.checkmark.fill"
-        }
-    }
-}
-
-// MARK: - Club Creation Screen
-
-public struct ClubCreationView: View {
-    @Environment(GameState.self) private var gameState
-    
-    @State private var clubName = "Harbour Town"
-    @State private var stadiumName = "Quayside Park"
-    @State private var cityName = "Bristol"
-    @State private var primaryColor = "#1F7A6E"
-    @State private var secondaryColor = "#E4573D"
-    @State private var selectedReplaceClubId: UUID?
-    @State private var ownerName = "Sam Carter"
-    @State private var clubVision: ClubVision = .sustainable
-    @State private var creationError: String?
-    
-    private var leagueTwoClubs: [Club] {
-        return gameState.clubs.filter { $0.leagueTier == .leagueTwo }
-    }
-    
-    public var body: some View {
-        Form {
-            if gameState.gameMode == .createClub {
-                Section(header: Text("Ownership"), footer: Text("As owner, you appoint the manager and build the football operation. You will not control tactics or the matchday team.")) {
-                    TextField("Owner Name", text: $ownerName)
-                        .accessibilityLabel("Owner name input")
-                    Picker("Club Vision", selection: $clubVision) {
-                        ForEach(ClubVision.allCases) { vision in
-                            Text(vision.rawValue).tag(vision)
-                        }
-                    }
-                    Text(clubVision.summary)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            Section(header: Text("Club Identity")) {
-                TextField("Club Name", text: $clubName)
-                    .accessibilityLabel("Club Name input")
-                TextField("Stadium Name", text: $stadiumName)
-                    .accessibilityLabel("Stadium Name input")
-                TextField("Home City", text: $cityName)
-                    .accessibilityLabel("Home City input")
-            }
-            
-            Section(header: Text("Kit & Badge Colors")) {
-                HStack {
-                    Text("Primary Color")
-                    Spacer()
-                    TextField("Hex Code", text: $primaryColor)
-                        .multilineTextAlignment(.trailing)
-                }
-                HStack {
-                    Text("Secondary Color")
-                    Spacer()
-                    TextField("Hex Code", text: $secondaryColor)
-                        .multilineTextAlignment(.trailing)
-                }
-            }
-            
-            Section(header: Text("League Two Club to Replace")) {
-                Picker("Club to Replace", selection: $selectedReplaceClubId) {
-                    Text("Select Club").tag(nil as UUID?)
-                    ForEach(leagueTwoClubs) { club in
-                        Text(club.name).tag(club.id as UUID?)
-                    }
-                }
-                .accessibilityLabel("Select League Two Club to Replace")
-            }
-            
-            Section {
-                Button(action: {
-                    guard validIdentity else {
-                        creationError = "Enter a club name, a stadium, a city, and two six-digit hex colours such as #2D8B4E."
-                        return
-                    }
-                    guard let targetId = selectedReplaceClubId else {
-                        creationError = "Choose a League Two club to replace before launching your career."
-                        return
-                    }
-                    if gameState.gameMode == .createClub {
-                        gameState.owner = OwnerProfile(name: ownerName.trimmingCharacters(in: .whitespaces).isEmpty ? "Club Owner" : ownerName, vision: clubVision)
-                    }
-                    guard gameState.createCustomClub(
-                        name: clubName,
-                        // Used only internally; screens always show the full name.
-                        shortName: { let l = String(clubName.filter { $0.isLetter }.uppercased().prefix(3)); return l.count == 3 ? l : "CLB" }(),
-                        stadium: stadiumName,
-                        stadiumCapacity: 5000,
-                        city: cityName,
-                        primaryColor: primaryColor,
-                        secondaryColor: secondaryColor,
-                        replaceClubId: targetId
-                    ) != nil else {
-                        creationError = "That club is no longer available to replace. Please choose another club."
-                        return
-                    }
-                    
-                    try? SaveManager.shared.autoSave(gameState: gameState)
-                    gameState.currentScreen = .dashboard
-                }) {
-                    Text(gameState.gameMode == .createClub ? "Launch Owner Career" : "Launch Club")
-                        .fontWeight(.bold)
-                        .frame(maxWidth: .infinity)
-                }
-                .disabled(!validIdentity || selectedReplaceClubId == nil)
-                .accessibilityLabel("Launch club career")
-                .accessibilityHint("Finalizes club creation and opens your career hub")
-            }
-        }
-        .navigationTitle(gameState.gameMode == .createClub ? "Found Your Club" : "Create Your Club")
-        .navigationBarTitleDisplayMode(.inline)
-        .onAppear {
-            if selectedReplaceClubId == nil {
-                selectedReplaceClubId = leagueTwoClubs.first?.id
-            }
-        }
-        .alert("Check Club Details", isPresented: Binding(get: { creationError != nil }, set: { if !$0 { creationError = nil } })) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(creationError ?? "")
-        }
-    }
-
-    private var validIdentity: Bool {
-        !clubName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            && !stadiumName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            && !cityName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            && isHexColour(primaryColor)
-            && isHexColour(secondaryColor)
-    }
-
-    private func isHexColour(_ value: String) -> Bool {
-        value.range(of: "^#[0-9A-Fa-f]{6}$", options: .regularExpression) != nil
-    }
-}
-
-// MARK: - Club Select Screen (Manage Existing Club)
-
-public struct ClubSelectView: View {
-    @Environment(GameState.self) private var gameState
-    
-    @State private var searchText = ""
-    @State private var selectedTier: LeagueTier? = nil
-    
-    private var filteredClubs: [Club] {
-        gameState.clubs
-            .filter { selectedTier == nil || $0.leagueTier == selectedTier }
-            .filter {
-                searchText.isEmpty
-                || $0.name.localizedCaseInsensitiveContains(searchText)
-                || $0.shortName.localizedCaseInsensitiveContains(searchText)
-            }
-            .sorted {
-                if $0.leagueTier != $1.leagueTier { return $0.leagueTier < $1.leagueTier }
-                return $0.name < $1.name
-            }
-    }
-    
-    public var body: some View {
-        List {
-            Section {
-                Menu {
-                    Button("All Divisions") { selectedTier = nil }
-                    ForEach(LeagueCountry.allCases) { country in
-                        let tiers = LeagueTier.pyramid(for: country).filter { tier in
-                            gameState.clubs.contains { $0.leagueTier == tier }
-                        }
-                        if !tiers.isEmpty {
-                            Menu("\(country.flag) \(country.displayName)") {
-                                ForEach(tiers) { tier in
-                                    Button(tier.displayName) { selectedTier = tier }
-                                }
-                            }
-                        }
-                    }
-                } label: {
-                    HStack {
-                        Text("Division")
-                        Spacer()
-                        Text(selectedTier?.displayName ?? "All Divisions")
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                .accessibilityLabel("Filter by division")
-            }
-            
-            Section(header: Text("\(filteredClubs.count) Clubs")) {
-                ForEach(filteredClubs) { club in
-                    Button {
-                        select(club)
-                    } label: {
-                        HStack(spacing: 14) {
-                            CrestView(club: club, size: 40)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(club.name)
-                                    .font(.headline)
-                                    .foregroundStyle(.primary)
-                                Text("\(club.leagueTier.displayName) • \(club.stadium)")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            VStack(alignment: .trailing, spacing: 2) {
-                                Text("Rep \(club.reputation)")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                                Image(systemName: "chevron.right").accessibilityHidden(true)
-                                    .font(.caption2)
-                                    .foregroundStyle(.tertiary)
-                            }
-                        }
-                    }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityLabel("\(club.name), \(club.leagueTier.displayName), reputation \(club.reputation)")
-                    .accessibilityHint("Double tap to become the manager of \(club.name)")
-                }
-            }
-        }
-        .searchable(text: $searchText, prompt: "Search clubs")
-        .navigationTitle("Select a Club")
-        .navigationBarTitleDisplayMode(.inline)
-    }
-    
-    private func select(_ club: Club) {
-        guard gameState.takeOverExistingClub(clubId: club.id) != nil else { return }
-        try? SaveManager.shared.autoSave(gameState: gameState)
-        gameState.currentScreen = .dashboard
-    }
-}
-
-// MARK: - Manager Creation Screen
-
-public struct ManagerCreationView: View {
-    @Environment(GameState.self) private var gameState
-
-    @State private var firstName = "Sam"
-    @State private var lastName = "Carter"
-    @State private var nationality: ManagerNationality = .england
-    @State private var age = 38
-    @State private var background: ManagerBackground = .journeyman
-
-    private var previewProfile: ManagerProfile {
-        let attrs = background.attributes
-        return ManagerProfile(
-            firstName: firstName.isEmpty ? "New" : firstName,
-            lastName: lastName.isEmpty ? "Manager" : lastName,
-            nationality: nationality.rawValue,
-            age: age,
-            faceSeed: ManagerProfile.generateSeed(first: firstName, last: lastName),
-            tactical: attrs.tactical,
-            attacking: attrs.attacking,
-            defending: attrs.defending,
-            youthDevelopment: attrs.youth,
-            reputation: reputationForMode
-        )
-    }
-
-    /// Reputation the manager starts with, seeded by the chosen career mode.
-    private var reputationForMode: Int {
-        switch gameState.gameMode {
-        case .createClub: return 10
-        case .manageClub: return 40
-        }
-    }
-
-    public var body: some View {
-        Form {
-            Section(header: Text("Manager Identity")) {
-                TextField("First Name", text: $firstName)
-                    .accessibilityLabel("Manager first name")
-                TextField("Last Name", text: $lastName)
-                    .accessibilityLabel("Manager last name")
-                Picker("Nationality", selection: $nationality) {
-                    ForEach(ManagerNationality.allCases) { nat in
-                        Text("\(nat.flag) \(nat.rawValue)").tag(nat)
-                    }
-                }
-                Stepper("Age: \(age)", value: $age, in: 30...70)
-            }
-
-            Section(header: Text("Preview")) {
-                HStack(spacing: 16) {
-                    FaceView(seed: previewProfile.faceSeed, size: 72, style: .full)
-                        .frame(width: 72, height: 72)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(previewProfile.fullName)
-                            .font(.headline)
-                        Text("\(previewProfile.flag) \(nationality.rawValue) • Age \(age)")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                        Text("Reputation \(reputationForMode)")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-            }
-
-            Section(header: Text("Coaching Background")) {
-                Picker("Background", selection: $background) {
-                    ForEach(ManagerBackground.allCases) { bg in
-                        Text(bg.rawValue).tag(bg)
-                    }
-                }
-                .accessibilityHint("Sets your starting coaching strengths")
-                Text(background.summary)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                attributeRow(.tactical, value: background.attributes.tactical)
-                attributeRow(.attacking, value: background.attributes.attacking)
-                attributeRow(.defending, value: background.attributes.defending)
-                attributeRow(.youthDevelopment, value: background.attributes.youth)
-            }
-
-            Section {
-                Button(action: launch) {
-                    Text("Confirm Manager")
-                        .fontWeight(.bold)
-                        .frame(maxWidth: .infinity)
-                }
-                .disabled(firstName.trimmingCharacters(in: .whitespaces).isEmpty)
-                .accessibilityLabel("Confirm manager and continue")
-            }
-        }
-        .navigationTitle("Create Your Manager")
-        .navigationBarTitleDisplayMode(.inline)
-    }
-
-    /// Read-only coaching attribute bar for the chosen background.
-    private func attributeRow(_ attr: CoachingAttribute, value: Int) -> some View {
-        HStack {
-            Image(systemName: attr.iconName).accessibilityHidden(true)
-                .frame(width: 24)
-                .foregroundStyle(.secondary)
-            Text(attr.displayName)
-                .font(.subheadline)
-            Spacer()
-            Text("\(value)")
-                .font(.subheadline)
-                .fontWeight(.bold)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(attr.displayName) \(value) out of 99")
-    }
-
-    private func launch() {
-        gameState.manager = previewProfile
-        switch gameState.gameMode {
-        case .createClub:
-            gameState.currentScreen = .clubCreation
-        case .manageClub:
-            gameState.currentScreen = .clubSelect
-        }
     }
 }
 
@@ -1387,6 +984,7 @@ public struct TacticsView: View {
                 VStack(spacing: 16) {
                     GFTabs(selection: $pane)
                     if pane == .tactics {
+                        playStyleCard(userClub)
                         tacticsCard(userClub)
                         Button("Auto-Pick Best XI") { gameState.autoPickUserLineup() }
                             .buttonStyle(.gfPrimary)
@@ -1408,8 +1006,83 @@ public struct TacticsView: View {
         }
     }
 
+    /// The seven named ways of playing, each rated for this squad against
+    /// the next opponent.
+    private func playStyleCard(_ club: Club) -> some View {
+        let fixture = gameState.nextUserFixture
+        let opponent = fixture.flatMap { f in gameState.club(withId: f.homeClubId == club.id ? f.awayClubId : f.homeClubId) }
+        let isHome = fixture?.homeClubId == club.id
+        let outlook = opponent.map { MatchEngine.styleOutlook(for: club, against: $0, isHome: isHome) } ?? [:]
+        let current = PlayStyle.matching(club.tactics)
+        return VStack(alignment: .leading, spacing: 12) {
+            GFSectionHeader(title: "Play Style", icon: "sparkles")
+            Text(opponent.map { "How well each style suits your players against \($0.name), your next opponent." }
+                 ?? "How your side plays. Each style suits different players.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            ForEach(PlayStyle.allCases) { style in
+                let fit = outlook[style].map { StyleSuitability(goalDifferenceGain: $0) }
+                let chosen = current == style
+                Button {
+                    updateTactics { style.apply(to: &$0) }
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: style.iconName)
+                            .font(.system(size: 15, weight: .semibold))
+                            .frame(width: 32, height: 32)
+                            .background(Circle().fill(chosen ? Color(hex: "E4573D") : Color.white.opacity(0.1)))
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(style.displayName).font(.subheadline.weight(.bold))
+                            Text(style.needs).font(.caption).foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        Spacer(minLength: 4)
+                        if let fit {
+                            GFPill(text: fit.displayName, color: suitabilityColor(fit))
+                        }
+                    }
+                    .padding(10)
+                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .fill(chosen ? Color.white.opacity(0.12) : Color.clear))
+                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .stroke(chosen ? Color(hex: "E4573D") : Color.white.opacity(0.08), lineWidth: chosen ? 2 : 1))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(style.displayName)\(fit.map { ", \($0.displayName)" } ?? "")")
+                .accessibilityValue(chosen ? "In use" : "")
+                .accessibilityHint("\(style.summary) Needs: \(style.needs)")
+                .accessibilityAddTraits(chosen ? [.isButton, .isSelected] : .isButton)
+            }
+            Group {
+                if let current {
+                    Text("\(current.summary) Best against: \(current.bestAgainst.lowercased())")
+                } else {
+                    Text("Custom: your own mix of the instructions below.")
+                }
+            }
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .gfCard(padding: 18)
+    }
+
+    private func suitabilityColor(_ fit: StyleSuitability) -> Color {
+        switch fit {
+        case .ideal: return .gfMint
+        case .good: return Color(hex: "2EC4B6")
+        case .fair: return Color.white.opacity(0.75)
+        case .risky: return .gfBanner
+        case .poor: return .gfCoral
+        }
+    }
+
     private func tacticsCard(_ club: Club) -> some View {
         VStack(alignment: .leading, spacing: 16) {
+            GFSectionHeader(title: "Team Instructions", icon: "slider.horizontal.3")
             cycler("Formation", value: club.tactics.formation.rawValue, options: FormationPreset.allCases,
                    current: club.tactics.formation) { preset in
                 guard let idx = gameState.clubs.firstIndex(where: { $0.isUserClub }) else { return }
@@ -1443,7 +1116,7 @@ public struct TacticsView: View {
                     set: { gameState.matchSettings.assistantRotatesTiredPlayers = $0 }
                 ))
             }
-            Text("Every choice is a trade-off. Attacking mentality makes chances and leaves gaps for counter-attacks; a high press wins the ball high but tires legs and leaves space behind; a low block concedes shots, but few good ones; short passing keeps the ball, direct play makes more (poorer) chances. Players are rated for the position they play, so a player out of position is a weakness.")
+            Text("Every choice is a trade-off, and whether it pays depends on your players and the opponent. Short passing needs technique, or a good press will feast on it. A high press needs legs and work rate, fades as players tire and leaves space behind. Long balls need a striker who wins headers; direct balls in behind need pace, best against a high line. Crossing needs crossers and headers; a low block needs organised defenders. Players are rated for the position they play, so a player out of position is a weakness.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }

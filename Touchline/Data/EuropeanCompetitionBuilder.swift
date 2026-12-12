@@ -42,6 +42,9 @@ public enum EuropeanCompetitionBuilder {
         let dataFile = qualifiers == nil ? loadParticipantData() : nil
         var results: [EuropeanCompetitionState] = []
         var alreadyEntered = Set<UUID>()
+        // Normalised once: doing it inside the search below normalised every
+        // club's name for every seed, a fifth of the time to build a world.
+        let normalisedNames = clubs.map { normalise($0.name) }
 
         for competition in EuropeanCompetition.allCases {
             let seedNames = dataFile?.competitions.first(where: { $0.key == competition.rawValue })?.clubNames ?? []
@@ -63,9 +66,13 @@ public enum EuropeanCompetitionBuilder {
                 let available: (Club) -> Bool = { !usedNames.contains($0.name) && !alreadyEntered.contains($0.id) }
                 // Exact (normalised) names first; loose matching only among top
                 // flights, so "Rangers" can never resolve to Queens Park Rangers.
-                let exact = clubs.first { normalise($0.name) == normalise(name) && available($0) }
-                let loose = clubs.first { $0.leagueTier.isTopFlight && matches($0, name: name) && available($0) }
-                if let club = exact ?? loose {
+                let key = normalise(name)
+                let found = clubs.indices.first { normalisedNames[$0] == key && available(clubs[$0]) }
+                    ?? clubs.indices.first {
+                        clubs[$0].leagueTier.isTopFlight && looselyMatches(normalisedNames[$0], key) && available(clubs[$0])
+                    }
+                if let index = found {
+                    let club = clubs[index]
                     participants.append(club.id)
                     usedNames.insert(club.name)
                 }
@@ -118,9 +125,7 @@ public enum EuropeanCompetitionBuilder {
     }
 
     /// Loose name matching between the dataset name and an in-game club name.
-    private static func matches(_ club: Club, name: String) -> Bool {
-        let a = normalise(club.name)
-        let b = normalise(name)
+    private static func looselyMatches(_ a: String, _ b: String) -> Bool {
         if a == b { return true }
         // Match on a distinctive leading token, e.g. "Real Madrid" vs "Real Madrid CF".
         if a.count >= 4 && (b.contains(a) || a.contains(b)) { return true }

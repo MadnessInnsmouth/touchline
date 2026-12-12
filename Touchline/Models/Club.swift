@@ -50,7 +50,7 @@ public struct Club: Codable, Identifiable, Hashable {
     /// Save-format marker for one-off repairs on load. Version 1: wage
     /// budgets already carry the 35% headroom over the wage bill.
     var financesVersion: Int = Club.currentFinancesVersion
-    static let currentFinancesVersion = 1
+    static let currentFinancesVersion = 2
     
     // MARK: - Initializer
     
@@ -806,8 +806,37 @@ public struct Club: Codable, Identifiable, Hashable {
         financesVersion = try c.decodeIfPresent(Int.self, forKey: .financesVersion) ?? 0
         if financesVersion < 1 {
             ensureWageHeadroom()
-            financesVersion = Club.currentFinancesVersion
         }
+        // Version 2 moved to the real economy: real central money and
+        // turnover, and wages at real levels. Older saves are re-based once,
+        // keeping every club's position: wages rise as the new pay scale does
+        // for each player, and cash and budgets with the club's revenue.
+        if financesVersion < 2 {
+            migrateToRealEconomy()
+        }
+        financesVersion = Club.currentFinancesVersion
+    }
+
+    private mutating func migrateToRealEconomy() {
+        for i in players.indices {
+            guard var contract = players[i].contract else { continue }
+            let p = players[i]
+            let old = Player.legacyWage(overall: p.overall, age: p.age, tier: leagueTier)
+            let new = Player.calculateWage(overall: p.overall, age: p.age, tier: leagueTier)
+            contract.wage = max(500, Int(Double(contract.wage) * Double(new) / Double(max(1, old))))
+            players[i].contract = contract
+        }
+        let oldRevenue = max(1, OwnerBusiness.annualRevenue(finances))
+        let fresh = ClubFinances.defaultFor(tier: leagueTier, reputation: reputation, capacity: stadiumCapacity)
+        let scale = max(0.5, min(6, Double(OwnerBusiness.annualRevenue(fresh)) / Double(oldRevenue)))
+        finances.sponsorshipIncome = Int(Double(finances.sponsorshipIncome) * scale)
+        finances.tvIncome = fresh.tvIncome
+        finances.matchdayIncome = fresh.matchdayIncome
+        finances.merchandiseIncome = fresh.merchandiseIncome
+        finances.balance = Int(Double(finances.balance) * scale)
+        finances.transferBudget = Int(Double(finances.transferBudget) * scale)
+        finances.wageBudget = Int(Double(finances.wageBudget) * scale)
+        ensureWageHeadroom()
     }
 }
 
@@ -830,6 +859,9 @@ public struct ClubFinances: Codable, Hashable {
     public var averageAttendancePct: Double
     /// Stadium capacity used to model gate receipts.
     public var stadiumCapacity: Int
+    /// Parachute payments still to come, one per season, after relegation
+    /// from a top flight that pays them. The first is being paid this season.
+    public var parachutePayments: [Int] = []
 
     public init(
         transferBudget: Int,
@@ -934,34 +966,16 @@ public struct ClubFinances: Codable, Hashable {
 
     // MARK: - Realistic baseline from club stature
     //
-    // The shipped dataset has no financial metadata, so we derive believable
-    // money from a club's reputation (which itself is currently flat, so tier
-    // and stadium capacity carry most of the signal). Values are tuned to feel
-    // like the modern European game.
+    // The shipped dataset has no financial metadata, so money comes from the
+    // division's real economics (`LeagueEconomy`) and the club's reputation
+    // within it: a Premier League club banks over £100m of central money
+    // before selling a ticket; Manchester City turn over about £700m, a
+    // League Two club about £5m.
 
-    /// Rough annual turnover bucket for a club of this stature.
+    /// Typical annual turnover for a club of this stature in this division,
+    /// before merit and prize money.
     public static func annualTurnover(reputation: Int, tier: LeagueTier, capacity: Int) -> Int {
-        let countryFactor: Double = {
-            switch tier.country {
-            case .england, .spain, .italy, .germany: return 1.0
-            case .france: return 0.75
-            case .portugal, .netherlands, .turkey, .scotland, .belgium: return 0.5
-            default: return 0.35
-            }
-        }()
-        let levelScale: Double = {
-            switch tier.level {
-            case 1: return 1.0
-            case 2: return 0.2
-            case 3: return 0.06
-            default: return 0.02
-            }
-        }()
-        // Reputation nudges the top-flight elite up; capacity adds matchday muscle.
-        let repFactor = max(0.35, min(1.9, Double(reputation) / 70.0))
-        let capacityFactor = max(0.5, min(1.6, Double(capacity) / 40_000.0))
-        let base = 150_000_000.0 * countryFactor * levelScale * repFactor * capacityFactor
-        return max(400_000, Int(base))
+        LeagueEconomy.of(tier).turnover(reputation: reputation)
     }
 
     public static func baseTransferBudget(reputation: Int, tier: LeagueTier, capacity: Int) -> Int {
@@ -970,15 +984,37 @@ public struct ClubFinances: Codable, Hashable {
         return max(150_000, Int(Double(turnover) * 0.25))
     }
 
+    /// Wages as a share of turnover that a board will sign off: about two
+    /// thirds in the Premier League, far more in the Championship, where
+    /// owners chase promotion.
+    static func wageShare(for tier: LeagueTier) -> Double {
+        switch (tier.country, tier.level) {
+        case (.england, 1): return 0.68
+        case (.england, 2): return 0.9
+        case (.england, _): return 0.8
+        case (.germany, 1): return 0.58
+        case (.spain, 1): return 0.65
+        case (.france, _): return 0.78
+        default: return 0.68
+        }
+    }
+
     public static func defaultFor(tier: LeagueTier, reputation: Int = 70, capacity: Int = 25_000) -> ClubFinances {
+        let economy = LeagueEconomy.of(tier)
         let turnover = annualTurnover(reputation: reputation, tier: tier, capacity: capacity)
 
-        // Split turnover into plausible revenue lines.
-        let tv = Int(Double(turnover) * 0.42)
-        let commercial = Int(Double(turnover) * 0.28)
-        let merchandise = Int(Double(turnover) * 0.10)
-        // Matchday is modelled per-game below; approximate annual here for display.
-        let matchdayAnnual = Int(Double(turnover) * 0.20)
+        // Central money arrives through the season; merit at the end of it.
+        // What is left of a typical turnover is the club's own: matchday,
+        // sponsorship and merchandise. A bigger stadium takes a bigger share.
+        let tv = economy.centralIncome(reputation: reputation)
+        let clubs = max(2, tier.clubCount)
+        let typicalMerit = economy.merit(position: clubs / 2, of: clubs)
+        let own = max(Int(Double(turnover) * 0.15), turnover - tv - typicalMerit)
+        let cap = Double(max(1_000, capacity))
+        let matchdayShare = min(0.42, max(0.12, cap / (cap + 45_000)))
+        let matchdayAnnual = Int(Double(own) * matchdayShare)
+        let commercial = Int(Double(own - matchdayAnnual) * 0.78)
+        let merchandise = own - matchdayAnnual - commercial
 
         // Ticket pricing and attendance scale with stature.
         let rep = max(20, min(95, reputation))
@@ -989,14 +1025,13 @@ public struct ClubFinances: Codable, Hashable {
             : max(12, Int(12.0 + Double(rep - 20) * 0.4))
         let attendancePct = min(0.98, 0.55 + Double(rep - 20) / 120.0)
         let gamesPerSeason = 19
-        let perGameMatchday = max(120_000, matchdayAnnual / gamesPerSeason)
+        let perGameMatchday = max(20_000, matchdayAnnual / gamesPerSeason)
 
-        // Wage budget is roughly 55% of turnover; transfer budget a third of it.
-        let wageBudgetAnnual = Int(Double(turnover) * 0.70)
+        let wageBudgetAnnual = Int(Double(turnover) * wageShare(for: tier))
         let wageBudget = max(6_000, wageBudgetAnnual / 52)
         let currentWageBill = Int(Double(wageBudget) * 0.72)
         let transferBudget = baseTransferBudget(reputation: reputation, tier: tier, capacity: capacity)
-        let balance = Int(Double(turnover) * 0.5)
+        let balance = Int(Double(turnover) * 0.4)
 
         return ClubFinances(
             transferBudget: transferBudget,
@@ -1027,6 +1062,7 @@ public struct ClubFinances: Codable, Hashable {
         averageTicketPrice = try c.decodeIfPresent(Int.self, forKey: .averageTicketPrice) ?? 30
         averageAttendancePct = try c.decodeIfPresent(Double.self, forKey: .averageAttendancePct) ?? 0.8
         stadiumCapacity = try c.decodeIfPresent(Int.self, forKey: .stadiumCapacity) ?? 20_000
+        parachutePayments = try c.decodeIfPresent([Int].self, forKey: .parachutePayments) ?? []
     }
 }
 
