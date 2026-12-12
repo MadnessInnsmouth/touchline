@@ -146,7 +146,8 @@ public final class DataLoader {
         }
 
         return file.teams.map { raw in
-            let confederation = Confederation(rawValue: raw.confederation ?? "UEFA") ?? .uefa
+            let confederation = raw.confederation.flatMap { Confederation(rawValue: $0) }
+                ?? Confederation.of(nation: raw.name) ?? .uefa
             let players = raw.players.map { rp -> Player in
                 let rawPlayer = RawPlayerData(
                     firstName: rp.firstName,
@@ -214,7 +215,30 @@ public final class DataLoader {
                 return rawLeague
             }
         }
+        // England's non-league divisions are built in code; hand them over
+        // as data too, so the editor and datapacks include them.
+        if tier.country == .england, tier.level >= 5 { return builtInRawLeague(for: tier) }
         return nil
+    }
+
+    /// A built-in division (the National League and below) as editable data.
+    static func builtInRawLeague(for tier: LeagueTier) -> RawLeagueData? {
+        let (clubs, _) = buildFallbackTier(tier: tier, name: tier.displayName)
+        guard !clubs.isEmpty else { return nil }
+        let rawClubs = clubs.map { c in
+            RawClubData(
+                name: c.name, shortName: c.shortName, stadium: c.stadium, stadiumCapacity: c.stadiumCapacity,
+                primaryColor: c.primaryColor, secondaryColor: c.secondaryColor, city: c.city,
+                manager: "Head Coach", reputation: c.reputation, budget: nil, wageBudget: nil,
+                players: c.players.map { p in
+                    RawPlayerData(
+                        firstName: p.firstName, lastName: p.lastName, nationality: p.nationality, age: p.age,
+                        positions: p.positions.map(\.rawValue), overall: p.overall, potential: p.potential,
+                        preferredFoot: p.preferredFoot.rawValue, height: p.height, weight: p.weight,
+                        value: nil, wage: nil, contractYears: nil, specialties: nil)
+                })
+        }
+        return RawLeagueData(name: tier.displayName, tier: tier.rawValue, clubs: rawClubs)
     }
     
     // MARK: - Raw Club Conversion
@@ -601,7 +625,9 @@ public final class DataLoader {
             case 1: baseRating = tier.country == .england ? 78 : 76
             case 2: baseRating = 67
             case 3: baseRating = 59
-            default: baseRating = 51
+            case 4: baseRating = 51
+            case 5: baseRating = 48
+            default: baseRating = 44
             }
         }
         
@@ -814,6 +840,63 @@ public final class DataLoader {
                 ("Cheltenham Town", "CHL", "Whaddon Road", 7066, "Cheltenham", "#EE2737", "#FFFFFF", 60),
                 ("Morecambe", "MOR", "Mazuma Stadium", 6476, "Morecambe", "#EE2737", "#000000", 59)
             ]
+        case .eng5:
+            clubData = [
+                ("Altrincham", "ALT", "Moss Lane", 7700, "Altrincham", "#E30613", "#FFFFFF", 57),
+                ("Boreham Wood", "BWD", "Meadow Park", 4502, "Borehamwood", "#FFFFFF", "#000000", 56),
+                ("Boston United", "BOS", "Jakemans Community Stadium", 5061, "Boston", "#FFDD00", "#000000", 55),
+                ("Brackley Town", "BRK", "St James Park", 3500, "Brackley", "#E30613", "#FFFFFF", 54),
+                ("Braintree Town", "BRT", "Cressing Road", 4222, "Braintree", "#F58220", "#0053A0", 53),
+                ("Eastleigh", "EAS", "Silverlake Stadium", 5250, "Eastleigh", "#0053A0", "#FFFFFF", 56),
+                ("FC Halifax Town", "HAL", "The Shay", 10401, "Halifax", "#0053A0", "#FFFFFF", 57),
+                ("Forest Green Rovers", "FGR", "The New Lawn", 5147, "Nailsworth", "#7AC143", "#000000", 58),
+                ("Gateshead", "GAT", "Gateshead International Stadium", 11800, "Gateshead", "#FFFFFF", "#000000", 57),
+                ("Hartlepool United", "HPL", "Victoria Park", 7856, "Hartlepool", "#0053A0", "#FFFFFF", 58),
+                ("Carlisle United", "CAR", "Brunton Park", 17949, "Carlisle", "#0053A0", "#E30613", 58),
+                ("Scunthorpe United", "SCU", "Glanford Park", 9088, "Scunthorpe", "#8B1E3F", "#87CEEB", 56),
+                ("Solihull Moors", "SOL", "Damson Park", 5500, "Solihull", "#FFDD00", "#0053A0", 55),
+                ("Southend United", "SND", "Roots Hall", 12392, "Southend", "#0053A0", "#FFFFFF", 58),
+                ("Sutton United", "SUT", "Gander Green Lane", 5013, "Sutton", "#FFDD00", "#8B5A2B", 56),
+                ("Tamworth", "TAM", "The Lamb Ground", 4565, "Tamworth", "#E30613", "#FFFFFF", 54),
+                ("Truro City", "TRU", "Truro City Stadium", 3000, "Truro", "#E30613", "#000000", 52),
+                ("Wealdstone", "WEA", "Grosvenor Vale", 4085, "Ruislip", "#0053A0", "#FFFFFF", 54),
+                ("Woking", "WOK", "Kingfield Stadium", 6036, "Woking", "#E30613", "#FFFFFF", 55),
+                ("Yeovil Town", "YEO", "Huish Park", 9565, "Yeovil", "#00A650", "#FFFFFF", 55),
+                ("Morecambe", "MOR", "Mazuma Mobile Stadium", 6476, "Morecambe", "#E30613", "#000000", 56),
+                ("Aldershot Town", "ALD", "Recreation Ground", 7100, "Aldershot", "#E30613", "#0053A0", 55),
+                ("Dagenham & Redbridge", "DAG", "Victoria Road", 6078, "Dagenham", "#E30613", "#0053A0", 54),
+                ("Ebbsfleet United", "EBB", "Kuflink Stadium", 4769, "Northfleet", "#E30613", "#FFFFFF", 53)
+            ]
+
+        case .eng6:
+            // In reality two regional leagues; here one division of the best of both.
+            clubData = [
+                ("Chester", "CHE", "Deva Stadium", 5376, "Chester", "#0053A0", "#FFFFFF", 52),
+                ("Darlington", "DAR", "Blackwell Meadows", 3281, "Darlington", "#000000", "#FFFFFF", 50),
+                ("Hereford", "HER", "Edgar Street", 4913, "Hereford", "#FFFFFF", "#000000", 50),
+                ("Kidderminster Harriers", "KID", "Aggborough", 6444, "Kidderminster", "#E30613", "#FFFFFF", 51),
+                ("King's Lynn Town", "KLT", "The Walks", 8200, "King's Lynn", "#F2C200", "#0053A0", 49),
+                ("Scarborough Athletic", "SCA", "Flamingo Land Stadium", 2833, "Scarborough", "#E30613", "#FFFFFF", 49),
+                ("South Shields", "SSH", "1st Cloud Arena", 3500, "South Shields", "#E30613", "#FFFFFF", 49),
+                ("Spennymoor Town", "SPE", "The Brewery Field", 3000, "Spennymoor", "#000000", "#FFFFFF", 48),
+                ("Buxton", "BUX", "The Silverlands", 5200, "Buxton", "#0053A0", "#FFFFFF", 48),
+                ("Southport", "SPT", "Haig Avenue", 6008, "Southport", "#F2C200", "#000000", 48),
+                ("Chorley", "CHO", "Victory Park", 4100, "Chorley", "#000000", "#FFFFFF", 49),
+                ("Marine", "MRN", "Rossett Park", 3185, "Crosby", "#FFFFFF", "#000000", 47),
+                ("Torquay United", "TOR", "Plainmoor", 6500, "Torquay", "#F2C200", "#0053A0", 51),
+                ("Bath City", "BAT", "Twerton Park", 8840, "Bath", "#000000", "#FFFFFF", 50),
+                ("Chelmsford City", "CHC", "Melbourne Community Stadium", 3000, "Chelmsford", "#E30613", "#FFFFFF", 49),
+                ("Dorking Wanderers", "DOR", "Meadowbank", 3000, "Dorking", "#E30613", "#FFFFFF", 50),
+                ("Hampton & Richmond Borough", "HRB", "Beveree Stadium", 3500, "Hampton", "#E30613", "#0053A0", 48),
+                ("Maidenhead United", "MDH", "York Road", 4000, "Maidenhead", "#000000", "#FFFFFF", 50),
+                ("Maidstone United", "MDS", "Gallagher Stadium", 4200, "Maidstone", "#FFDD00", "#000000", 50),
+                ("Slough Town", "SLO", "Arbour Park", 2000, "Slough", "#F2C200", "#0053A0", 47),
+                ("Tonbridge Angels", "TON", "Longmead Stadium", 3000, "Tonbridge", "#0053A0", "#FFFFFF", 47),
+                ("Worthing", "WOR", "Woodside Road", 4000, "Worthing", "#E30613", "#FFFFFF", 49),
+                ("Hemel Hempstead Town", "HEM", "Vauxhall Road", 3152, "Hemel Hempstead", "#E30613", "#FFFFFF", 47),
+                ("Farnborough", "FAR", "Cherrywood Road", 4163, "Farnborough", "#FFDD00", "#0053A0", 47)
+            ]
+
         default:
             // Non-English leagues are authored in JSON; the procedural fallback is empty.
             clubData = []

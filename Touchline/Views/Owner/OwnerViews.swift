@@ -24,6 +24,8 @@ public struct OwnerCareerTabView: View {
 
     private var pendingDecisions: Int {
         var count = 0
+        if gameState.owner.boardMeetingDue { count += 1 }
+        if gameState.owner.dilemma != nil { count += 1 }
         if gameState.pendingWinBonusRequest { count += 1 }
         if gameState.pendingRecordMoment != nil { count += 1 }
         if gameState.pendingOwnerDecision != nil { count += 1 }
@@ -132,8 +134,8 @@ public struct OwnerCareerTabView: View {
             Group {
                 NavigationLink { OwnerPolicyView() } label: { HubTile(title: "Policy", icon: "slider.horizontal.3") }
                 NavigationLink { OwnerLegacyView() } label: { HubTile(title: "Legacy", icon: "rosette") }
-                screenTile("Trophy Cabinet & Records", "trophy.fill", .history)
-                screenTile("Settings", "gearshape.fill", .settings)
+                NavigationLink { CalendarSimView() } label: { HubTile(title: "Calendar", icon: "calendar") }
+                screenTile("History & Records", "book.fill", .history)
                 screenTile("Menu", "house.fill", .mainMenu)
             }
         }
@@ -173,7 +175,10 @@ public struct OwnerCareerTabView: View {
             gameState.checkWinBonusRequest()
             showingCalendar = true
         } else {
-            gameState.continueToMatchDay()
+            Task {
+                await gameState.performInBackground("Moving to the next match…") { $0.continueToMatchDay() }
+                UIAccessibility.post(notification: .screenChanged, argument: nil)
+            }
         }
     }
 }
@@ -228,6 +233,9 @@ struct OwnerBoardroomView: View {
     @Environment(GameState.self) private var gameState
     @State private var message: String?
     @State private var confirmSale = false
+    @State private var split = BoardSplit()
+    @State private var targetObjective: SeasonObjective = .topHalf
+    @State private var seededMeeting = false
 
     var body: some View {
         ScrollView {
@@ -275,7 +283,8 @@ struct OwnerBoardroomView: View {
 
     @ViewBuilder
     private func decisions(_ club: Club) -> some View {
-        let nothing = !gameState.pendingWinBonusRequest && gameState.pendingRecordMoment == nil
+        let nothing = !gameState.owner.boardMeetingDue && gameState.owner.dilemma == nil
+            && !gameState.pendingWinBonusRequest && gameState.pendingRecordMoment == nil
             && gameState.pendingOwnerDecision == nil && gameState.pendingManagerRequest == nil
             && gameState.pendingTakeover == nil
         if nothing {
@@ -286,16 +295,71 @@ struct OwnerBoardroomView: View {
                 .gfCard()
         }
 
+        if gameState.owner.boardMeetingDue {
+            let normalized = split.normalized
+            let amounts = gameState.boardMeetingAmounts(normalized)
+            let reaction = gameState.managerViewOfMeeting(split: normalized, objective: targetObjective)
+            GFEventCard(title: "Board Meeting", icon: "person.3.sequence.fill") {
+                Text("Divide the football pot (\(Player.formatCurrency(gameState.boardMeetingPot))) and set the manager's season target.")
+                    .font(.subheadline)
+                Picker("Season target", selection: $targetObjective) {
+                    ForEach(SeasonObjective.allCases) { Text($0.rawValue).tag($0) }
+                }
+                .pickerStyle(.menu)
+                VStack(alignment: .leading, spacing: 6) {
+                    Stepper("Transfers: \(split.transfer)% (\(Player.formatCurrency(amounts.transfer)))", value: $split.transfer, in: 5...75, step: 5)
+                    Stepper("Wages: \(split.wages)% (\(Player.formatCurrency(amounts.weeklyWages))/w)", value: $split.wages, in: 20...80, step: 5)
+                    Stepper("Facilities: \(split.facilities)% (\(Player.formatCurrency(amounts.facilities)))", value: $split.facilities, in: 0...40, step: 5)
+                    Stepper("Youth: \(split.youth)% (\(Player.formatCurrency(amounts.youth)))", value: $split.youth, in: 0...40, step: 5)
+                }
+                .font(.caption)
+                ForEach(reaction.lines, id: \.self) { line in
+                    Text(line).font(.caption).foregroundStyle(.secondary)
+                }
+                Button("Agree Budget & Target") {
+                    message = gameState.holdBoardMeeting(split: normalized, objective: targetObjective)
+                    try? SaveManager.shared.autoSave(gameState: gameState)
+                }
+                .buttonStyle(.gfSolid)
+            }
+            .onAppear {
+                if !seededMeeting {
+                    split = gameState.currentBoardSplit
+                    targetObjective = gameState.owner.seasonObjective
+                    seededMeeting = true
+                }
+            }
+        }
+
+        if let dilemma = gameState.owner.dilemma {
+            GFEventCard(title: dilemma.headline, icon: "exclamationmark.triangle.fill") {
+                Text(dilemma.detail).font(.subheadline)
+                ForEach(gameState.ownerDilemmaOptions) { option in
+                    Button {
+                        message = gameState.resolveOwnerDilemma(option.id)
+                        try? SaveManager.shared.autoSave(gameState: gameState)
+                    } label: {
+                        GFChoiceRow(title: option.title, detail: option.detail)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+
         if let offer = gameState.pendingTakeover {
             GFEventCard(title: "Takeover Bid", icon: "building.2.crop.circle.fill") {
                 Text("\(offer.bidder.capitalized) offers \(Player.formatCurrency(offer.amount)). The club is valued at \(Player.formatCurrency(gameState.clubValuation)).")
                     .font(.subheadline)
-                Text("Sell, and you choose another club to buy with the money.")
+                Text("Sell, ask for more, or turn the consortium down.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 HStack(spacing: 8) {
                     Button("Sell") { confirmSale = true }.buttonStyle(.gfSolid)
-                    Button("Reject") { gameState.declineTakeover() }.buttonStyle(.gfOutline)
+                    Button("Counter") {
+                        message = gameState.counterTakeover()
+                        try? SaveManager.shared.autoSave(gameState: gameState)
+                    }.buttonStyle(.gfOutline)
+                    Button("Reject") { gameState.declineTakeover() }.buttonStyle(.gfDanger)
                 }
             }
         }
@@ -596,6 +660,23 @@ struct OwnerManagerView: View {
                         }
                     }
                 }
+                Section("Board backing") {
+                    if let u = gameState.owner.ultimatum, let prog = gameState.ultimatumProgress {
+                        LabeledContent("Ultimatum", value: "\(prog.wins)/\(u.winsNeeded) wins (\(prog.played)/\(u.matches) games)")
+                            .foregroundStyle(Color.bronzeAccent)
+                    } else {
+                        Button("Public Vote of Confidence") {
+                            message = gameState.voteOfConfidence()
+                            try? SaveManager.shared.autoSave(gameState: gameState)
+                        }
+                        if club.manager != "Interim Manager" {
+                            Button("Issue Ultimatum") {
+                                message = gameState.issueUltimatum()
+                                try? SaveManager.shared.autoSave(gameState: gameState)
+                            }
+                        }
+                    }
+                }
                 Section {
                     NavigationLink("Manager shortlist") { OwnerShortlistView() }
                     if club.manager != "Interim Manager" {
@@ -760,6 +841,15 @@ struct OwnerFansView: View {
                 Text(mood >= 75 ? "The stands are bouncing." : mood >= 50 ? "Broadly content."
                      : mood >= 30 ? "Grumbles in the stands." : "Open revolt.")
                     .font(.caption).foregroundStyle(.secondary)
+                if gameState.owner.boycottWeeks > 0 {
+                    Label("Supporters' boycott: \(gameState.owner.boycottWeeks) home game\(gameState.owner.boycottWeeks == 1 ? "" : "s") remaining.", systemImage: "exclamationmark.triangle.fill")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Color.lossRed)
+                } else if gameState.owner.celebrationWeeks > 0 {
+                    Label("Supporters in full voice: \(gameState.owner.celebrationWeeks) week\(gameState.owner.celebrationWeeks == 1 ? "" : "s") of lifted crowds and shirt sales.", systemImage: "party.popper.fill")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Color.winGreen)
+                }
             }
             Section("Why") {
                 if gameState.fanMoodReasons.isEmpty {
@@ -811,6 +901,11 @@ struct OwnerCommercialView: View {
                                 Button("Accept") { message = gameState.acceptSponsorOffer(offer.id) }
                                     .buttonStyle(.borderedProminent)
                                     .disabled(gameState.sponsorSlotsFree == 0)
+                                Button("Counter +10%") {
+                                    message = gameState.counterSponsorOffer(offer.id, raisePercent: 10)
+                                    try? SaveManager.shared.autoSave(gameState: gameState)
+                                }
+                                .buttonStyle(.bordered)
                                 Button("Decline") { gameState.declineSponsorOffer(offer.id) }
                                     .buttonStyle(.bordered)
                             }
@@ -822,6 +917,32 @@ struct OwnerCommercialView: View {
                         message = gameState.hireSponsorAgency()
                     }
                     .disabled(gameState.sponsorAgencyCooldown > 0 || gameState.sponsorSlotsFree == 0)
+                }
+                Section(header: Text("Kit supplier"), footer: Text("Kit deals pay a fixed annual fee plus a royalty on shirt sales.")) {
+                    if let deal = gameState.owner.kitDeal {
+                        LabeledContent(deal.supplier, value: "\(Player.formatCurrency(deal.annualFee))/yr · \(deal.royaltyPercent)% royalty · \(deal.yearsRemaining) yr")
+                    } else if gameState.owner.kitOffers.isEmpty {
+                        Text("No kit tender open.").foregroundStyle(.secondary)
+                    }
+                    ForEach(gameState.owner.kitOffers) { offer in
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(offer.supplier).fontWeight(.semibold)
+                            Text("\(Player.formatCurrency(offer.annualFee))/yr · \(offer.royaltyPercent)% royalty · \(offer.years) yr")
+                                .font(.caption).foregroundStyle(.secondary)
+                            HStack {
+                                Button("Sign") {
+                                    message = gameState.signKitOffer(offer.id)
+                                    try? SaveManager.shared.autoSave(gameState: gameState)
+                                }
+                                .buttonStyle(.borderedProminent)
+                                Button("Negotiate") {
+                                    message = gameState.negotiateKitOffer(offer.id)
+                                    try? SaveManager.shared.autoSave(gameState: gameState)
+                                }
+                                .buttonStyle(.bordered)
+                            }
+                        }
+                    }
                 }
                 Section(header: Text("Stadium naming rights"), footer: Text("Supporters dislike losing the ground's name.")) {
                     if let value = gameState.owner.namingRightsValue {
@@ -863,7 +984,7 @@ struct OwnerAccountsView: View {
                     let wageRatio = Int((Double(club.totalWeeklyWageBill * 52) / Double(turnover) * 100).rounded())
                     Section(header: Text("Financial health"), footer: Text(wageRatio > 80 ? "Wages swallow most of the income. Banks and the league will take notice."
                                                                          : wageRatio > 65 ? "Wages are high for the turnover. Be careful." : "Wages are in a healthy range.")) {
-                        LabeledContent("Wages to turnover", value: "(wageRatio)%")
+                        LabeledContent("Wages to turnover", value: "\(wageRatio)%")
                             .foregroundStyle(wageRatio > 80 ? Color.lossRed : wageRatio > 65 ? Color.bronzeAccent : .primary)
                         moneyRow("Turnover (a year)", turnover)
                         moneyRow("Dividends taken", owner.dividendsTaken)
@@ -894,6 +1015,31 @@ struct OwnerAccountsView: View {
                         moneyRow("Transfer fees", -ledger.transfers)
                         moneyRow("Other", ledger.other(currentBalance: club.finances.balance))
                         moneyRow("Operating profit", ledger.operatingProfit).fontWeight(.semibold)
+                    }
+                }
+                if !owner.monthlyReports.isEmpty {
+                    Section("Monthly statements") {
+                        ForEach(owner.monthlyReports.reversed().prefix(6)) { report in
+                            DisclosureGroup {
+                                ForEach(report.income, id: \.name) { line in
+                                    moneyRow(line.name, line.amount).font(.caption)
+                                }
+                                ForEach(report.spending, id: \.name) { line in
+                                    moneyRow(line.name, -line.amount).font(.caption)
+                                }
+                                moneyRow("Closing cash", report.closingBalance).font(.caption.weight(.semibold))
+                                moneyRow("Valuation", report.valuation).font(.caption)
+                            } label: {
+                                LabeledContent(report.title) { moneyText(report.net) }
+                            }
+                        }
+                    }
+                }
+                if !owner.valuationHistory.isEmpty {
+                    Section("Valuation history") {
+                        ForEach(owner.valuationHistory.reversed().prefix(6), id: \.month) { pt in
+                            moneyRow(pt.month, pt.value)
+                        }
                     }
                 }
                 if !owner.seasonHistory.isEmpty {
@@ -1095,6 +1241,7 @@ struct OwnerFacilityView: View {
 struct OwnerStadiumView: View {
     @Environment(GameState.self) private var gameState
     @State private var message: String?
+    @State private var newStadiumName = ""
 
     var body: some View {
         List {
@@ -1103,26 +1250,42 @@ struct OwnerStadiumView: View {
                     LabeledContent("Ground", value: club.stadium)
                     LabeledContent("Capacity", value: club.stadiumCapacity.formatted())
                     LabeledContent("Cash", value: Player.formatCurrency(club.finances.balance))
-                }
-                Section(footer: Text("Adds about 15% capacity.")) {
-                    Button("Expand for \(Player.formatCurrency(club.stadiumExpansionCost))") {
-                        guard let idx = gameState.clubs.firstIndex(where: { $0.isUserClub }) else { return }
-                        let ok = gameState.clubs[idx].expandStadium()
-                        message = ok ? "Capacity is now \(gameState.clubs[idx].stadiumCapacity.formatted())." : "The club cannot fund this."
-                        if ok { try? SaveManager.shared.autoSave(gameState: gameState) }
+                    if gameState.owner.facilitiesFund > 0 {
+                        LabeledContent("Facilities fund", value: Player.formatCurrency(gameState.owner.facilitiesFund))
                     }
-                    .disabled(club.finances.balance < club.stadiumExpansionCost)
+                }
+                Section(footer: Text(gameState.ownerExpansionPreview.map { "Adds \($0.seats.formatted()) seats (+\(Player.formatCurrency($0.extraGatePerGame))/game, payback ~\($0.paybackGames) games)." } ?? "Adds about 15% capacity.")) {
+                    Button("Expand for \(Player.formatCurrency(club.stadiumExpansionCost))") {
+                        let ok = gameState.ownerExpandStadium()
+                        message = ok ? "Capacity is now \(gameState.userClub?.stadiumCapacity.formatted() ?? "")." : "The club cannot fund this."
+                    }
+                    .disabled(club.finances.balance + gameState.owner.facilitiesFund < club.stadiumExpansionCost)
                 }
                 if let project = gameState.owner.stadiumProject {
                     Section("New stadium") {
                         ProgressView(value: project.progress).tint(Color.gfMint)
-                        Text("\(project.newCapacity.formatted()) seats · opens in \(project.weeksRemaining) week\(project.weeksRemaining == 1 ? "" : "s")")
+                        Text("\(project.newName ?? club.stadium) · \(project.newCapacity.formatted()) seats · opens in \(project.weeksRemaining) week\(project.weeksRemaining == 1 ? "" : "s")")
                             .font(.caption)
+                        if project.outstanding > 0 {
+                            Text("Weekly instalment \(Player.formatCurrency(project.weeklyInstalment)) · \(Player.formatCurrency(project.outstanding)) remaining")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
                     }
-                } else if let plan = gameState.newStadiumPlan {
-                    Section(header: Text("New stadium"), footer: Text("A year-long build paid from club cash.")) {
-                        Button("Build \(plan.capacity.formatted()) seats for \(Player.formatCurrency(plan.cost))") {
-                            message = gameState.startStadiumProject() ? "Construction has begun." : "The club needs \(Player.formatCurrency(plan.cost)) in cash."
+                } else if !gameState.stadiumBuildOptions.isEmpty {
+                    Section(header: Text("New stadium"), footer: Text("Pay the deposit up front and the rest in weekly instalments while the ground is built.")) {
+                        TextField("New ground name (optional)", text: $newStadiumName)
+                        ForEach(gameState.stadiumBuildOptions) { option in
+                            Button {
+                                let ok = gameState.startStadiumBuild(option, name: newStadiumName)
+                                message = ok ? "Construction has begun." : "The club needs \(Player.formatCurrency(option.deposit)) for the deposit."
+                            } label: {
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text("\(option.title) · \(option.capacity.formatted()) seats").fontWeight(.semibold)
+                                    Text("Deposit \(Player.formatCurrency(option.deposit)) · \(Player.formatCurrency(option.weeklyInstalment))/w for \(option.seasons) season\(option.seasons == 1 ? "" : "s") (total \(Player.formatCurrency(option.cost)))")
+                                        .font(.caption).foregroundStyle(.secondary)
+                                }
+                            }
+                            .disabled(club.finances.balance + gameState.owner.facilitiesFund < option.deposit)
                         }
                     }
                 }

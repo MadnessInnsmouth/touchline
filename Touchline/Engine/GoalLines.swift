@@ -13,6 +13,7 @@ enum GoalLines {
 
     static func body(type: Commentary.GoalType, scorer: Player, assister: Player?, keeper: String,
                      club: Club, opponent: Club, minute: Int) -> String {
+        if CommentaryLines.quiet { return "" }
         let S = scorer.fullName
         let s = scorer.lastName
         let A = assister?.fullName ?? "a team-mate"
@@ -209,8 +210,14 @@ enum GoalLines {
                 "\(S) carries the ball 40 yards and \(opponent.name) back off. He takes the invitation and shoots, and it's in!"
             ]
         }
-        let body = (lines + moreLines(type: type, S: S, s: s, A: A, a: a, from: from, K: K, club: club, opponent: opponent)).randomElement()!
-        return moment(minute: minute) + body
+        let body = (lines + moreLines(type: type, S: S, s: s, A: A, a: a, from: from, K: K, club: club, opponent: opponent)
+                    + GoalLinesExtra.lines(type: type, S: S, s: s, A: A, a: a, from: from, K: K, club: club, opponent: opponent)
+                    + GoalLinesHuge.lines(type: type, S: S, s: s, A: A, a: a, from: from, K: K, club: club, opponent: opponent)
+                    + GoalLinesHuge.generic(type: type, S: S, A: A, K: K, club: club, opponent: opponent)).randomElement()!
+        let opener = moment(minute: minute)
+        // A build-up line only when there's no minute opener, so the two don't stack.
+        let build = opener.isEmpty ? GoalLinesHuge.buildUp(type: type, club: club, opponent: opponent, A: A) : ""
+        return opener + build + body
     }
 
     /// An opener for goals at telling moments of the match, sometimes.

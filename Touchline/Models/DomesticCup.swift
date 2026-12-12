@@ -124,6 +124,16 @@ public enum DomesticCups {
         }
     }
 
+    /// Non-league trophies (England's FA Trophy for the National League and
+    /// below). Played on the same nights as the lower-division trophy; the
+    /// two never share a club.
+    public static func nonLeagueTrophy(for country: LeagueCountry) -> (name: String, levels: ClosedRange<Int>)? {
+        switch country {
+        case .england: return ("FA Trophy", 5...6)
+        default: return nil
+        }
+    }
+
     /// Super cups: last season's champions against the cup winners.
     public static func superCupName(for country: LeagueCountry) -> String? {
         switch country {
@@ -165,6 +175,11 @@ public enum DomesticCups {
             }
         }
         return names
+    }
+
+    /// Cups whose semi-finals are played over two legs (the EFL Cup).
+    public static func hasTwoLeggedSemis(country: LeagueCountry, kind: CupKind) -> Bool {
+        country == .england && kind == .league
     }
 
     /// Smallest power of two that is at least `n`.

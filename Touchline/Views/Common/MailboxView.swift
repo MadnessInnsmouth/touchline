@@ -14,12 +14,81 @@ public struct MailboxView: View {
     @Environment(GameState.self) private var gameState
     @State private var filter: NewsCategory?
     @State private var unreadOnly = false
-    @State private var confirmingDeleteAll = false
+    @State private var confirmDelete: DeleteScope?
 
-    private var inbox: [NewsItem] { gameState.news.filter { $0.isInboxMessage } }
+    enum DeleteScope { case read, all }
+
+    /// Ticked in the question: delete straight away from now on.
+    @AppStorage("tlDeleteAllMailNoAsk") private var skipDeleteAllQuestion = false
+    @AppStorage("tlDeleteReadMailNoAsk") private var skipDeleteReadQuestion = false
+    @State private var dontAskAgain = false
+
+    private func askOrDelete(_ scope: DeleteScope) {
+        if (scope == .all && skipDeleteAllQuestion) || (scope == .read && skipDeleteReadQuestion) {
+            performDelete(scope)
+        } else {
+            dontAskAgain = false
+            confirmDelete = scope
+        }
+    }
+
+    private func performDelete(_ scope: DeleteScope) {
+        gameState.deleteAllMail(readOnly: scope == .read)
+        announce(scope == .all ? "All messages deleted" : "Read messages deleted")
+        save()
+    }
+
+    /// "Delete every message?" with a Don't ask again box.
+    private var deleteQuestion: some View {
+        let scope = confirmDelete ?? .all
+        return VStack(spacing: 16) {
+            Text(scope == .all ? "Delete every message?" : "Delete all read messages?")
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+            Text("Deleted messages can't be brought back. Transfer offers stay in Transfers.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+            Toggle("Don't ask again", isOn: $dontAskAgain)
+                .toggleStyle(CheckboxToggle())
+            HStack(spacing: 12) {
+                Button("Cancel") { confirmDelete = nil }
+                    .buttonStyle(.gfOutline)
+                Button(scope == .all ? "Delete All" : "Delete Read", role: .destructive) {
+                    if dontAskAgain {
+                        if scope == .all { skipDeleteAllQuestion = true } else { skipDeleteReadQuestion = true }
+                    }
+                    confirmDelete = nil
+                    performDelete(scope)
+                }
+                .buttonStyle(.gfDanger)
+            }
+        }
+        .padding(24)
+    }
+
+    private func toggleRead(_ item: NewsItem) {
+        if item.isRead { gameState.markMailUnread(id: item.id) } else { gameState.markMailRead(id: item.id) }
+        announce(item.isRead ? "Marked unread" : "Marked read")
+        save()
+    }
+
+    private func delete(_ item: NewsItem) {
+        gameState.deleteMail(id: item.id)
+        announce("Message deleted")
+        save()
+    }
+
+    private func announce(_ text: String) {
+        UIAccessibility.post(notification: .announcement, argument: text)
+    }
+
+    private func save() {
+        try? SaveManager.shared.autoSave(gameState: gameState)
+    }
 
     private var items: [NewsItem] {
-        var result = inbox
+        var result = gameState.news.filter(\.isInboxMessage)
         if unreadOnly { result = result.filter { !$0.isRead } }
         if let filter = filter { result = result.filter { $0.category == filter } }
         return result
@@ -33,19 +102,26 @@ public struct MailboxView: View {
                         .font(.subheadline)
                         .fontWeight(.semibold)
                     Spacer()
+                }
+                // Always on show: no hunting in a menu.
+                HStack(spacing: 8) {
                     Button("Mark All Read") {
                         gameState.markAllMailRead()
-                        try? SaveManager.shared.autoSave(gameState: gameState)
+                        announce("All messages marked read")
+                        save()
                     }
-                    .buttonStyle(.borderless)
-                    .font(.caption)
+                    .buttonStyle(.bordered)
                     .disabled(gameState.unreadMailCount == 0)
                     .accessibilityLabel("Mark all messages as read")
+                    Button("Delete Read", role: .destructive) { askOrDelete(.read) }
+                        .buttonStyle(.bordered)
+                        .accessibilityLabel("Delete all read messages")
+                    Button("Delete All", role: .destructive) { askOrDelete(.all) }
+                        .buttonStyle(.bordered)
+                        .accessibilityLabel("Delete every message")
                 }
-                Button("Delete All Messages", role: .destructive) {
-                    confirmingDeleteAll = true
-                }
-                .disabled(inbox.isEmpty)
+                .font(.caption.weight(.semibold))
+                .frame(maxWidth: .infinity, alignment: .leading)
                 // One dropdown for what to show, instead of a row of chips.
                 Menu {
                     Picker("Show", selection: $filter) {
@@ -85,37 +161,35 @@ public struct MailboxView: View {
                             } label: {
                                 MailSubjectRow(item: item)
                             }
-                            .accessibilityActions {
-                                if !item.isRead {
-                                    Button("Mark as Read") {
-                                        gameState.markMailRead(id: item.id)
-                                        try? SaveManager.shared.autoSave(gameState: gameState)
-                                    }
-                                }
-                                Button("Delete", role: .destructive) {
-                                    gameState.deleteMail(id: item.id)
-                                    try? SaveManager.shared.autoSave(gameState: gameState)
-                                }
-                            }
                             .listRowBackground(item.isRead ? Color.gfSurface : Color(hex: "1E3E70"))
+                            // Swipe left to delete, right to mark read or
+                            // unread. VoiceOver offers the same as actions.
+                            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                                Button("Delete", role: .destructive) { delete(item) }
+                            }
+                            .swipeActions(edge: .leading, allowsFullSwipe: true) {
+                                Button(item.isRead ? "Mark Unread" : "Mark Read") { toggleRead(item) }
+                                    .tint(.blue)
+                            }
+                            .contextMenu {
+                                Button(item.isRead ? "Mark Unread" : "Mark Read") { toggleRead(item) }
+                                Button("Delete", role: .destructive) { delete(item) }
+                            }
+                            .accessibilityAction(named: item.isRead ? "Mark unread" : "Mark read") { toggleRead(item) }
+                            .accessibilityAction(named: "Delete") { delete(item) }
                         }
                     }
                 }
             }
         }
         .listRowSpacing(8)
+        .sheet(isPresented: Binding(get: { confirmDelete != nil }, set: { if !$0 { confirmDelete = nil } })) {
+            deleteQuestion
+                .presentationDetents([.height(300)])
+        }
         .stadiumBackground()
         .navigationTitle("Messages")
         .navigationBarTitleDisplayMode(.inline)
-        .alert("Delete all messages?", isPresented: $confirmingDeleteAll) {
-            Button("Delete All", role: .destructive) {
-                gameState.deleteAllMail()
-                try? SaveManager.shared.autoSave(gameState: gameState)
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("This deletes every inbox message, including messages hidden by your filters. Transfer offers remain available in Transfers.")
-        }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button("Done") {
@@ -225,14 +299,34 @@ struct MailSubjectRow: View {
 /// One message in full, with its actions; opening it marks it read.
 struct MailDetailView: View {
     @Environment(GameState.self) private var gameState
+    @Environment(\.dismiss) private var dismiss
     let item: NewsItem
 
     var body: some View {
         ScrollView {
-            MailRow(item: item)
-                .padding()
-                .gfCard()
-                .padding()
+            VStack(spacing: 12) {
+                MailRow(item: item)
+                    .padding()
+                    .gfCard()
+                HStack(spacing: 12) {
+                    Button("Mark Unread") {
+                        gameState.markMailUnread(id: item.id)
+                        try? SaveManager.shared.autoSave(gameState: gameState)
+                        dismiss()
+                    }
+                    .buttonStyle(.gfOutline)
+                    .accessibilityHint("Marks this message unread and goes back to the inbox")
+                    Button("Delete") {
+                        dismiss()
+                        gameState.deleteMail(id: item.id)
+                        try? SaveManager.shared.autoSave(gameState: gameState)
+                        UIAccessibility.post(notification: .announcement, argument: "Message deleted")
+                    }
+                    .buttonStyle(.gfDanger)
+                    .accessibilityHint("Deletes this message and goes back to the inbox")
+                }
+            }
+            .padding()
         }
         .stadiumBackground()
         .navigationTitle(item.sender)
@@ -507,9 +601,22 @@ public struct MatchResultRow: View {
 
     private var isHome: Bool { fixture.homeClubId == userClub.id }
     private var result: MatchResult? { fixture.isPlayed ? fixture.result : nil }
-    private var goalsFor: Int { result.map { isHome ? $0.homeGoals : $0.awayGoals } ?? 0 }
-    private var goalsAgainst: Int { result.map { isHome ? $0.awayGoals : $0.homeGoals } ?? 0 }
-    private var outcome: String { result?.outcomeLetter(for: userClub.id) ?? (isHome ? "H" : "A") }
+    private var goalsFor: Int { result.map { isHome ? $0.playedHomeGoals : $0.playedAwayGoals } ?? 0 }
+    private var goalsAgainst: Int { result.map { isHome ? $0.playedAwayGoals : $0.playedHomeGoals } ?? 0 }
+    /// "(4-3 pens)" from this side's point of view, when it went to penalties.
+    private var penaltiesNote: String {
+        guard let r = result, let h = r.homePenalties, let a = r.awayPenalties else { return "" }
+        return isHome ? " (\(h)-\(a) pens)" : " (\(a)-\(h) pens)"
+    }
+    private var outcome: String {
+        guard let result else { return isHome ? "H" : "A" }
+        if let h = result.homePenalties, let a = result.awayPenalties {
+            return (isHome ? h > a : a > h) ? "W" : "L"
+        }
+        if goalsFor > goalsAgainst { return "W" }
+        if goalsFor < goalsAgainst { return "L" }
+        return "D"
+    }
     private var outcomeColor: Color {
         switch outcome {
         case "W": return .winGreen
@@ -552,19 +659,16 @@ public struct MatchResultRow: View {
 
             Spacer()
 
-            if let result {
-                VStack(alignment: .trailing) {
-                    Text("\(goalsFor) - \(goalsAgainst)")
-                        .font(.title3.monospacedDigit())
-                        .fontWeight(.bold)
-                    if let shootout = result.shootout { Text(shootout.scoreText).font(.caption) }
-                }
+            if result != nil {
+                Text("\(goalsFor) - \(goalsAgainst)\(penaltiesNote)")
+                    .font(.title3.monospacedDigit())
+                    .fontWeight(.bold)
             }
         }
         .padding(.vertical, 4)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(result != nil
-            ? "\(outcome == "W" ? "Won" : outcome == "L" ? "Lost" : "Drew") \(goalsFor) \(goalsAgainst) \(isHome ? "at home to" : "away to") \(opponent?.name ?? "opponent"). \(result?.shootout.map { "Penalties: \($0.scoreText). " } ?? "")\(competitionLabel). \(fixture.date)."
+            ? "\(outcome == "W" ? "Won" : outcome == "L" ? "Lost" : "Drew") \(goalsFor) \(goalsAgainst)\(penaltiesNote.isEmpty ? "" : " after penalties\(penaltiesNote)") \(isHome ? "at home to" : "away to") \(opponent?.name ?? "opponent"). \(competitionLabel). \(fixture.date)."
             : "\(isHome ? "Home to" : "Away to") \(opponent?.name ?? "opponent"), \(competitionLabel), \(fixture.date).")
     }
 }
@@ -787,8 +891,8 @@ struct FixtureCardRow: View {
                 Spacer()
                 VStack(spacing: 2) {
                     if let result {
-                        Text(result.scoreText)
-                            .font(.gfDisplay(22).monospacedDigit())
+                        Text(result.scoreLine)
+                            .font(.gfDisplay(result.wentToPenalties ? 16 : 22).monospacedDigit())
                             .foregroundStyle(outcome == "W" ? Color.gfMint : outcome == "L" ? Color.gfCoral : .white)
                     } else {
                         Image(systemName: fixture.isEuropean ? "star.circle.fill" : (fixture.cupRound != nil ? "trophy.fill" : "soccerball")).accessibilityHidden(true)
@@ -805,6 +909,13 @@ struct FixtureCardRow: View {
                     if let derbyName {
                         Text(derbyName.uppercased()).font(.gfLabel(10)).foregroundStyle(Color.gfBanner)
                     }
+                    // Two-legged ties: the other leg and the aggregate.
+                    ForEach(gameState.tieLines(for: fixture), id: \.self) { line in
+                        Text(line)
+                            .font(.caption2.weight(line.hasPrefix("Aggregate") ? .bold : .regular))
+                            .foregroundStyle(line.hasPrefix("Aggregate") ? Color.goldAccent : .secondary)
+                            .multilineTextAlignment(.center)
+                    }
                 }
                 Spacer()
                 if let away { CrestView(club: away, size: 28) }
@@ -820,8 +931,30 @@ struct FixtureCardRow: View {
         let when = DashboardView.longDate(fixture.date)
         if let result {
             let word = outcome == "W" ? "won" : outcome == "L" ? "lost" : "drew"
-            return "\(fixture.competition), \(when): \(h) \(result.homeGoals), \(a) \(result.awayGoals). \(result.shootout.map { "Penalties: \($0.scoreText). " } ?? "")You \(word)."
+            let tie = gameState.tieLines(for: fixture).map { " \($0)." }.joined()
+            return "\(fixture.competition), \(when): \(h) \(result.playedHomeGoals), \(a) \(result.playedAwayGoals)\(result.spokenPenalties). You \(word).\(tie)"
         }
-        return "\(fixture.competition), \(when): \(h) versus \(a)\(derbyName.map { ", \($0)" } ?? "")."
+        let tie = gameState.tieLines(for: fixture).map { " \($0)." }.joined()
+        return "\(fixture.competition), \(when): \(h) versus \(a)\(derbyName.map { ", \($0)" } ?? "").\(tie)"
+    }
+}
+
+/// A tick box: a square that fills when on. Reads as a switch to VoiceOver.
+struct CheckboxToggle: ToggleStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Button {
+            configuration.isOn.toggle()
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: configuration.isOn ? "checkmark.square.fill" : "square")
+                    .font(.title3)
+                    .accessibilityHidden(true)
+                configuration.label
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isToggle)
+        .accessibilityValue(configuration.isOn ? "Ticked" : "Not ticked")
     }
 }

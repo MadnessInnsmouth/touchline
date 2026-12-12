@@ -17,6 +17,15 @@ public enum InternationalTournament {
         case copaAmerica
         case africaCupOfNations
         case asianCup
+        /// Qualifying groups for the World Cup, in every confederation.
+        case worldCupQualifiers
+        /// Qualifying groups for the EURO.
+        case euroQualifiers
+        /// UEFA's league for the years between: groups in the autumn, a
+        /// four-nation finals in June.
+        case nationsLeague
+        /// Friendlies arranged for nations with no competitive match in a window.
+        case friendlies
 
         public var id: String { rawValue }
 
@@ -27,6 +36,10 @@ public enum InternationalTournament {
             case .copaAmerica: return "Copa América"
             case .africaCupOfNations: return "Africa Cup of Nations"
             case .asianCup: return "AFC Asian Cup"
+            case .worldCupQualifiers: return "World Cup Qualifying"
+            case .euroQualifiers: return "EURO Qualifying"
+            case .nationsLeague: return "UEFA Nations League"
+            case .friendlies: return "International Friendlies"
             }
         }
 
@@ -37,14 +50,50 @@ public enum InternationalTournament {
             case .copaAmerica: return "Copa América"
             case .africaCupOfNations: return "AFCON"
             case .asianCup: return "Asian Cup"
+            case .worldCupQualifiers: return "WC Qualifying"
+            case .euroQualifiers: return "EURO Qualifying"
+            case .nationsLeague: return "Nations League"
+            case .friendlies: return "Friendly"
+            }
+        }
+
+        /// A finals tournament (a trophy at the end of it).
+        public var isFinals: Bool {
+            switch self {
+            case .worldCup, .euro, .copaAmerica, .africaCupOfNations, .asianCup: return true
+            default: return false
+            }
+        }
+
+        /// Groups only: nobody is knocked out, the tables decide who qualifies.
+        public var isQualifying: Bool { self == .worldCupQualifiers || self == .euroQualifiers }
+
+        /// The finals a qualifying competition leads to.
+        public var qualifiesFor: Kind? {
+            switch self {
+            case .worldCupQualifiers: return .worldCup
+            case .euroQualifiers: return .euro
+            default: return nil
+            }
+        }
+
+        /// How much a match counts for the world ranking (FIFA's importance factor).
+        public var rankingWeight: Double {
+            switch self {
+            case .friendlies: return 10
+            case .nationsLeague: return 20
+            case .worldCupQualifiers, .euroQualifiers: return 25
+            case .africaCupOfNations, .asianCup, .copaAmerica: return 35
+            case .euro: return 40
+            case .worldCup: return 50
             }
         }
 
         /// Confederation whose members contest this tournament (nil = whole world).
         public var confederation: Confederation? {
             switch self {
-            case .worldCup: return nil
-            case .euro: return .uefa
+            case .worldCup, .worldCupQualifiers, .friendlies: return nil
+            case .euro, .euroQualifiers, .nationsLeague: return .uefa
             case .copaAmerica: return .conmebol
             case .africaCupOfNations: return .caf
             case .asianCup: return .afc
@@ -59,6 +108,7 @@ public enum InternationalTournament {
             case .copaAmerica: return 16
             case .africaCupOfNations: return 24
             case .asianCup: return 24
+            case .worldCupQualifiers, .euroQualifiers, .nationsLeague, .friendlies: return 999
             }
         }
 
@@ -66,8 +116,8 @@ public enum InternationalTournament {
         /// nations to fill the field, as the real tournament does.
         public var confederations: [Confederation] {
             switch self {
-            case .worldCup: return []
-            case .euro: return [.uefa]
+            case .worldCup, .worldCupQualifiers, .friendlies: return []
+            case .euro, .euroQualifiers, .nationsLeague: return [.uefa]
             case .copaAmerica: return [.conmebol, .concacaf]
             case .africaCupOfNations: return [.caf]
             case .asianCup: return [.afc]
@@ -83,6 +133,9 @@ public enum InternationalTournament {
         ///   EURO, Copa       every four years (2028, 2032 ...), June to July
         ///   AFCON            every second year (December 2027, 2029 ...)
         ///   Asian Cup        every four years (January 2027, 2031 ...)
+        ///
+        /// Qualifying, the Nations League and friendlies are scheduled with
+        /// the season's international windows instead.
         public func edition(inSeasonStarting seasonStart: Int) -> (edition: Int, date: String)? {
             let summer = seasonStart + 1
             switch self {
@@ -96,6 +149,8 @@ public enum InternationalTournament {
                 return seasonStart % 2 == 1 ? (seasonStart, "\(seasonStart)-12-21") : nil
             case .asianCup:
                 return summer % 4 == 3 ? (summer, "\(summer)-01-12") : nil
+            case .worldCupQualifiers, .euroQualifiers, .nationsLeague, .friendlies:
+                return nil
             }
         }
 
@@ -209,6 +264,54 @@ public enum InternationalTournament {
         /// Opening day, yyyy-MM-dd.
         public var startDate: String?
         public var kickoffAnnounced: Bool?
+        /// The knockout field when it is not simply the group qualifiers
+        /// (the Nations League finals: the four best group winners).
+        public var knockoutSeeds: [String]?
+        /// The first knockout round's date, when the knockouts are not played
+        /// straight after the groups (the Nations League finals in June).
+        public var knockoutStartDate: String?
+        /// Hosts of a finals tournament (they play at home; everyone else is
+        /// at a neutral ground).
+        public var hostIds: [String]?
+        /// Results already counted in the world ranking.
+        public var rankedFixtureIds: [UUID]?
+
+        /// Whether the nation is still in the tournament (not knocked out,
+        /// and the tournament not over).
+        public func isAlive(_ teamId: String) -> Bool {
+            guard participantIds.contains(teamId), stage != .complete else { return false }
+            if fixtures.contains(where: { !$0.isPlayed && ($0.homeTeamId == teamId || $0.awayTeamId == teamId) }) { return true }
+            if stage == .groupStage { return !kind.isQualifying || fixtures.contains { !$0.isPlayed } }
+            // Knockouts: alive if the last tie it played was won.
+            guard let last = fixtures.filter({ $0.isPlayed && !$0.stage.hasPrefix("Group ")
+                && ($0.homeTeamId == teamId || $0.awayTeamId == teamId) }).last else {
+                return knockoutSeeds?.contains(teamId) ?? false
+            }
+            if last.stage == "Third Place" || last.stage == "Final" { return false }
+            // Both semi-finalists play again (the final or the third-place match).
+            if last.stage == "Semi-Final" { return true }
+            return winner(of: last) == teamId
+        }
+
+        /// The winner of a played knockout fixture.
+        public func winner(of f: Fixture) -> String {
+            if let shootout = f.shootout { return shootout.home > shootout.away ? f.homeTeamId : f.awayTeamId }
+            if f.homeGoals > f.awayGoals { return f.homeTeamId }
+            if f.awayGoals > f.homeGoals { return f.awayTeamId }
+            let a = participantIds.firstIndex(of: f.homeTeamId) ?? 999
+            let b = participantIds.firstIndex(of: f.awayTeamId) ?? 999
+            return a <= b ? f.homeTeamId : f.awayTeamId
+        }
+
+        /// The furthest stage a nation reached, for the record books.
+        public func furthestStage(of teamId: String) -> String {
+            if championId == teamId { return "Winners" }
+            let order = ["Final", "Third Place", "Semi-Final", "Quarter-Final", "Round of 16", "Round of 32"]
+            let played = Set(fixtures.filter { $0.homeTeamId == teamId || $0.awayTeamId == teamId }.map(\.stage))
+            if played.contains("Final") { return "Runners-up" }
+            for stage in order where played.contains(stage) { return stage }
+            return participantIds.contains(teamId) ? "Group stage" : "Did not take part"
+        }
 
         public var title: String {
             edition.map { "\(kind.displayName) \($0)" } ?? kind.displayName
@@ -355,8 +458,33 @@ public enum InternationalTournament {
         /// Moves from the group stage to the knockouts, and draws each
         /// knockout round once the one before it is finished.
         private mutating func rollStage() {
+            // Friendlies: done once every arranged match is played.
+            if kind == .friendlies {
+                if !fixtures.isEmpty && fixtures.allSatisfy({ $0.isPlayed }) { stage = .complete }
+                return
+            }
             if stage == .groupStage {
                 guard groupStageComplete else { return }
+                // Qualifying is groups only: the tables decide who goes through.
+                if kind.isQualifying {
+                    stage = .complete
+                    return
+                }
+                // The Nations League finals: the four best group winners.
+                if kind == .nationsLeague && knockoutSeeds == nil {
+                    let winners = groupNames.compactMap { table(forGroup: $0).first }
+                    let ranked = winners.sorted {
+                        let a = Double($0.points) / Double(max(1, $0.played))
+                        let b = Double($1.points) / Double(max(1, $1.played))
+                        if a != b { return a > b }
+                        return GroupRow.sort($0, $1)
+                    }
+                    knockoutSeeds = Array(ranked.prefix(4).map(\.teamId))
+                    if (knockoutSeeds?.count ?? 0) < 4 {
+                        stage = .complete
+                        return
+                    }
+                }
                 stage = .knockout
                 generateNextKnockoutRound()
                 return
@@ -388,6 +516,9 @@ public enum InternationalTournament {
             guard let previous = fixtures.compactMap({ $0.date }).max() else { return games }
             let plan = Self.knockoutPlan(round)
             var day = TournamentDates.add(previous, days: plan.gap)
+            // A knockout stage held months after the groups starts on its own date.
+            let firstKnockoutRound = !fixtures.contains { !$0.stage.hasPrefix("Group ") }
+            if firstKnockoutRound, let start = knockoutStartDate, start > previous { day = start }
             var out = games
             for i in out.indices {
                 if i > 0 && i % plan.perDay == 0 { day = TournamentDates.add(day, days: 1) }
@@ -507,6 +638,7 @@ public enum InternationalTournament {
 
         /// All qualifiers (winners then runners-up) across every group.
         private func groupQualifiers() -> [String] {
+            if let knockoutSeeds { return knockoutSeeds }
             var winners: [String] = []
             var runnersUp: [String] = []
             var thirdPlaced: [GroupRow] = []

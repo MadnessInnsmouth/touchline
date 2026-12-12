@@ -48,6 +48,10 @@ public struct MatchEngine {
         /// the user's side.
         public var userAutoSubs: MatchSettings.AutoSubTiming
         public var userAutoSubAggression: MatchSettings.AutoSubAggression
+        /// The weather on the day.
+        public var weather: MatchWeather = .clear
+        /// Write commentary (off for matches between two other clubs).
+        public var narrate: Bool = true
         /// The second leg of a two-legged knockout tie: extra time and
         /// penalties follow if the sides are level on aggregate. The carries
         /// are the goals each side (as home and away tonight) scored in the
@@ -97,14 +101,14 @@ public struct MatchEngine {
         static let shotExponent = 2.4
         static let possessionExponent = 3.6
         /// Soft caps (in log space) so huge mismatches stay football, not cricket.
-        static let threatCap = 0.22
-        static let possessionCap = 0.9
+        static let threatCap = 0.30
+        static let possessionCap = 1.1
         static let cornerPerMinute = 0.062
         static let foulPerMinute = 0.235
         static let cardPerFoul = 0.165
         static let straightRedPerFoul = 0.0018
         static let penaltyPerFoul = 0.0125
-        static let directFreeKickPerFoul = 0.07
+        static let directFreeKickPerFoul = 0.19
         static let offsidePerMinute = 0.042
         static let counterBase = 0.010
         static let homeAdvantage = 1.035
@@ -174,7 +178,20 @@ public struct MatchEngine {
             c *= 0.82 + min(100.0, max(0.0, player.matchFitness)) / 100.0 * 0.18
             c *= 0.92 + min(100.0, max(0.0, player.sharpness)) / 100.0 * 0.08
             self.condition = c
+            presence = player.physicalPresence
+            reach = player.keeperReach
+            buildPace = player.paceFromBuild
+            let personality = player.personality
+            bigMatchFactor = personality.bigMatchFactor
+            fatigueFactor = personality.fatigueFactor
         }
+
+        /// Build and temperament, fixed for the match (read every minute).
+        let presence: Double
+        let reach: Double
+        let buildPace: Double
+        let bigMatchFactor: Double
+        let fatigueFactor: Double
 
         var isOnPitch: Bool { !isSentOff && !leftInjured && !isSubstitutedOut }
 
@@ -497,6 +514,8 @@ public struct MatchEngine {
         resume: PausedMatch?,
         pauseAfter: Int?
     ) -> (MatchResult, PausedMatch?) {
+        CommentaryLines.quiet = !config.narrate
+        defer { CommentaryLines.quiet = false }
         var state: PausedMatch
         if var r = resume {
             r.stopReason = nil
@@ -522,9 +541,10 @@ public struct MatchEngine {
                 shortText: config.derbyIntensity > 0
                     ? "Derby day! \(homeClub.name) vs \(awayClub.name) is underway."
                     : "Kick-off! \(homeClub.name) vs \(awayClub.name) is underway.",
-                detailText: config.derbyIntensity > 0
+                detailText: (config.derbyIntensity > 0
                     ? "A ferocious atmosphere at \(homeClub.stadium) as the referee gets the derby underway. Bragging rights are on the line."
-                    : "The referee blows the whistle and the match begins at \(homeClub.stadium).",
+                    : "The referee blows the whistle and the match begins at \(homeClub.stadium).")
+                    + " " + config.weather.kickOffLine,
                 isHomeTeam: true
             ))
             let empty = MatchResult(homeClubId: homeClub.id, awayClubId: awayClub.id, homeGoals: 0, awayGoals: 0,
@@ -595,14 +615,16 @@ public struct MatchEngine {
 
         let all = state.home.allPlayers + state.away.allPlayers
         let motm = all.filter { $0.minutesPlayed >= 20 || $0.goals > 0 }.max { $0.currentRating < $1.currentRating }
-        let ft = Commentary.fullTimeSummary(home: homeClub, away: awayClub, homeGoals: finalHome, awayGoals: finalAway, motm: motm?.player)
-        let shootoutSummary = shootout.map {
-            let winner = $0.0 > $0.1 ? homeClub.name : awayClub.name
-            return " \(winner) win the shootout. Penalties: \(homeClub.name) \($0.0), \(awayClub.name) \($0.1)."
-        } ?? ""
-        state.events.append(MatchEvent(minute: max(1, minute - 1), type: .fullTime, shortText: ft.short,
-                                       detailText: ft.detail + shootoutSummary, isHomeTeam: true))
+        // The full-time line gives the score; the shootout says who won.
+        var ft = Commentary.fullTimeSummary(home: homeClub, away: awayClub, homeGoals: finalHome, awayGoals: finalAway, motm: motm?.player)
+        if let shootout {
+            let winner = shootout.0 > shootout.1 ? homeClub : awayClub
+            ft.short += " \(winner.name) win \(max(shootout.0, shootout.1))-\(min(shootout.0, shootout.1)) on penalties."
+            ft.detail += " \(winner.name) go through \(max(shootout.0, shootout.1))-\(min(shootout.0, shootout.1)) on penalties."
+        }
+        state.events.append(MatchEvent(minute: max(1, minute - 1), type: .fullTime, shortText: ft.short, detailText: ft.detail, isHomeTeam: true))
 
+        // The shootout is stored on its own, not as an extra goal.
         var result = makeResult(state, homeClub: homeClub, awayClub: awayClub, config: config, motm: motm?.player.id)
         result.shootout = shootout.map { PenaltyShootout(home: $0.0, away: $0.1) }
 
@@ -709,7 +731,12 @@ public struct MatchEngine {
                               minute: Int, goalDiff: Int, isUserSide: Bool) -> Setup {
         let coaching = isHome ? config.homeCoachingMultiplier : config.awayCoachingMultiplier
         let venue = (isHome && !config.neutralVenue) ? Tuning.homeAdvantage : 1.0
-        let boost = coaching * venue
+        var boost = coaching * venue
+        // A leader on the pitch lifts a side that is behind.
+        if goalDiff < 0, side.active.contains(where: { $0.isOnPitch && $0.player.personality == .leader }) {
+            boost *= 1.015
+        }
+        let bigMatch = config.isKnockout || config.derbyIntensity > 0
 
         var defSum = 0.0, defW = 0.0, midSum = 0.0, midW = 0.0, attSum = 0.0, attW = 0.0
         var allSum = 0.0, allN = 0.0
@@ -723,9 +750,19 @@ public struct MatchEngine {
         side.active.withUnsafeBufferPointer { active in
             for i in active.indices where active[i].isOnPitch {
                 onPitch += 1
-                let skill = active[i].effectiveSkill() * boost
+                var skill = active[i].effectiveSkill() * boost
                 prof.add(active[i])
                 let slot = active[i].slot
+                // Build matters: a tall keeper covers more of the goal; strong,
+                // solid defenders, holding midfielders and centre-forwards win
+                // more of their duels.
+                switch slot {
+                case .GK: skill *= (1 + active[i].reach) / config.weather.keeperErrorFactor
+                case .CB, .CDM, .ST, .CF: skill *= 1 + active[i].presence * 0.5
+                default: skill *= 1 + active[i].presence * 0.2
+                }
+                // Big-game players step up in knockouts and derbies; nervous ones shrink.
+                if bigMatch { skill *= active[i].bigMatchFactor }
                 switch slot {
                 case .GK:
                     keeper = skill
@@ -743,10 +780,10 @@ public struct MatchEngine {
                     midSum += skill * 0.8; midW += 0.8; attSum += skill * 0.5; attW += 0.5; midfielders += 0.8; forwards += 0.2
                 case .LW, .RW:
                     attSum += skill; attW += 1; midSum += skill * 0.3; midW += 0.3; forwards += 0.8
-                    paceSum += Double(active[i].player.attributes.pace); paceN += 1
+                    paceSum += Double(active[i].player.attributes.pace) * active[i].buildPace; paceN += 1
                 case .ST, .CF:
                     attSum += skill; attW += 1; forwards += 1
-                    paceSum += Double(active[i].player.attributes.pace); paceN += 1
+                    paceSum += Double(active[i].player.attributes.pace) * active[i].buildPace; paceN += 1
                 }
                 if slot != .GK { allSum += skill; allN += 1 }
             }
@@ -1080,7 +1117,7 @@ public struct MatchEngine {
         }
         let ratio = pow(possessionStrength(home, away) / possessionStrength(away, home), Tuning.possessionExponent)
         let logit = Tuning.possessionCap * tanh(log(ratio) / Tuning.possessionCap)
-        return min(0.72, max(0.28, 1.0 / (1.0 + exp(-logit))))
+        return min(0.77, max(0.23, 1.0 / (1.0 + exp(-logit))))
     }
 
     private static func projectedThreat(_ att: Setup, against def: Setup, possession: Double) -> Double {
@@ -1098,8 +1135,8 @@ public struct MatchEngine {
         let userIsAway = awayClub.id == config.userClubId
 
         // Legs tire.
-        updateFatigue(&state.home, tactics: homeClub.tactics)
-        updateFatigue(&state.away, tactics: awayClub.tactics)
+        updateFatigue(&state.home, tactics: homeClub.tactics, weather: config.weather)
+        updateFatigue(&state.away, tactics: awayClub.tactics, weather: config.weather)
 
         // Injuries that cannot wait, and substitutions.
         handleForcedChanges(&state, homeClub: homeClub, awayClub: awayClub, minute: minute, config: config)
@@ -1130,15 +1167,38 @@ public struct MatchEngine {
             state.away.possessionMinutes += 1; state.home.defendingMinutes += 1
         }
 
+        // Only the side in front eases off, and a far stronger side hardly
+        // does at all: a top team at home to a lower-league side can run up
+        // a cricket score.
+        func marginModifier(attackerIsHome: Bool, att: Setup, def: Setup) -> Double {
+            let lead = attackerIsHome ? state.home.goals - state.away.goals : state.away.goals - state.home.goals
+            guard lead >= 2 else { return 1.0 }
+            let base: Double = lead >= 4 ? 0.5 : lead == 3 ? 0.62 : 0.8
+            let gulf = log(max(1, att.attack * 0.6 + att.midfield * 0.4) / max(1, def.defence * 0.7 + def.midfield * 0.3))
+            let relief = min(1.0, max(0.0, (gulf - 0.1) / 0.3))
+            return base + (1.0 - base) * relief * 0.85
+        }
         let margin = abs(state.home.goals - state.away.goals)
-        let marginModifier: Double = margin >= 4 ? 0.5 : margin == 3 ? 0.62 : margin == 2 ? 0.8 : 1.0
 
+        // Worked out before the call: reading state inside the argument list
+        // would overlap with passing it inout.
+        let easing = homeHasBall ? marginModifier(attackerIsHome: true, att: home, def: away)
+                                 : marginModifier(attackerIsHome: false, att: away, def: home)
         if homeHasBall {
             attackingMinute(attackerIsHome: true, att: home, def: away, state: &state, homeClub: homeClub, awayClub: awayClub,
-                            minute: minute, config: config, marginModifier: marginModifier)
+                            minute: minute, config: config, marginModifier: easing)
         } else {
             attackingMinute(attackerIsHome: false, att: away, def: home, state: &state, homeClub: homeClub, awayClub: awayClub,
-                            minute: minute, config: config, marginModifier: marginModifier)
+                            minute: minute, config: config, marginModifier: easing)
+        }
+
+        // Colour from the stands: every so often, a line about the game and
+        // the crowd (these lines were written but never used before).
+        if minute > 3 && minute < 90 && Double.random(in: 0..<1) < 0.05 {
+            let line = Commentary.atmosphere(homeClub: homeClub, awayClub: awayClub, minute: minute,
+                                             homeGoals: state.home.goals, awayGoals: state.away.goals)
+            state.events.append(MatchEvent(minute: minute, type: .commentary, shortText: line.short,
+                                           detailText: line.detail, isHomeTeam: true))
         }
 
         // Knocks and strains.
@@ -1288,7 +1348,7 @@ public struct MatchEngine {
     ) {
         let defTactics = def.tactics
         let (r, pShot, xgShift, cornerMod, offsideMod) = attackingProfile(att, def)
-        if Double.random(in: 0..<1) < pShot * marginModifier {
+        if Double.random(in: 0..<1) < pShot * marginModifier * config.weather.shotFactor {
             openPlayShot(attackerIsHome: attackerIsHome, ratio: r, xgShift: xgShift, isCounter: false,
                          state: &state, homeClub: homeClub, awayClub: awayClub, minute: minute, keeper: def.keeper)
         } else {
@@ -1328,6 +1388,7 @@ public struct MatchEngine {
         var foulChance = Tuning.foulPerMinute
         switch defTactics.pressing { case .low: foulChance *= 0.85; case .medium: break; case .high: foulChance *= 1.15 }
         foulChance += Double(config.derbyIntensity) * 0.03
+        foulChance *= config.weather.foulFactor
         if Double.random(in: 0..<1) < foulChance {
             foul(defendingIsHome: !attackerIsHome, state: &state, homeClub: homeClub, awayClub: awayClub, minute: minute,
                  keeper: def.keeper, config: config)
@@ -1371,7 +1432,7 @@ public struct MatchEngine {
             case .GK: positionWeight = 0
             }
             let skill = header
-                ? Double(p.player.attributes.heading + p.player.attributes.jumping) / 140.0
+                ? Double(p.player.attributes.heading + p.player.attributes.jumping) / 140.0 * (1 + p.player.aerialBonus)
                 : Double(p.player.attributes.shooting + p.player.attributes.offTheBall) / 140.0
             return positionWeight * pow(max(0.3, skill), 2) * (1 - p.currentFatigue / 250)
         }
@@ -1591,10 +1652,11 @@ public struct MatchEngine {
         let taker = attSide.active[takerIdx].player
         let target = attSide.active[headerIdx].player
         let delivery = Double(taker.attributes.crossing) / 70.0
-        let aerial = Double(target.attributes.heading + target.attributes.jumping) / 140.0
+        // Height wins headers.
+        let aerial = Double(target.attributes.heading + target.attributes.jumping) / 140.0 * (1 + target.aerialBonus)
         var defAerial = 0.0, n = 0.0
         for p in defSide.active where p.isOnPitch && p.slot.category == .defender {
-            defAerial += Double(p.player.attributes.heading + p.player.attributes.jumping) / 140.0; n += 1
+            defAerial += Double(p.player.attributes.heading + p.player.attributes.jumping) / 140.0 * (1 + p.player.aerialBonus); n += 1
         }
         let defenders = n > 0 ? defAerial / n : 0.65
         let xg = min(0.45, max(0.02, 0.07 * delivery * aerial / max(0.4, defenders) * exp(gaussian() * 0.6)))
@@ -1634,7 +1696,7 @@ public struct MatchEngine {
         guard let takerIdx = onPitch.first(where: { attSide.active[$0].player.id == attackingClub.tactics.freeKickTaker })
                 ?? onPitch.max(by: { attSide.active[$0].player.attributes.freeKicks < attSide.active[$1].player.attributes.freeKicks }) else { return }
         let taker = attSide.active[takerIdx].player
-        let xg = min(0.12, max(0.02, 0.06 * Double(taker.attributes.freeKicks) / 70.0))
+        let xg = min(0.26, max(0.05, 0.145 * Double(taker.attributes.freeKicks) / 70.0))
         attSide.shots += 1
         attSide.xG += xg
         let keeperFactor = min(1.25, max(0.75, 1.0 - (keeper - 65.0) * 0.008))
@@ -1718,6 +1780,7 @@ public struct MatchEngine {
         let tackling = Double(fouler.player.attributes.tackling)
         var cardChance = Tuning.cardPerFoul * (0.55 + aggression / 110.0) * (1.25 - tackling / 200.0)
         if fouler.yellowCards > 0 { cardChance *= 0.55 }   // a booked man is careful
+        cardChance *= fouler.player.personality.cardFactor   // hotheads see more cards
         if isPenalty { cardChance += 0.25 }
         cardChance += Double(config.derbyIntensity) * 0.03
         let straightRed = Double.random(in: 0..<1) < Tuning.straightRedPerFoul * (isPenalty ? 4 : 1) * (0.6 + aggression / 100.0)
@@ -1820,7 +1883,7 @@ public struct MatchEngine {
         attSide.shots += 1
         attSide.xG += 0.76
         let skill = Double(taker.attributes.penalties + taker.attributes.composure)
-        let keeping = Double(gk.attributes.oneOnOnes + gk.attributes.reflexes)
+        let keeping = Double(gk.attributes.oneOnOnes + gk.attributes.reflexes) * (1 + gk.keeperReach)
         let conversion = min(0.90, max(0.60, 0.76 + (skill - keeping) * 0.0015))
         if Double.random(in: 0..<1) < conversion {
             attSide.goals += 1
@@ -1872,19 +1935,47 @@ public struct MatchEngine {
         let homeGk = keeperIndex(state.home).map { state.home.active[$0].player }
         let awayGk = keeperIndex(state.away).map { state.away.active[$0].player }
         func chance(_ taker: Player, _ keeper: Player?) -> Double {
-            let k = keeper.map { Double($0.attributes.reflexes + $0.attributes.oneOnOnes) } ?? 100
+            let k = keeper.map { Double($0.attributes.reflexes + $0.attributes.oneOnOnes) * (1 + $0.keeperReach) } ?? 100
             return min(0.92, max(0.55, 0.75 + (Double(taker.attributes.penalties + taker.attributes.composure) - k) * 0.0015))
         }
         var h = 0, a = 0
         var round = 1
+        // One kick, with its line of commentary and the running score.
+        func kick(_ taker: Player, keeper: Player?, isHome: Bool) -> Bool {
+            let club = isHome ? homeClub : awayClub
+            let scored = Double.random(in: 0..<1) < chance(taker, keeper)
+            let saved = !scored && keeper != nil && Double.random(in: 0..<1) < 0.7
+            if scored { if isHome { h += 1 } else { a += 1 } }
+            let line: String
+            if scored {
+                line = CommentaryLines.shootoutScored(taker: taker, keeper: keeper?.fullName ?? "the keeper").randomElement()!
+            } else if saved, let keeper {
+                line = CommentaryLines.shootoutSaved(taker: taker, keeper: keeper).randomElement()!
+            } else {
+                line = CommentaryLines.shootoutMissed(taker: taker).randomElement()!
+            }
+            let tally = "\(homeClub.shortName) \(h)-\(a) \(awayClub.shortName)"
+            state.events.append(MatchEvent(minute: state.maxMinute, type: .penaltyShootout, clubId: club.id, playerId: taker.id,
+                                           shortText: "\(scored ? "Scored" : saved ? "Saved" : "Missed"): \(taker.displayName) (\(tally))",
+                                           detailText: "\(line) Shootout: \(tally).",
+                                           isHomeTeam: isHome))
+            return scored
+        }
         while round <= 30 {
-            if Double.random(in: 0..<1) < chance(homeTakers[(round - 1) % homeTakers.count], awayGk) { h += 1 }
+            _ = kick(homeTakers[(round - 1) % homeTakers.count], keeper: awayGk, isHome: true)
+            // Over as soon as either side can't be caught.
             if round <= 5 && (h > a + (6 - round) || a > h + (5 - round)) { break }
-            if Double.random(in: 0..<1) < chance(awayTakers[(round - 1) % awayTakers.count], homeGk) { a += 1 }
+            _ = kick(awayTakers[(round - 1) % awayTakers.count], keeper: homeGk, isHome: false)
             if round >= 5 {
                 if h != a { break }
             } else if abs(h - a) > 5 - round {
                 break
+            }
+            if round == 5 {
+                state.events.append(MatchEvent(minute: state.maxMinute, type: .penaltyShootout,
+                                               shortText: "Sudden death! \(h)-\(a)",
+                                               detailText: CommentaryLines.shootoutSuddenDeath(home: homeClub, away: awayClub, score: "\(h)-\(a)").randomElement()!,
+                                               isHomeTeam: true))
             }
             round += 1
         }
@@ -1901,16 +1992,16 @@ public struct MatchEngine {
 
     // MARK: - Fatigue
 
-    private static func updateFatigue(_ side: inout SideState, tactics: Tactics) {
-        let drain = fatigueDrain(tactics)
+    private static func updateFatigue(_ side: inout SideState, tactics: Tactics, weather: MatchWeather = .clear) {
+        let drain = fatigueDrain(tactics, weather: weather)
         for idx in side.active.indices where side.active[idx].isOnPitch {
             side.active[idx].minutesPlayed += 1
             side.active[idx].currentFatigue = min(100.0, side.active[idx].currentFatigue + fatiguePerMinute(side.active[idx], drain: drain))
         }
     }
 
-    private static func fatigueDrain(_ tactics: Tactics) -> Double {
-        var drain = tactics.pressing.staminaDrainMultiplier
+    private static func fatigueDrain(_ tactics: Tactics, weather: MatchWeather = .clear) -> Double {
+        var drain = tactics.pressing.staminaDrainMultiplier * weather.fatigueFactor
         switch tactics.tempo { case .fast: drain *= 1.08; case .normal: break; case .slow: drain *= 0.94 }
         return drain
     }
@@ -1922,6 +2013,7 @@ public struct MatchEngine {
         // Arriving short of match fitness, a player tires sooner.
         let fitnessDrain = 1.0 + max(0, 85 - p.player.matchFitness) / 100.0
         return max(0.08, 0.56 - stamina * 0.0031) * drain * positionDrain * fitnessDrain
+            * p.fatigueFactor
     }
 
     // MARK: - Injuries

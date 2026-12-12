@@ -8,6 +8,7 @@
 //
 
 import SwiftUI
+import UniformTypeIdentifiers
 
 public struct ContentView: View {
     @Environment(GameState.self) private var gameState
@@ -16,6 +17,33 @@ public struct ContentView: View {
     public init() {}
 
     private var isOwner: Bool { gameState.gameMode == .createClub }
+
+    /// Home, match day, the match and full time dress for a European night
+    /// when the next (or current) match is in Europe.
+    private var europeanNight: EuropeanNight {
+        switch gameState.currentScreen {
+        case .dashboard, .matchDay, .liveMatch, .postMatch:
+            let fixture = gameState.activeMatchFixture ?? gameState.nextUserFixture
+            guard let fixture, fixture.isEuropean else { return .none }
+            return EuropeanNight(competition: fixture.competition)
+        default:
+            return .none
+        }
+    }
+
+    /// The stadium, sky and weather of the next (or current) match, for the
+    /// backdrop of Home, match day, the match and full time.
+    private var matchScene: MatchScene? {
+        switch gameState.currentScreen {
+        case .dashboard, .matchDay, .liveMatch, .postMatch:
+            guard let fixture = gameState.activeMatchFixture ?? gameState.nextUserFixture else { return nil }
+            var scene = gameState.matchScene(for: fixture)
+            if case .liveMatch = gameState.currentScreen { scene.animated = true }
+            return scene
+        default:
+            return nil
+        }
+    }
 
     public var body: some View {
         // Money in the currency of the user's league (pounds, euros, ...).
@@ -81,11 +109,32 @@ public struct ContentView: View {
             }
             .stadiumBackground()
         }
+        // A heavy step is running on a background copy: the screen keeps
+        // drawing, VoiceOver stays on this card, and taps wait.
+        .disabled(gameState.workingLabel != nil)
+        .accessibilityHidden(gameState.workingLabel != nil)
+        .overlay {
+            if let label = gameState.workingLabel {
+                ZStack {
+                    Color.black.opacity(0.35).ignoresSafeArea().accessibilityHidden(true)
+                    HStack(spacing: 12) {
+                        ProgressView().tint(.white)
+                        Text(label).font(.headline).foregroundStyle(.white)
+                    }
+                    .padding(.horizontal, 22).padding(.vertical, 16)
+                    .background(Capsule().fill(Color.gfNavy))
+                    .accessibilityElement(children: .combine)
+                }
+                .accessibilityAddTraits(.isModal)
+                .transition(.opacity)
+            }
+        }
         // Awards nights (the Ballon d'Or in October, the Team of the Year in
         // January) take over the screen when they are held.
         // Held for the Home screen, never in the middle of a match or another screen.
         .fullScreenCover(item: Binding(get: {
-            if case .dashboard = gameState.currentScreen { return gameState.ceremonyToShow }
+            // Held back while the Calendar simulates, so a sim is never interrupted.
+            if case .dashboard = gameState.currentScreen, !gameState.isSimulatingAhead { return gameState.ceremonyToShow }
             return nil
         }, set: { gameState.ceremonyToShow = $0 })) { ceremony in
             AwardCeremonyView(ceremony: ceremony)
@@ -97,7 +146,8 @@ public struct ContentView: View {
         // Titles, promotions and trophies get their cutscene on the Home
         // screen (after any awards night).
         .fullScreenCover(item: Binding(get: {
-            if case .dashboard = gameState.currentScreen, gameState.ceremonyToShow == nil { return gameState.celebrationToShow }
+            if case .dashboard = gameState.currentScreen, gameState.ceremonyToShow == nil,
+               !gameState.isSimulatingAhead { return gameState.celebrationToShow }
             return nil
         }, set: { gameState.celebrationToShow = $0 })) { celebration in
             CelebrationView(celebration: celebration)
@@ -105,6 +155,8 @@ public struct ContentView: View {
         }
         .groupBoxStyle(GFGroupBoxStyle())
         .environment(\.stadiumTheme, stadiumTheme)
+        .environment(\.europeanNight, europeanNight)
+        .environment(\.matchScene, matchScene)
         .preferredColorScheme(stadiumTheme ? .dark : nil)
         .tint(stadiumTheme ? Color(hex: "FF8A65") : nil)
         .toolbarBackground(stadiumTheme ? Color(hex: "07171A").opacity(0.92) : Color(UIColor.systemBackground), for: .navigationBar)
@@ -151,6 +203,8 @@ struct MenuRowLabel: View {
 public struct MainMenuView: View {
     @Environment(GameState.self) private var gameState
     @State private var pendingNewCareerMode: GameMode?
+    /// The new world is being built in the background.
+    @State private var buildingWorld = false
     @State private var showingEditor = false
 
     /// Whether there is a career in memory worth continuing (or protecting).
@@ -208,9 +262,9 @@ public struct MainMenuView: View {
                         Button {
                             startMode(mode)
                         } label: {
-                            MenuRowLabel(icon: mode == .createClub ? "building.columns.fill" : "person.fill.badge.plus",
-                                         title: mode == .createClub ? "New Owner Career" : "New Manager Career",
-                                         detail: mode == .createClub ? "Found a club and run it as owner" : "Pick any club: team, tactics, transfers")
+                            MenuRowLabel(icon: mode.menuIcon,
+                                         title: mode.menuTitle,
+                                         detail: mode.menuDetail)
                         }
                         .buttonStyle(.gfOutline)
                         .accessibilityLabel("\(mode.displayName). \(mode.modeDescription)")
@@ -251,6 +305,35 @@ public struct MainMenuView: View {
             .padding(.bottom, 32)
         }
         .stadiumBackground()
+        .disabled(buildingWorld)
+        // VoiceOver could still swipe onto the menu behind the loading card.
+        // Hide it while the world builds so focus stays on the card.
+        .accessibilityHidden(buildingWorld)
+        .overlay {
+            if buildingWorld {
+                ZStack {
+                    Color.black.opacity(0.55).ignoresSafeArea()
+                        .accessibilityHidden(true)
+                    VStack(spacing: 14) {
+                        ProgressView().controlSize(.large).tint(.white)
+                        Text("Building the football world…")
+                            .font(.headline)
+                            .foregroundStyle(.white)
+                        Text("Every club, player and fixture, in every country.")
+                            .font(.caption)
+                            .foregroundStyle(.white.opacity(0.8))
+                    }
+                    .padding(28)
+                    .background(RoundedRectangle(cornerRadius: 20).fill(Color.gfNavy))
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.updatesFrequently)
+                }
+                .accessibilityAddTraits(.isModal)
+                .onAppear {
+                    UIAccessibility.post(notification: .screenChanged, argument: nil)
+                }
+            }
+        }
         .confirmationDialog(
             "Start a New Career?",
             isPresented: Binding(
@@ -281,17 +364,30 @@ public struct MainMenuView: View {
     }
 
     private func beginNewCareer(_ mode: GameMode) {
-        if gameState.hasStartedCareer {
-            // Previously a second career reused the old, mutated world: the old
-            // club kept `isUserClub`, news and offers leaked across careers, and
-            // owner/manager modes could be mixed. Always start from scratch.
-            gameState.resetForNewCareer(mode: mode)
-        } else {
-            gameState.gameMode = mode
-        }
         // Owner careers begin by founding their club; manager careers begin by
         // creating the person who will run training and matches.
-        gameState.currentScreen = mode == .createClub ? .clubCreation : .managerCreation
+        let firstScreen: AppScreen = mode == .createClub ? .clubCreation : .managerCreation
+        guard gameState.hasStartedCareer else {
+            gameState.gameMode = mode
+            gameState.currentScreen = firstScreen
+            return
+        }
+        // Previously a second career reused the old, mutated world: the old
+        // club kept `isUserClub`, news and offers leaked across careers, and
+        // owner/manager modes could be mixed. Always start from scratch, but
+        // build the new world off the main thread (it froze the app for
+        // several seconds).
+        guard !buildingWorld else { return }
+        buildingWorld = true
+        Task.detached(priority: .userInitiated) {
+            let fresh = GameState.makeFreshWorld()
+            await MainActor.run {
+                gameState.replaceContents(with: fresh)
+                gameState.gameMode = mode
+                buildingWorld = false
+                gameState.currentScreen = firstScreen
+            }
+        }
     }
 }
 
@@ -1346,6 +1442,21 @@ public struct TrainingView: View {
                             }
                         }
                     }
+                    // The ground itself: more seats, more gate money every home game.
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack {
+                            Text("Stadium").fontWeight(.semibold)
+                            Spacer()
+                            Text("\(club.stadiumCapacity.formatted()) seats").font(.subheadline.monospacedDigit())
+                        }
+                        Text("About \(Int(club.finances.averageAttendancePct * 100))% full, \(Player.formatCurrency(club.finances.matchdayIncome)) a home game. A new stand adds \(gameState.stadiumExpansionSeats.formatted()) seats and about \(Player.formatCurrency(gameState.stadiumExpansionExtraGate)) a game.")
+                            .font(.caption).foregroundStyle(.secondary)
+                        Button("Ask the Board for a New Stand (\(Player.formatCurrency(club.stadiumExpansionCost)))") {
+                            message = gameState.requestStadiumExpansion()
+                            try? SaveManager.shared.autoSave(gameState: gameState)
+                        }
+                        .font(.subheadline)
+                    }
                 }
 
                 Section("Squad Pulse") {
@@ -1396,7 +1507,7 @@ public struct StandingsView: View {
     @State private var selectedCupName: String?
     @State private var leaderboard: Leaderboard = .goals
 
-    enum LeagueView: String, CaseIterable { case table = "Table", cup = "Cup", stats = "Stats" }
+    enum LeagueView: String, CaseIterable { case table = "Table", cup = "Cup", preseason = "Pre-Season", stats = "Stats" }
     enum Leaderboard: String, CaseIterable { case goals = "Goals", assists = "Assists", ratings = "Ratings" }
 
     private var displayedLeague: League? {
@@ -1435,7 +1546,10 @@ public struct StandingsView: View {
                 Section {
                     leaguePicker(current: league)
                     let hasCup = gameState.domesticCups.contains(where: { $0.country == league.tier.country })
-                    GFTabs(selection: $view, options: LeagueView.allCases.filter { hasCup || $0 != .cup }.map { ($0, $0.rawValue) })
+                    let hasPreseason = gameState.season.fixtures.contains { GameState.isPreseason($0.competition) }
+                    GFTabs(selection: $view, options: LeagueView.allCases
+                        .filter { (hasCup || $0 != .cup) && (hasPreseason || $0 != .preseason) }
+                        .map { ($0, $0.rawValue) })
                         .listRowBackground(Color.clear)
                         .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
                 }
@@ -1451,6 +1565,8 @@ public struct StandingsView: View {
                         }
                     }
                     cupSections(cup)
+                } else if view == .preseason {
+                    PreseasonSections()
                 } else if view == .stats {
                     leaderboardSections(league)
                 } else {
@@ -2522,6 +2638,12 @@ public struct MatchDayView: View {
 
     private func actions(fixture: Fixture) -> some View {
         VStack(spacing: 12) {
+            // Kick-off time, the stadium, the light and the weather.
+            Text(gameState.matchScene(for: fixture).summary)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.white)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 20)
             Button {
                 gameState.currentScreen = .liveMatch
             } label: {
@@ -2532,10 +2654,17 @@ public struct MatchDayView: View {
             Button {
                 // The team talk must be applied before kick-off, exactly as in
                 // live commentary.
-                gameState.applyTeamTalkIfNeeded()
-                if gameState.simulateFixture(id: fixture.id) {
-                    gameState.finishMatchweekAfterUserMatch()
-                    gameState.currentScreen = .postMatch
+                let id = fixture.id
+                Task {
+                    var played = false
+                    await gameState.performInBackground("Simulating the match…") { game in
+                        game.applyTeamTalkIfNeeded()
+                        if game.simulateFixture(id: id) {
+                            game.finishMatchweekAfterUserMatch()
+                            played = true
+                        }
+                    }
+                    if played { gameState.currentScreen = .postMatch }
                 }
             } label: {
                 Text("Simulate Match")
@@ -2900,8 +3029,19 @@ extension PlayerDetailView {
                 HStack {
                     bigStat("\(player.age)", "Age")
                     bigStat("\(player.height) cm", "Height")
+                    bigStat("\(player.weight) kg", "Weight")
                     bigStat(player.preferredFoot.rawValue, "Foot")
                 }
+                // What his build does on the pitch.
+                Text(player.buildSummary)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                // His character, and what it does on the pitch.
+                Text("\(player.personality.rawValue): \(player.personality.effect)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
             }
             .frame(maxWidth: .infinity)
         }
@@ -3638,6 +3778,9 @@ public struct SettingsView: View {
     @State private var slotMetadata: [SaveSlot: SaveSlotMetadata] = [:]
     @State private var slotPendingLoad: SaveSlot?
     @State private var slotPendingDelete: SaveSlot?
+    @State private var pickingBackupFolder = false
+    @State private var pickingRestoreFolder = false
+    @State private var backupRefresh = false
     @State private var storageUsed = 0
     @State private var backupSize = 0
     @AppStorage("gfStadiumTheme") private var stadiumTheme = true
@@ -3858,6 +4001,62 @@ public struct SettingsView: View {
                 }
             }
             
+            // A copy of every save outside the app, which survives deleting it.
+            Section(header: Text("Backup"),
+                    footer: Text("iOS deletes Touchline's saves when you delete the app. Pick a folder in Files (iCloud Drive, or a folder you make in On My iPhone) and every save is copied there automatically. After reinstalling, tap Restore and pick the same folder.")) {
+                if SaveBackup.shared.isOn {
+                    LabeledContent("Backing up to", value: SaveBackup.shared.chosenFolderName ?? "Your folder")
+                    if let last = SaveBackup.shared.lastBackupText {
+                        LabeledContent("Last backup", value: last)
+                    }
+                    Button("Back Up Now") {
+                        SaveBackup.shared.backUpNow { ok in
+                            alertMessage = ok ? "Backed up." : "The backup folder couldn't be reached. Choose it again."
+                            showAlert = true
+                        }
+                    }
+                    Button("Choose a Different Folder") { pickingBackupFolder = true }
+                    Button("Stop Backing Up", role: .destructive) {
+                        SaveBackup.shared.turnOff()
+                        backupRefresh.toggle()
+                    }
+                } else {
+                    Button("Choose Backup Folder") { pickingBackupFolder = true }
+                }
+                Button("Restore from Backup") { pickingRestoreFolder = true }
+            }
+            .id(backupRefresh)
+            // One folder picker, for choosing the backup folder or restoring.
+            .fileImporter(isPresented: Binding(get: { pickingBackupFolder || pickingRestoreFolder },
+                                               set: { if !$0 { pickingBackupFolder = false; pickingRestoreFolder = false } }),
+                          allowedContentTypes: [.folder]) { result in
+                let restoring = pickingRestoreFolder
+                pickingBackupFolder = false
+                pickingRestoreFolder = false
+                guard case .success(let url) = result else { return }
+                if restoring {
+                    do {
+                        let count = try SaveBackup.shared.restore(from: url)
+                        alertMessage = count == 0
+                            ? "No Touchline backup was found in that folder."
+                            : "Restored \(count) files. Your saves are back: load one above."
+                        refreshSlotMetadata()
+                        refreshStorage()
+                    } catch {
+                        alertMessage = "The backup couldn't be restored from that folder."
+                    }
+                } else {
+                    do {
+                        try SaveBackup.shared.choose(folder: url)
+                        alertMessage = "Saves will be backed up to \(url.lastPathComponent). They'll survive deleting the app."
+                    } catch {
+                        alertMessage = "That folder can't be used for backups. Try another."
+                    }
+                }
+                showAlert = true
+                backupRefresh.toggle()
+            }
+
             Section(header: Text("Storage"), footer: Text("Saves are compressed. Older saves shrink the next time they are saved.")) {
                 LabeledContent("Saves on this device", value: ByteCountFormatter.string(fromByteCount: Int64(storageUsed), countStyle: .file))
                 if backupSize > 0 {
@@ -3927,14 +4126,9 @@ public struct SettingsView: View {
         }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button("Done") {
-                    if gameState.userClub != nil {
-                        gameState.currentScreen = .dashboard
-                    } else {
-                        gameState.currentScreen = .mainMenu
-                    }
-                }
-                .accessibilityLabel("Close settings")
+                // Settings live on the main menu only, so Done goes back there.
+                Button("Done") { gameState.currentScreen = .mainMenu }
+                    .accessibilityLabel("Close settings")
             }
         }
         .alert(isPresented: $showAlert) {
@@ -4575,13 +4769,31 @@ private struct EuropeanFixtureRow: View {
     let fixture: EuropeanFixture
     let competitionState: EuropeanCompetitionState
 
+    /// For a second leg: the first leg's score and the aggregate.
+    private func aggregateLine(home: String, away: String) -> String? {
+        guard fixture.leg == 2,
+              let first = competitionState.fixtures.first(where: {
+                  $0.stage == fixture.stage && $0.leg == 1
+                      && $0.homeClubId == fixture.awayClubId && $0.awayClubId == fixture.homeClubId
+              }), first.isPlayed else { return nil }
+        let firstLeg = "First leg \(away) \(first.homeGoals)-\(first.awayGoals) \(home)"
+        guard fixture.isPlayed else { return firstLeg }
+        let aggHome = fixture.homeGoals + first.awayGoals
+        let aggAway = fixture.awayGoals + first.homeGoals
+        return "\(firstLeg) · Aggregate \(home) \(aggHome)-\(aggAway) \(away)"
+    }
+
     public var body: some View {
         let home = gameState.club(withId: fixture.homeClubId)?.name ?? "Home"
         let away = gameState.club(withId: fixture.awayClubId)?.name ?? "Away"
         HStack {
             VStack(alignment: .leading, spacing: 2) {
                 Text("\(home) vs \(away)").font(.subheadline)
-                Text("\(fixture.stage) • MW \(fixture.matchweek)").font(.caption2).foregroundStyle(.secondary)
+                Text("\(fixture.stage)\(fixture.leg > 0 ? " • Leg \(fixture.leg)" : "") • MW \(fixture.matchweek)")
+                    .font(.caption2).foregroundStyle(.secondary)
+                if let aggregate = aggregateLine(home: home, away: away) {
+                    Text(aggregate).font(.caption.weight(.bold)).foregroundStyle(Color.goldAccent)
+                }
             }
             Spacer()
             if fixture.isPlayed {
@@ -4778,6 +4990,9 @@ public struct InternationalHubView: View {
     }
 
     private var nextEditionText: String {
+        if selectedTournament.isQualifying || selectedTournament == .nationsLeague || selectedTournament == .friendlies {
+            return "Scheduled across the season's international windows."
+        }
         guard let next = selectedTournament.nextEdition(fromSeasonStarting: gameState.seasonStartYear) else {
             return "No edition is scheduled."
         }

@@ -13,6 +13,9 @@ import Foundation
 public struct HonourRecord: Codable, Hashable, Identifiable {
     public enum Kind: String, Codable, Hashable {
         case league, cup, europe
+        /// A pre-season invitational or home trophy: in the cabinet, but
+        /// not counted for achievements or the club's valuation.
+        case preseason
     }
 
     public var id: UUID

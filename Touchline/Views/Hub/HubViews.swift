@@ -167,6 +167,7 @@ struct HubContinueLabel: View {
 public struct DashboardView: View {
     @Environment(GameState.self) private var gameState
     @State private var showingCalendar = false
+    @State private var showingDeadline = false
 
     public var body: some View {
         ScrollView {
@@ -208,7 +209,6 @@ public struct DashboardView: View {
                         tile("Profile", "person.crop.circle", .managerProfile)
                         tile("News", "newspaper.fill", .news)
                         tile("Jobs", "briefcase.fill", .jobOffers)
-                        tile("Settings", "gearshape.fill", .settings)
                     }
                 } else {
                     NextMatchLine(verb: "Play")
@@ -266,11 +266,21 @@ public struct DashboardView: View {
                 .environment(gameState)
             }
         }
-        .fullScreenCover(isPresented: $showingCalendar) {
+        .fullScreenCover(isPresented: $showingCalendar, onDismiss: {
+            // The calendar stops on deadline day: play it next.
+            if gameState.deadlineDayDue { showingDeadline = true }
+        }) {
             CalendarAdvanceView { _ in
                 showingCalendar = false
                 try? SaveManager.shared.autoSave(gameState: gameState)
             }
+        }
+        .fullScreenCover(isPresented: $showingDeadline) {
+            DeadlineDayView { showingDeadline = false }
+                .environment(gameState)
+        }
+        .onAppear {
+            if gameState.deadlineDayDue && !showingCalendar { showingDeadline = true }
         }
     }
 
@@ -319,6 +329,7 @@ public struct DashboardView: View {
                 tile("Squad", "person.3.fill", .squad)
                 tile("Transfers", "arrow.left.arrow.right", .transferHub)
                 tile("Training", "figure.run", .training)
+                NavigationLink { CalendarSimView() } label: { HubTile(title: "Calendar", icon: "calendar") }
                 NavigationLink {
                     HubGroupView(title: "Competitions", rows: [
                         .screen("League Table", "list.number", .standings),
@@ -329,7 +340,8 @@ public struct DashboardView: View {
                 } label: { HubTile(title: "Competitions", icon: "list.number") }
                 NavigationLink {
                     HubGroupView(title: "Club", rows: [
-                        .screen("Trophy Cabinet & Records", "trophy.fill", .history),
+                        .trophyCabinet,
+                        .screen("History & Records", "book.fill", .history),
                         .screen("Finances", "sterlingsign.circle.fill", .finances),
                         .screen("Staff", "person.2.badge.gearshape.fill", .staff),
                         .screen("Youth Academy", "figure.and.child.holdinghands", .youthAcademy),
@@ -401,9 +413,19 @@ public struct DashboardView: View {
             if gameState.selectTodaysUserFixture() { gameState.currentScreen = .matchDay }
         } else if gameState.matchSettings.animateCalendar && gameState.nextUserFixture != nil {
             showingCalendar = true
+        } else if gameState.gameMode == .manageClub {
+            // Stops on match day (the button then offers the match) or on
+            // transfer deadline day. Played on a background copy.
+            Task {
+                await gameState.performInBackground("Moving to the next match…") { $0.advanceToMatchOrDeadline() }
+                if gameState.deadlineDayDue { showingDeadline = true }
+                UIAccessibility.post(notification: .screenChanged, argument: nil)
+            }
         } else {
-            // Stops on match day; the button then offers the match.
-            gameState.continueToMatchDay()
+            Task {
+                await gameState.performInBackground("Moving to the next match…") { $0.continueToMatchDay() }
+                UIAccessibility.post(notification: .screenChanged, argument: nil)
+            }
         }
     }
 
@@ -496,10 +518,12 @@ struct ManagerStatusView: View {
 /// A short list of related screens, opened from a Home tile.
 struct HubGroupView: View {
     @Environment(GameState.self) private var gameState
+    @Environment(\.dismiss) private var dismiss
 
     enum Row {
         case screen(String, String, AppScreen)
         case board
+        case trophyCabinet
     }
 
     let title: String
@@ -511,6 +535,9 @@ struct HubGroupView: View {
                 switch row {
                 case .screen(let name, let icon, let screen):
                     Button {
+                        // Close this list first; otherwise it stays on top of
+                        // the screen just opened and needs a Back tap to reveal it.
+                        dismiss()
                         gameState.currentScreen = screen
                     } label: {
                         Label(name, systemImage: icon)
@@ -520,6 +547,12 @@ struct HubGroupView: View {
                         ManagerStatusView()
                     } label: {
                         Label("Board", systemImage: "building.columns.fill")
+                    }
+                case .trophyCabinet:
+                    NavigationLink {
+                        TrophyCabinetView()
+                    } label: {
+                        Label("Trophy Cabinet", systemImage: "trophy.fill")
                     }
                 }
             }

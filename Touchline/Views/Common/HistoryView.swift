@@ -297,6 +297,7 @@ struct HistoryView: View {
         case .league: return "trophy.fill"
         case .cup: return "trophy"
         case .europe: return "star.circle.fill"
+        case .preseason: return "trophy"
         }
     }
 }

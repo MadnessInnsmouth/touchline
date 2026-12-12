@@ -95,6 +95,52 @@ public struct OwnerProfile: Codable, Hashable {
     /// Total taken out of the club as dividends.
     public var dividendsTaken: Int
 
+    // MARK: Boardroom depth (all optional in older saves)
+
+    /// A board meeting is waiting: the season's budget and target.
+    public var boardMeetingDue: Bool
+    /// "2026-27 summer" or "2026-27 january": the last meeting held.
+    public var lastBoardMeetingKey: String
+    /// The split agreed at the last board meeting.
+    public var boardSplit: BoardSplit
+    /// The football budget the last meeting shared out.
+    public var lastBoardPot: Int
+    /// What the manager said about the last meeting.
+    public var lastMeetingReaction: String?
+    /// Money set aside for facility upgrades.
+    public var facilitiesFund: Int
+    /// Money set aside for the academy, spent month by month.
+    public var youthFund: Int
+    /// How much of the youth fund is spent each month.
+    public var youthFundMonthly: Int
+    /// The club's kit supplier.
+    public var kitDeal: KitDeal?
+    /// Kit suppliers bidding for the contract.
+    public var kitOffers: [KitOffer]
+    /// "Win so many of the next games, or else."
+    public var ultimatum: ManagerUltimatum?
+    /// Public votes of confidence this season.
+    public var votesOfConfidence: Int
+    /// A choice forced by events (a protest, a celebration, a failed ultimatum).
+    public var dilemma: OwnerDilemma?
+    /// Home games left with supporters staying away in protest.
+    public var boycottWeeks: Int
+    /// Weeks left of a celebration lifting merchandise and crowds.
+    public var celebrationWeeks: Int
+    /// The date of the last protest or celebration, so they do not pile up.
+    public var lastFanEventDate: String
+    /// The club's value at the end of each month.
+    public var valuationHistory: [ValuationPoint]
+    /// One statement per month, newest last.
+    public var monthlyReports: [OwnerMonthlyReport]
+    /// The month ("yyyy-MM") the next report covers.
+    public var reportMonth: String
+    /// The season ledger and bank balance when that month began.
+    public var reportStartLedger: FinanceLedger?
+    public var reportStartBalance: Int
+    /// The season a mid-season takeover approach was last considered.
+    public var midSeasonTakeoverSeason: String
+
     public var totalDebt: Int { loans.reduce(0) { $0 + $1.remaining } }
 
     public init(
@@ -134,6 +180,28 @@ public struct OwnerProfile: Codable, Hashable {
         self.seasonHistory = []
         self.seasonObjective = .topHalf
         self.dividendsTaken = 0
+        self.boardMeetingDue = true
+        self.lastBoardMeetingKey = ""
+        self.boardSplit = BoardSplit()
+        self.lastBoardPot = 0
+        self.lastMeetingReaction = nil
+        self.facilitiesFund = 0
+        self.youthFund = 0
+        self.youthFundMonthly = 0
+        self.kitDeal = nil
+        self.kitOffers = []
+        self.ultimatum = nil
+        self.votesOfConfidence = 0
+        self.dilemma = nil
+        self.boycottWeeks = 0
+        self.celebrationWeeks = 0
+        self.lastFanEventDate = ""
+        self.valuationHistory = []
+        self.monthlyReports = []
+        self.reportMonth = ""
+        self.reportStartLedger = nil
+        self.reportStartBalance = 0
+        self.midSeasonTakeoverSeason = ""
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -142,6 +210,11 @@ public struct OwnerProfile: Codable, Hashable {
         case personalWealth, totalInvested, loans, stadiumProject, namingRightsValue
         case managerSatisfaction, delegatedSpendPercent, recruitmentPolicy, managerContract, fanMoodLog, weeksInDebt, isInAdministration, valuationAtTakeover
         case seasonHistory, seasonObjective, dividendsTaken
+        case boardMeetingDue, lastBoardMeetingKey, boardSplit, lastBoardPot, lastMeetingReaction
+        case facilitiesFund, youthFund, youthFundMonthly, kitDeal, kitOffers
+        case ultimatum, votesOfConfidence, dilemma, boycottWeeks, celebrationWeeks, lastFanEventDate
+        case valuationHistory, monthlyReports, reportMonth, reportStartLedger, reportStartBalance
+        case midSeasonTakeoverSeason
     }
 
     public init(from decoder: Decoder) throws {
@@ -171,6 +244,30 @@ public struct OwnerProfile: Codable, Hashable {
         self.seasonHistory = try container.decodeIfPresent([ManagerSeasonRecord].self, forKey: .seasonHistory) ?? []
         self.seasonObjective = try container.decodeIfPresent(SeasonObjective.self, forKey: .seasonObjective) ?? .topHalf
         self.dividendsTaken = try container.decodeIfPresent(Int.self, forKey: .dividendsTaken) ?? 0
+        // Older saves have none of the boardroom depth: an existing career
+        // gets its first board meeting straight away.
+        self.boardMeetingDue = try container.decodeIfPresent(Bool.self, forKey: .boardMeetingDue) ?? true
+        self.lastBoardMeetingKey = try container.decodeIfPresent(String.self, forKey: .lastBoardMeetingKey) ?? ""
+        self.boardSplit = try container.decodeIfPresent(BoardSplit.self, forKey: .boardSplit) ?? BoardSplit()
+        self.lastBoardPot = try container.decodeIfPresent(Int.self, forKey: .lastBoardPot) ?? 0
+        self.lastMeetingReaction = try container.decodeIfPresent(String.self, forKey: .lastMeetingReaction)
+        self.facilitiesFund = try container.decodeIfPresent(Int.self, forKey: .facilitiesFund) ?? 0
+        self.youthFund = try container.decodeIfPresent(Int.self, forKey: .youthFund) ?? 0
+        self.youthFundMonthly = try container.decodeIfPresent(Int.self, forKey: .youthFundMonthly) ?? 0
+        self.kitDeal = try container.decodeIfPresent(KitDeal.self, forKey: .kitDeal)
+        self.kitOffers = try container.decodeIfPresent([KitOffer].self, forKey: .kitOffers) ?? []
+        self.ultimatum = try container.decodeIfPresent(ManagerUltimatum.self, forKey: .ultimatum)
+        self.votesOfConfidence = try container.decodeIfPresent(Int.self, forKey: .votesOfConfidence) ?? 0
+        self.dilemma = try container.decodeIfPresent(OwnerDilemma.self, forKey: .dilemma)
+        self.boycottWeeks = try container.decodeIfPresent(Int.self, forKey: .boycottWeeks) ?? 0
+        self.celebrationWeeks = try container.decodeIfPresent(Int.self, forKey: .celebrationWeeks) ?? 0
+        self.lastFanEventDate = try container.decodeIfPresent(String.self, forKey: .lastFanEventDate) ?? ""
+        self.valuationHistory = try container.decodeIfPresent([ValuationPoint].self, forKey: .valuationHistory) ?? []
+        self.monthlyReports = try container.decodeIfPresent([OwnerMonthlyReport].self, forKey: .monthlyReports) ?? []
+        self.reportMonth = try container.decodeIfPresent(String.self, forKey: .reportMonth) ?? ""
+        self.reportStartLedger = try container.decodeIfPresent(FinanceLedger.self, forKey: .reportStartLedger)
+        self.reportStartBalance = try container.decodeIfPresent(Int.self, forKey: .reportStartBalance) ?? 0
+        self.midSeasonTakeoverSeason = try container.decodeIfPresent(String.self, forKey: .midSeasonTakeoverSeason) ?? ""
     }
 }
 

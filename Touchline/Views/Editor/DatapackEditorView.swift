@@ -340,15 +340,32 @@ struct EditorSlider: View {
     var step: Int = 1
     var format: (Int) -> String = { "\($0)" }
     var note: String? = nil
+    @State private var typing = false
+    @State private var typed = ""
+
+    /// Sets an exact number typed in, kept inside the range.
+    private func applyTyped() {
+        let digits = typed.filter { $0.isNumber || $0 == "-" }
+        guard let number = Int(digits) else { return }
+        value = min(range.upperBound, max(range.lowerBound, number))
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
                 Text(title)
                 Spacer()
-                Text(format(value))
-                    .font(.subheadline.weight(.semibold).monospacedDigit())
-                    .foregroundStyle(.secondary)
+                // Tap the number to type an exact value.
+                Button {
+                    typed = "\(value)"
+                    typing = true
+                } label: {
+                    Text(format(value))
+                        .font(.subheadline.weight(.semibold).monospacedDigit())
+                        .underline()
+                }
+                .buttonStyle(.borderless)
+                .foregroundStyle(.secondary)
             }
             Slider(
                 value: Binding(
@@ -372,6 +389,18 @@ struct EditorSlider: View {
             @unknown default: break
             }
         }
+        .accessibilityAction(named: "Type a value") {
+            typed = "\(value)"
+            typing = true
+        }
+        .alert(title, isPresented: $typing) {
+            TextField("Value", text: $typed)
+                .keyboardType(.numberPad)
+            Button("Set") { applyTyped() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("From \(range.lowerBound) to \(range.upperBound).")
+        }
     }
 }
 
@@ -393,6 +422,33 @@ struct ClubEditView: View {
 
     private var valid: Bool {
         pack.leagues.indices.contains(leagueIndex) && pack.leagues[leagueIndex].clubs.indices.contains(clubIndex)
+    }
+
+    /// The clubs of the league this club moves to: the one chosen comes back
+    /// the other way, into this club's place.
+    private func swapList(targetLeague li: Int) -> some View {
+        List {
+            Section(footer: Text("The club you pick moves to \(valid ? pack.leagues[leagueIndex].name : "this league") in exchange.")) {
+                if pack.leagues.indices.contains(li) {
+                    ForEach(Array(pack.leagues[li].clubs.enumerated()), id: \.offset) { ci, other in
+                        Button {
+                            guard valid, pack.leagues[li].clubs.indices.contains(ci) else { return }
+                            let mine = pack.leagues[leagueIndex].clubs[clubIndex]
+                            pack.leagues[leagueIndex].clubs[clubIndex] = other
+                            pack.leagues[li].clubs[ci] = mine
+                            UIAccessibility.post(notification: .announcement,
+                                                 argument: "\(mine.name) and \(other.name) have swapped leagues")
+                            movingLeague = false
+                            dismiss()
+                        } label: {
+                            Text("Swap with \(other.name)")
+                        }
+                    }
+                }
+            }
+        }
+        .navigationTitle("Swap With")
+        .navigationBarTitleDisplayMode(.inline)
     }
 
     private func colorBinding(_ keyPath: WritableKeyPath<RawClubData, String>) -> Binding<Color> {
@@ -427,7 +483,7 @@ struct ClubEditView: View {
                 }
                 Section("Stadium") {
                     LabeledContent("Name") { TextField("Stadium", text: club.stadium).multilineTextAlignment(.trailing) }
-                    EditorSlider(title: "Capacity", value: club.stadiumCapacity, range: 500...120_000, step: 500,
+                    EditorSlider(title: "Capacity", value: club.stadiumCapacity, range: 500...250_000, step: 500,
                                  format: { $0.formatted() })
                 }
                 Section(header: Text("Money"), footer: Text("Left at zero, the game sets them from the club's size.")) {
@@ -501,14 +557,12 @@ struct ClubEditView: View {
         .sheet(isPresented: $movingLeague) {
             NavigationStack {
                 List {
-                    ForEach(Array(pack.leagues.enumerated()), id: \.offset) { li, league in
-                        if li != leagueIndex {
-                            Button("\(league.name) (\(league.clubs.count) clubs)") {
-                                guard valid else { return }
-                                let club = pack.leagues[leagueIndex].clubs.remove(at: clubIndex)
-                                pack.leagues[li].clubs.append(club)
-                                movingLeague = false
-                                dismiss()
+                    Section(footer: Text("Next, pick the club it swaps places with, so both leagues keep the same number of clubs and the fixtures still work.")) {
+                        ForEach(Array(pack.leagues.enumerated()), id: \.offset) { li, league in
+                            if li != leagueIndex {
+                                NavigationLink("\(league.name) (\(league.clubs.count) clubs)") {
+                                    swapList(targetLeague: li)
+                                }
                             }
                         }
                     }
@@ -610,15 +664,17 @@ struct PlayerEditView: View {
                     EditorSlider(title: "Weekly wage", value: Binding(
                         get: { player.wrappedValue.wage ?? 0 },
                         set: { player.wrappedValue.wage = $0 == 0 ? nil : $0 }),
-                                 range: 0...600_000, step: 500,
+                                 range: 0...2_000_000, step: 500,
                                  format: { $0 == 0 ? "Automatic" : editorMoney($0) + "/w" })
                     EditorSlider(title: "Years left", value: Binding(
                         get: { player.wrappedValue.contractYears ?? 3 },
-                        set: { player.wrappedValue.contractYears = $0 }), range: 1...6)
+                        set: { player.wrappedValue.contractYears = $0 }), range: 1...25,
+                                 format: { $0 == 1 ? "1 year" : "\($0) years" },
+                                 note: "Up to 25 years: as good as a job for life.")
                     EditorSlider(title: "Market value", value: Binding(
                         get: { player.wrappedValue.value ?? 0 },
                         set: { player.wrappedValue.value = $0 == 0 ? nil : $0 }),
-                                 range: 0...250_000_000, step: 250_000,
+                                 range: 0...1_000_000_000, step: 250_000,
                                  format: { $0 == 0 ? "Automatic" : editorMoney($0) })
                 }
                 ForEach(Self.attributeGroups, id: \.0) { group in

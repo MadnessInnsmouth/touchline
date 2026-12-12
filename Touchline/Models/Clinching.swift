@@ -116,6 +116,18 @@ extension GameState {
 
     /// Queues a celebration screen for the user's club.
     func celebrate(_ kind: Celebration.Kind, clubId: UUID, title: String, subtitle: String) {
-        celebrationToShow = Celebration(id: UUID(), kind: kind, clubId: clubId, title: title, subtitle: subtitle)
+        let new = Celebration(id: UUID(), kind: kind, clubId: clubId, title: title, subtitle: subtitle)
+        // Never overwrite a win nobody has seen yet: queue it behind.
+        if celebrationToShow == nil {
+            celebrationToShow = new
+        } else {
+            celebrationQueue.append(new)
+            if celebrationQueue.count > 30 { celebrationQueue.removeFirst(celebrationQueue.count - 30) }
+        }
+    }
+
+    /// Shows the next queued win, if any.
+    public func showNextCelebration() {
+        celebrationToShow = celebrationQueue.isEmpty ? nil : celebrationQueue.removeFirst()
     }
 }

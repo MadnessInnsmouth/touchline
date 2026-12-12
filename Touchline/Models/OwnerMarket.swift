@@ -20,14 +20,30 @@ public struct SponsorOffer: Codable, Hashable, Identifiable {
     public var years: Int
     /// The matchweek after which the sponsor walks away.
     public var expiresWeek: Int
+    /// Times the owner has pushed for a better deal.
+    public var rounds: Int
 
-    public init(id: UUID = UUID(), sponsorName: String, tier: SponsorshipTier, annualValue: Int, years: Int, expiresWeek: Int) {
+    public init(id: UUID = UUID(), sponsorName: String, tier: SponsorshipTier, annualValue: Int, years: Int, expiresWeek: Int, rounds: Int = 0) {
         self.id = id
         self.sponsorName = sponsorName
         self.tier = tier
         self.annualValue = annualValue
         self.years = years
         self.expiresWeek = expiresWeek
+        self.rounds = rounds
+    }
+
+    private enum CodingKeys: String, CodingKey { case id, sponsorName, tier, annualValue, years, expiresWeek, rounds }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        sponsorName = try c.decode(String.self, forKey: .sponsorName)
+        tier = try c.decode(SponsorshipTier.self, forKey: .tier)
+        annualValue = try c.decode(Int.self, forKey: .annualValue)
+        years = try c.decode(Int.self, forKey: .years)
+        expiresWeek = try c.decode(Int.self, forKey: .expiresWeek)
+        rounds = try c.decodeIfPresent(Int.self, forKey: .rounds) ?? 0
     }
 }
 
@@ -210,6 +226,7 @@ extension GameState {
         sponsorAgencyCooldown = 0
         let calls = sponsorSlotsFree > 0 ? Int.random(in: 0...2) : 0
         for _ in 0..<calls { receiveSponsorOffer() }
+        ownerSeasonStartDepth()
 
         guard pendingTakeover == nil, !owner.isInAdministration else { return }
         let start = owner.valuationAtTakeover ?? clubValuation
@@ -277,6 +294,24 @@ extension GameState {
         owner.supporterConfidence = 60
         owner.managerSatisfaction = 60
         owner.fanMoodLog = []
+        // The new club's boardroom starts afresh.
+        owner.kitDeal = nil
+        owner.kitOffers = []
+        owner.ultimatum = nil
+        owner.dilemma = nil
+        owner.votesOfConfidence = 0
+        owner.facilitiesFund = 0
+        owner.youthFund = 0
+        owner.youthFundMonthly = 0
+        owner.boycottWeeks = 0
+        owner.celebrationWeeks = 0
+        owner.valuationHistory = []
+        owner.monthlyReports = []
+        owner.reportMonth = ""
+        owner.reportStartLedger = nil
+        owner.lastBoardPot = 0
+        owner.lastMeetingReaction = nil
+        owner.boardMeetingDue = true
         owner.valuationAtTakeover = sale.price
         owner.managerRating = max(40, min(90, clubs[newIdx].reputation))
         let names = clubs[newIdx].manager.split(separator: " ")

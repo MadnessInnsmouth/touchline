@@ -215,6 +215,11 @@ public final class GameState: Codable {
     public var clinchedHonours: [String] = []
     /// A trophy or promotion for the user's club, waiting to be celebrated.
     public var celebrationToShow: Celebration? = nil
+    /// Wins waiting their turn (a multi-season sim can earn several).
+    public var celebrationQueue: [Celebration] = []
+    /// The manager's chosen eleven, slot by slot. Injured or banned players
+    /// are covered for, then go back in once they are available.
+    public var preferredLineup: [UUID] = []
     /// The season's accounts at the last monthly finance report, so the
     /// next report can show the month's movements.
     public var lastFinanceSnapshot: FinanceLedger? = nil
@@ -225,6 +230,21 @@ public final class GameState: Codable {
     var renewalRounds: [UUID: Int] = [:]
     /// Each player's latest counter in renewal talks this session.
     var renewalCounters: [UUID: Int] = [:]
+
+    /// Where each club and player sits in `clubs`, for fast lookups. Never
+    /// saved and never observed. Each entry is checked when used, and the
+    /// whole index is rebuilt when one is wrong, so it can't go stale.
+    /// The Calendar is simulating ahead: cutscenes wait until it stops.
+    /// Not saved.
+    public var isSimulatingAhead = false
+    /// Set while a heavy step runs on a background copy; the root view
+    /// shows it on a card that blocks taps. Not saved.
+    public var workingLabel: String?
+    /// A background working copy (the Calendar sim) must never write saves.
+    @ObservationIgnored public var savesDisabled = false
+    @ObservationIgnored private var clubIndexCache: [UUID: Int] = [:]
+    @ObservationIgnored private var playerIndexCache: [UUID: (club: Int, player: Int)] = [:]
+    @ObservationIgnored private var lastIndexRebuild = Date.distantPast
     
     // MARK: - Initializer
     
@@ -394,6 +414,8 @@ public final class GameState: Codable {
         }
         state.rivalries = DataLoader.loadRivalries(for: clubs)
         state.payEuropeanParticipationFees()
+        // Players who can play more than one role get their other positions.
+        state.assignSecondaryPositions()
         return state
     }
 
@@ -462,6 +484,8 @@ public final class GameState: Codable {
         nationalTactics = other.nationalTactics
         clinchedHonours = other.clinchedHonours
         celebrationToShow = other.celebrationToShow
+        celebrationQueue = other.celebrationQueue
+        preferredLineup = other.preferredLineup
         lastFinanceSnapshot = other.lastFinanceSnapshot
         lastInternationalReport = other.lastInternationalReport
         renewalRounds = [:]
@@ -530,6 +554,8 @@ public final class GameState: Codable {
         snapshot.nationalTactics = nationalTactics
         snapshot.clinchedHonours = clinchedHonours
         snapshot.celebrationToShow = celebrationToShow
+        snapshot.celebrationQueue = celebrationQueue
+        snapshot.preferredLineup = preferredLineup
         snapshot.lastFinanceSnapshot = lastFinanceSnapshot
         snapshot.lastInternationalReport = lastInternationalReport
         return snapshot
@@ -565,6 +591,10 @@ public final class GameState: Codable {
     public func loadCareer(from loaded: GameState) {
         replaceContents(with: loaded)
         compactArchivedResults()
+        // Older saves: give one-position players the other roles they suit.
+        assignSecondaryPositions()
+        // Older saves can hold tens of thousands of stories: trim them.
+        trimNews()
         seedRivalriesIfNeeded()
         isMatchInProgress = false
         negotiationTargetPlayerId = nil
@@ -581,7 +611,7 @@ public final class GameState: Codable {
     
     public var userClub: Club? {
         guard let id = userClubId else { return nil }
-        return clubs.first { $0.id == id }
+        return club(withId: id)
     }
     
     /// True when the user has a manager profile but no club (started unemployed
@@ -610,7 +640,7 @@ public final class GameState: Codable {
     
     public var nextUserFixture: Fixture? {
         guard let userClubId = userClubId else { return nil }
-        return season.upcomingFixtures(forClub: userClubId).first
+        return season.nextFixture(forClub: userClubId)
     }
     
     public var recentUserResults: [MatchResult] {
@@ -655,10 +685,42 @@ public final class GameState: Codable {
     }
     
     public func club(withId id: UUID) -> Club? {
+        if let i = clubIndexCache[id], i < clubs.count, clubs[i].id == id { return clubs[i] }
+        // Missing or moved: rebuild (at most once a second; otherwise scan).
+        if rebuildIndexesIfDue(), let i = clubIndexCache[id], i < clubs.count, clubs[i].id == id { return clubs[i] }
         return clubs.first { $0.id == id }
+    }
+
+    private func indexedPlayer(_ id: UUID) -> (player: Player, club: Club?)? {
+        guard let at = playerIndexCache[id], at.club < clubs.count,
+              at.player < clubs[at.club].players.count,
+              clubs[at.club].players[at.player].id == id else { return nil }
+        return (clubs[at.club].players[at.player], clubs[at.club])
+    }
+
+    /// Rebuilds both indexes, unless that happened in the last second (a
+    /// player who has left the game would otherwise trigger a rebuild on
+    /// every lookup). Returns whether it rebuilt.
+    @discardableResult
+    private func rebuildIndexesIfDue() -> Bool {
+        let now = Date()
+        guard now.timeIntervalSince(lastIndexRebuild) > 1 else { return false }
+        lastIndexRebuild = now
+        var clubsById: [UUID: Int] = [:]
+        var playersById: [UUID: (club: Int, player: Int)] = [:]
+        clubsById.reserveCapacity(clubs.count)
+        for (ci, club) in clubs.enumerated() {
+            clubsById[club.id] = ci
+            for (pi, player) in club.players.enumerated() { playersById[player.id] = (ci, pi) }
+        }
+        clubIndexCache = clubsById
+        playerIndexCache = playersById
+        return true
     }
     
     public func player(withId id: UUID) -> (player: Player, club: Club?)? {
+        if let found = indexedPlayer(id) { return found }
+        if rebuildIndexesIfDue(), let found = indexedPlayer(id) { return found }
         for club in clubs {
             if let p = club.player(withId: id) {
                 return (p, club)
@@ -734,9 +796,20 @@ public final class GameState: Codable {
     /// arrives, but the user's own match is left unplayed so they can manage and play it.
     /// Returns `true` when it reaches the user's match day (caller should show Match Day).
     @discardableResult
+    /// Moves the user's next match to today when its date has already gone
+    /// by (after a sim or a week jump). Otherwise Home said "match day" but
+    /// had no match dated today to play, and Continue did nothing.
+    func healOverdueUserFixture() {
+        guard let uid = userClubId, let next = season.nextFixture(forClub: uid),
+              !next.isPlayed, next.date < season.currentDate,
+              let idx = season.fixtures.firstIndex(where: { $0.id == next.id }) else { return }
+        season.fixtures[idx].date = season.currentDate
+    }
+
     public func advanceCalendar() -> Bool {
         if isEndOfSeason { return false }
         guard let userClubId = userClubId else { return false }
+        healOverdueUserFixture()
         scheduleUserEuropeanTies()
         // Run full weekly upkeep (finances, recovery, transfers, Europe) for any
         // matchweek in which the user's club does not play — a bye week in an
@@ -799,9 +872,18 @@ public final class GameState: Codable {
     /// no fixture in the current week), playing other clubs' matches as their
     /// dates arrive. The animated calendar calls this repeatedly; the result
     /// is identical to `advanceCalendar()`, just in visible steps.
+    /// "yyyy-MM-dd" in the POSIX locale.
+    static let dayFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "yyyy-MM-dd"
+        f.locale = Locale(identifier: "en_US_POSIX")
+        return f
+    }()
+
     public func advanceCalendarOneDay() -> CalendarStep {
         if isEndOfSeason { return .seasonOver }
         guard let userClubId = userClubId else { return .seasonOver }
+        healOverdueUserFixture()
         scheduleUserEuropeanTies()
         guard let next = season.nextFixture(forClub: userClubId) else {
             // Campaign finished for the user: run the rest of the world weekly.
@@ -819,15 +901,15 @@ public final class GameState: Codable {
             activeMatchFixtureId = next.id
             return .matchDay
         }
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd"
-        formatter.locale = Locale(identifier: "en_US_POSIX")
+        // A shared formatter: building one per day cost about a millisecond.
+        let formatter = Self.dayFormatter
         guard let date = formatter.date(from: season.currentDate),
               let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: date) else {
             return advanceCalendar() ? .matchDay : .seasonOver
         }
         season.currentDate = formatter.string(from: tomorrow)
         simulateDueWeeks(excludingUserMatch: true)
+        settlePendingPreseasonCups()
         return .advanced(season.currentDate)
     }
 
@@ -846,9 +928,70 @@ public final class GameState: Codable {
             }
             return fixture.id
         }
-        for id in dueIds {
-            simulateFixture(id: id)
+        simulateFixtures(ids: dueIds)
+    }
+
+    /// Plays many fixtures at once. Matches between other clubs run through
+    /// the engine in parallel on every CPU core; the user's match, a live
+    /// match, and a club's second match in the same batch run one at a time.
+    func simulateFixtures(ids: [UUID]) {
+        guard !ids.isEmpty else { return }
+        let uid = userClubId
+        var fixtureIndex: [UUID: Int] = [:]
+        for (i, f) in season.fixtures.enumerated() where !f.isPlayed { fixtureIndex[f.id] = i }
+        var clubIndex: [UUID: Int] = [:]
+        for (i, c) in clubs.enumerated() { clubIndex[c.id] = i }
+
+        typealias Prepared = (home: Club, away: Club, homeSuspensions: [UUID: Int], awaySuspensions: [UUID: Int], config: MatchEngine.SimulationConfig)
+        var jobs: [(fixtureId: UUID, homeIdx: Int, awayIdx: Int, prepared: Prepared)] = []
+        var busy = Set<UUID>()
+        var oneAtATime: [UUID] = []
+        for id in ids {
+            guard let fi = fixtureIndex[id] else { continue }
+            let f = season.fixtures[fi]
+            let isUsers = uid.map { f.involves(clubId: $0) } ?? false
+            guard !isUsers, liveMatch?.fixtureId != id,
+                  !busy.contains(f.homeClubId), !busy.contains(f.awayClubId),
+                  let hi = clubIndex[f.homeClubId], let ai = clubIndex[f.awayClubId] else {
+                oneAtATime.append(id)
+                continue
+            }
+            busy.insert(f.homeClubId)
+            busy.insert(f.awayClubId)
+            let prepared: Prepared = prepareMatch(f, homeIdx: hi, awayIdx: ai)
+            jobs.append((fixtureId: id, homeIdx: hi, awayIdx: ai, prepared: prepared))
         }
+
+        if !jobs.isEmpty {
+            // Each job works only on its own copies of two clubs.
+            var outputs = [(home: Club, away: Club, result: MatchResult)?](repeating: nil, count: jobs.count)
+            CommentaryLines.forceQuiet = true
+            defer { CommentaryLines.forceQuiet = false }
+            outputs.withUnsafeMutableBufferPointer { buffer in
+                let out = buffer
+                DispatchQueue.concurrentPerform(iterations: jobs.count) { i in
+                    var home = jobs[i].prepared.home
+                    var away = jobs[i].prepared.away
+                    let result = MatchEngine.simulateFullMatch(home: &home, away: &away, config: jobs[i].prepared.config)
+                    out[i] = (home: home, away: away, result: result)
+                }
+            }
+            for (i, job) in jobs.enumerated() {
+                guard let output = outputs[i],
+                      let fi = season.fixtures.firstIndex(where: { $0.id == job.fixtureId }) else { continue }
+                var fixture = season.fixtures[fi]
+                guard !fixture.isPlayed else { continue }
+                finishPlayedMatch(fixture: &fixture, homeIdx: job.homeIdx, awayIdx: job.awayIdx,
+                                  homeClub: output.home, awayClub: output.away,
+                                  homeSuspensionsBefore: job.prepared.homeSuspensions,
+                                  awaySuspensionsBefore: job.prepared.awaySuspensions,
+                                  result: output.result)
+                if fi < season.fixtures.count, season.fixtures[fi].id == job.fixtureId {
+                    season.fixtures[fi] = fixture
+                }
+            }
+        }
+        for id in oneAtATime { simulateFixture(id: id) }
     }
 
     /// Simulates every remaining unplayed fixture in the current matchweek, then
@@ -918,6 +1061,7 @@ public final class GameState: Codable {
     public func advanceWeek() {
         // 1. Simulate all unplayed fixtures of the current matchweek
         let thisWeek = season.fixtures(forWeek: season.currentWeek)
+        simulateFixtures(ids: thisWeek.filter { !$0.isPlayed }.map(\.id))
         for fixture in thisWeek where !fixture.isPlayed {
             simulateFixture(id: fixture.id)
         }
@@ -925,7 +1069,7 @@ public final class GameState: Codable {
         // tie added late) is played now. Left unplayed it stayed "next" for
         // ever and the same match kept coming back.
         let staleIds = season.fixtures.filter { !$0.isPlayed && $0.matchWeek < season.currentWeek }.map { $0.id }
-        for id in staleIds { simulateFixture(id: id) }
+        simulateFixtures(ids: staleIds)
 
         // Index this week's home fixtures and club reputations once, rather than
         // rescanning every fixture and club for every club in the world.
@@ -947,24 +1091,27 @@ public final class GameState: Codable {
         // two games in a week genuinely tire a squad.
         let daysToNext = max(1, SeasonCalendar.dayOffset(forSlot: season.currentWeek + 1)
                                  - SeasonCalendar.dayOffset(forSlot: season.currentWeek))
-        for clubIdx in clubs.indices {
-            let medical = clubs[clubIdx].medicalFacilityLevel
-            let physio = clubs[clubIdx].staff.filter { $0.role == .physio }.map { $0.quality }.max() ?? 0
+        // Work on a local copy: every write through the observed `clubs`
+        // property paid for change tracking, once per player per week.
+        var world = clubs
+        for clubIdx in world.indices {
+            let medical = world[clubIdx].medicalFacilityLevel
+            let physio = world[clubIdx].staff.filter { $0.role == .physio }.map { $0.quality }.max() ?? 0
             let rate = InjuryEngine.recoveryRate(medicalLevel: medical, physioQuality: physio)
-            for playerIdx in clubs[clubIdx].players.indices {
-                let wasInjured = clubs[clubIdx].players[playerIdx].injury
-                clubs[clubIdx].players[playerIdx].advanceDays(daysToNext, injuryRecoveryRate: rate)
-                if clubs[clubIdx].isUserClub, let old = wasInjured, clubs[clubIdx].players[playerIdx].injury == nil,
+            for playerIdx in world[clubIdx].players.indices {
+                let wasInjured = world[clubIdx].players[playerIdx].injury
+                world[clubIdx].players[playerIdx].advanceDays(daysToNext, injuryRecoveryRate: rate)
+                if world[clubIdx].isUserClub, let old = wasInjured, world[clubIdx].players[playerIdx].injury == nil,
                    old.totalDays >= 14 {
-                    let player = clubs[clubIdx].players[playerIdx]
+                    let player = world[clubIdx].players[playerIdx]
                     addNews(headline: "\(player.fullName) Back in Training",
                             body: "\(player.fullName) has recovered from his \(old.type.displayName.lowercased()). He is at \(Int(player.matchFitness))% match fitness and will need games to get up to speed; rushing him back raises the risk of breaking down again.",
                             category: .general, sender: "Medical Department")
                 }
-                if let injury = InjuryEngine.trainingInjury(player: clubs[clubIdx].players[playerIdx], medicalLevel: medical, days: daysToNext) {
-                    clubs[clubIdx].players[playerIdx].injury = injury
-                    if clubs[clubIdx].isUserClub {
-                        let player = clubs[clubIdx].players[playerIdx]
+                if let injury = InjuryEngine.trainingInjury(player: world[clubIdx].players[playerIdx], medicalLevel: medical, days: daysToNext) {
+                    world[clubIdx].players[playerIdx].injury = injury
+                    if world[clubIdx].isUserClub {
+                        let player = world[clubIdx].players[playerIdx]
                         addNews(headline: "\(player.fullName) Injured in Training",
                                 body: "\(player.fullName) has a \(injury.type.displayName.lowercased()) and is expected to be out for \(injury.timeOutText).",
                                 category: .general, sender: "Medical Department")
@@ -972,40 +1119,44 @@ public final class GameState: Codable {
                 }
             }
         }
-        for clubIdx in 0..<clubs.count where !isCupNight {
+        for clubIdx in world.indices where !isCupNight {
             // Weekly financial accounting. Home clubs bank gate receipts scaled
             // by the calibre of the visiting side.
-            let opponentId = homeOpponentByClub[clubs[clubIdx].id]
+            let opponentId = homeOpponentByClub[world[clubIdx].id]
             var gate = 0
             if let opponentId, let opponentReputation = reputationByClub[opponentId] {
-                gate = clubs[clubIdx].finances.matchdayRevenue(opponentReputation: opponentReputation)
+                gate = world[clubIdx].finances.matchdayRevenue(opponentReputation: opponentReputation)
                 // Derbies sell out and command premium prices.
-                if let derby = rivalry(between: clubs[clubIdx].id, and: opponentId) {
+                if let derby = rivalry(between: world[clubIdx].id, and: opponentId) {
                     gate = Int(Double(gate) * (1.0 + 0.15 * Double(derby.intensity)))
                 }
                 // An owner's pricing policy and the fans' mood shape the gate.
-                if gameMode == .createClub && clubs[clubIdx].isUserClub {
+                if gameMode == .createClub && world[clubIdx].isUserClub {
                     let mood = 0.85 + Double(owner.supporterConfidence) * 0.003
-                    gate = Int(Double(gate) * owner.ticketPricing.revenueMultiplier * mood)
+                    // Protests empty seats; celebrations fill them.
+                    gate = Int(Double(gate) * owner.ticketPricing.revenueMultiplier * mood * ownerGateFactor)
                     if Double.random(in: 0..<1) < 0.4 {
                         adjustFans(owner.ticketPricing.confidenceDrift)
                     }
                 }
             }
-            if clubs[clubIdx].isUserClub {
-                let f = clubs[clubIdx].finances
+            if world[clubIdx].isUserClub {
+                let f = world[clubIdx].finances
                 seasonLedger?.broadcasting += f.weeklyTvShare
                 seasonLedger?.commercial += f.weeklySponsorshipShare
                 seasonLedger?.merchandise += f.weeklyMerchandiseShare
                 seasonLedger?.matchday += opponentId != nil ? (gate > 0 ? gate : f.matchdayIncome) : 0
                 seasonLedger?.wages += f.currentWageBill
             }
-            clubs[clubIdx].finances.processWeeklyCashFlow(
+            world[clubIdx].finances.processWeeklyCashFlow(
                 isHomeMatchThisWeek: opponentId != nil,
                 gateReceipts: gate
             )
         }
-        
+        clubs = world
+        // Players from the manager's chosen eleven who are fit again go back in.
+        restorePreferredLineup()
+
         // Draw the next round of any cup whose current round has finished.
         progressDomesticCups()
         
@@ -1019,7 +1170,12 @@ public final class GameState: Codable {
         processAILoans()
         processTransferNegotiations()
         processAIIncomingBids()
-        
+
+        // Keep the world's match records lean as the season goes: other
+        // clubs' results only need their scores (this used to happen only
+        // at launch, so a long session grew slower and slower).
+        compactArchivedResults()
+
         // 4. Move to the next slot on the season calendar (a Saturday or a
         // Wednesday cup night). Taken straight from the calendar, so a midweek
         // European game can never push the date past the next match; it only
@@ -1052,6 +1208,7 @@ public final class GameState: Codable {
         checkManagerContractExpiry()
         reviewFanPressureOnManager()
         checkOwnerWeeklyAchievements()
+        runOwnerDepthWeek()
 
         // 5d. Promotion play-offs follow the last league round, as real matches.
         progressLeaguePlayOffs()
@@ -1228,6 +1385,8 @@ public final class GameState: Codable {
             homeCoachingMultiplier: coachingMultiplier(for: home),
             awayCoachingMultiplier: coachingMultiplier(for: away)
         )
+        // Only ties involving the user are narrated in full.
+        if let uid = userClubId { config.narrate = home == uid || away == uid }
         // A second leg level on aggregate goes to extra time and penalties
         // (the final, a single match, is a knockout too).
         if let tie = europeanTie(home: home, away: away, week: week) {
@@ -1328,6 +1487,16 @@ public final class GameState: Codable {
     /// How much a club's manager lifts (or drags) its performance. AI clubs are
     /// neutral; the user's club reflects the manager's coaching ability in
     /// manager mode, or the appointed manager's quality in owner mode.
+    /// In domestic cup ties a club's stature counts a little: the bigger
+    /// club carries more belief (and a deeper squad) into a knockout, worth
+    /// up to about 4% either way.
+    func cupStature(_ fixture: Fixture, home: Bool) -> Double {
+        guard fixture.isCupTie, !fixture.isEuropean, !fixture.competition.hasSuffix(Self.playOffSuffix),
+              let h = club(withId: fixture.homeClubId), let a = club(withId: fixture.awayClubId) else { return 1.0 }
+        let edge = max(-0.04, min(0.04, Double(h.reputation - a.reputation) * 0.0015))
+        return home ? 1 + edge : 1 - edge
+    }
+
     public func coachingMultiplier(for clubId: UUID) -> Double {
         guard clubId == userClubId else { return 1.0 }
         let rating = gameMode == .createClub ? owner.managerRating : manager.overallCoaching
@@ -1440,7 +1609,11 @@ public final class GameState: Codable {
     /// The owner's club's current market valuation.
     public var clubValuation: Int {
         guard let club = userClub else { return 0 }
-        return OwnerBusiness.valuation(of: club, debt: owner.totalDebt)
+        // Trophies won (any era) and the supporters' mood add a premium.
+        let trophies = history.honours(for: club.id).filter { $0.kind != .preseason }.count
+            + domesticCups.filter { $0.championClubId == club.id }.count
+        return OwnerBusiness.valuation(of: club, debt: owner.totalDebt, honours: trophies,
+                                       supporterMood: owner.supporterConfidence)
     }
 
     /// Loans the bank will offer: sized to the club's turnover, priced by how
@@ -2063,6 +2236,10 @@ public final class GameState: Codable {
                 addKnockoutCup(country: country, name: trophy.name, kind: .trophy,
                                members: members.filter { trophy.levels.contains($0.leagueTier.level) })
             }
+            if let nonLeague = DomesticCups.nonLeagueTrophy(for: country) {
+                addKnockoutCup(country: country, name: nonLeague.name, kind: .trophy,
+                               members: members.filter { nonLeague.levels.contains($0.leagueTier.level) })
+            }
             if let superCup = DomesticCups.superCupName(for: country) {
                 // First season: the two strongest top-flight clubs.
                 let pair = seeds[country] ?? Array(members.filter { $0.leagueTier.level == 1 }
@@ -2081,14 +2258,69 @@ public final class GameState: Codable {
             lhs.country.index != rhs.country.index ? lhs.country.index < rhs.country.index
                 : (order[lhs.kind] ?? 0) < (order[rhs.kind] ?? 0)
         }
+        announceUserCups()
+    }
+
+    /// Tells the manager which cups the club is in this season and who
+    /// enters each (the EFL Trophy is for League One and League Two, the FA
+    /// Trophy for non-league clubs).
+    private func announceUserCups() {
+        guard let user = userClub else { return }
+        let country = user.leagueTier.country
+        let level = user.leagueTier.level
+        var lines: [String] = ["\(DomesticCups.cupName(for: country)): open to every club in the country."]
+        if let cup = DomesticCups.leagueCup(for: country), cup.levels.contains(level) {
+            lines.append("\(cup.name): for the top \(cup.levels.upperBound) divisions.")
+        }
+        if let trophy = DomesticCups.trophy(for: country), trophy.levels.contains(level) {
+            lines.append(country == .england ? "\(trophy.name): for League One and League Two clubs only."
+                                             : "\(trophy.name): for lower-division clubs only.")
+        }
+        if let nonLeague = DomesticCups.nonLeagueTrophy(for: country), nonLeague.levels.contains(level) {
+            lines.append("\(nonLeague.name): for non-league clubs only (National League and below).")
+        }
+        addNews(headline: "Your Cups This Season",
+                body: "\(user.name) are entered in: " + lines.joined(separator: " "),
+                category: .general, sender: "Club Secretary")
     }
 
     /// Builds one knockout cup from `members` on its kind's cup nights.
     private func addKnockoutCup(country: LeagueCountry, name: String, kind: CupKind, members: [Club]) {
         guard members.count >= 4 else { return }
-        let seeded = members.sorted { lhs, rhs in
+        var seeded = members.sorted { lhs, rhs in
             if lhs.leagueTier.level != rhs.leagueTier.level { return lhs.leagueTier.level < rhs.leagueTier.level }
             return lhs.reputation > rhs.reputation
+        }
+        // More entrants than the cup nights allow (England's non-league
+        // clubs in the FA Cup): the smallest clubs play qualifying ties for
+        // the last places in the First Round.
+        let nights = SeasonCalendar.cupNights(for: kind).count
+        let maxEntrants = 1 << min(nights, 12)
+        if seeded.count > maxEntrants {
+            // A real qualifying round, played like any cup tie, when only
+            // non-league clubs need it (they're free on its night).
+            let ties = seeded.count - maxEntrants
+            let field = Array(seeded.suffix(ties * 2))
+            if kind == .national, ties > 0, field.allSatisfy({ $0.leagueTier.level >= 5 }) {
+                let direct = Array(seeded.prefix(seeded.count - ties * 2))
+                let mainRounds = Int(log2(Double(maxEntrants)).rounded())
+                let mainWeeks = Array(SeasonCalendar.cupNights(for: kind).suffix(mainRounds))
+                if mainWeeks.count == mainRounds, SeasonCalendar.cupQualifyingNight < (mainWeeks.first ?? 0) {
+                    var cup = DomesticCupState(
+                        country: country,
+                        name: name,
+                        rounds: ["Fourth Qualifying Round"] + DomesticCups.roundNames(count: mainRounds),
+                        roundWeeks: [SeasonCalendar.cupQualifyingNight] + mainWeeks,
+                        // Everyone else joins in the First Round proper.
+                        byeClubIds: direct.map { $0.id },
+                        kind: kind
+                    )
+                    drawCupRound(&cup, entrants: field.map { $0.id })
+                    domesticCups.append(cup)
+                    return
+                }
+            }
+            seeded = playCupQualifying(cupName: name, seeded: seeded, places: maxEntrants)
         }
         let size = DomesticCups.bracketSize(for: seeded.count)
         let byeCount = size - seeded.count
@@ -2130,9 +2362,29 @@ public final class GameState: Codable {
         let date = dateForWeek(week)
         let roundName = cup.currentRoundName
         var pool = entrants.shuffled()
+        let twoLegs = roundName == "Semi-Final" && DomesticCups.hasTwoLeggedSemis(country: cup.country, kind: cup.kind)
         while pool.count >= 2 {
             let home = pool.removeFirst()
             let away = pool.removeFirst()
+            // Two-legged semi-finals: the first leg on the cup night, the
+            // second on the next date free for both clubs before the final.
+            if twoLegs, let secondSlot = freeSlotForSecondLeg(home: home, away: away, after: week, cup: cup) {
+                season.fixtures.append(Fixture(homeClubId: home, awayClubId: away, matchWeek: week, date: date,
+                                               competition: cup.name, cupRound: Self.playOffFirstLeg))
+                season.fixtures.append(Fixture(homeClubId: away, awayClubId: home, matchWeek: secondSlot,
+                                               date: dateForWeek(secondSlot), competition: cup.name,
+                                               cupRound: Self.playOffSecondLeg))
+                if let uid = userClubId, home == uid || away == uid {
+                    let opponent = home == uid ? away : home
+                    addNews(
+                        headline: "\(cup.name) Semi-Final Draw",
+                        body: "We face \(clubName(for: opponent)) over two legs: \(home == uid ? "at home" : "away") in the first leg on \(date), \(home == uid ? "away" : "at home") in the second on \(dateForWeek(secondSlot)). The aggregate winner goes to the final.",
+                        category: .general,
+                        sender: "\(cup.name)"
+                    )
+                }
+                continue
+            }
             season.fixtures.append(Fixture(
                 homeClubId: home,
                 awayClubId: away,
@@ -2153,20 +2405,64 @@ public final class GameState: Codable {
         }
     }
 
+    /// The first date after `slot`, and before the cup's next round, on
+    /// which neither club has a match. Nil when there is none (the tie is
+    /// then played over one leg).
+    private func freeSlotForSecondLeg(home: UUID, away: UUID, after slot: Int, cup: DomesticCupState) -> Int? {
+        let nextRound = cup.currentRoundIndex + 1 < cup.roundWeeks.count ? cup.roundWeeks[cup.currentRoundIndex + 1] : slot + 12
+        guard nextRound > slot + 1 else { return nil }
+        let busy = Set(season.fixtures.filter { $0.involves(clubId: home) || $0.involves(clubId: away) }.map(\.matchWeek))
+        // European ties are in the fixture list too, so they count as busy.
+        // Other cups draw their later rounds as they go, so keep off every cup night.
+        // The night kept free for second legs comes first: no league or cup
+        // uses it, so the tie is (almost) always two legs.
+        let reserved = SeasonCalendar.cupSecondLegNight
+        if reserved > slot, reserved < nextRound, !busy.contains(reserved) { return reserved }
+        let cupNights = Set([CupKind.national, .league, .trophy, .superCup].flatMap { SeasonCalendar.cupNights(for: $0) })
+            .union(Self.europeanDomesticWeeks)
+        if let free = ((slot + 1)..<nextRound).first(where: { !busy.contains($0) && !cupNights.contains($0) }) {
+            return free
+        }
+        // Last resort: any date before the next round that both clubs have free.
+        return ((slot + 1)..<nextRound).first { !busy.contains($0) }
+    }
+
+    /// Who won a two-legged tie: goals over both legs (the second leg went
+    /// to extra time and penalties if level, recorded as a one-goal win).
+    private func cupAggregateWinner(secondLeg: Fixture, legs: [Fixture]) -> UUID {
+        let home = secondLeg.homeClubId, away = secondLeg.awayClubId
+        guard let second = secondLeg.result else { return home }
+        let first = legs.first { $0.cupRound == Self.playOffFirstLeg && $0.homeClubId == away && $0.awayClubId == home }?.result
+        let homeTotal = second.homeGoals + (first?.awayGoals ?? 0)
+        let awayTotal = second.awayGoals + (first?.homeGoals ?? 0)
+        if homeTotal != awayTotal { return homeTotal > awayTotal ? home : away }
+        // Level on aggregate: the second leg's shootout decides it.
+        if let winner = second.shootoutWinnerClubId { return winner }
+        return (club(withId: home)?.reputation ?? 0) >= (club(withId: away)?.reputation ?? 0) ? home : away
+    }
+
     /// Advances cups whose current round has been fully played: pays prize
     /// money, then draws the next round or crowns the winner.
     public func progressDomesticCups() {
         for index in domesticCups.indices where !domesticCups[index].isFinished {
             var cup = domesticCups[index]
-            let ties = season.fixtures.filter { $0.competition == cup.name && $0.cupRound == cup.currentRoundName }
-            guard !ties.isEmpty, ties.allSatisfy({ $0.isPlayed }) else { continue }
+            // A two-legged round is decided by its second legs.
+            let roundName = cup.currentRoundName
+            let legRounds: Set<String> = roundName == "Semi-Final" ? [Self.playOffFirstLeg, Self.playOffSecondLeg] : []
+            let allLegs = season.fixtures.filter {
+                $0.competition == cup.name && ($0.cupRound == roundName || legRounds.contains($0.cupRound ?? ""))
+            }
+            guard !allLegs.isEmpty, allLegs.allSatisfy({ $0.isPlayed }) else { continue }
+            let ties = allLegs.filter { $0.cupRound != Self.playOffFirstLeg }
 
             var winners: [UUID] = []
             for tie in ties {
                 // A tie can only be level if a shootout could not be staged;
                 // the higher-ranked club then goes through.
                 let winner: UUID
-                if let decided = tie.winnerClubId {
+                if tie.cupRound == Self.playOffSecondLeg {
+                    winner = cupAggregateWinner(secondLeg: tie, legs: allLegs)
+                } else if let decided = tie.winnerClubId {
                     winner = decided
                 } else {
                     let home = club(withId: tie.homeClubId)?.reputation ?? 0
@@ -2274,6 +2570,79 @@ public final class GameState: Codable {
             else { continue }
             internationalTournaments.append(state)
         }
+
+        let seasonStart = String(format: "%d-08-08", startYear)
+        let windowDates = SeasonCalendar.internationalWindowOffsets()
+            .flatMap { $0.offsets }
+            .map { TournamentDates.add(seasonStart, days: $0) }
+        let rankedTeams = nationalTeams.sorted { ($0.fifaRanking ?? 999) < ($1.fifaRanking ?? 999) }
+
+        // World Cup Qualifying in non-World-Cup seasons.
+        let summer = startYear + 1
+        if summer % 4 != 2,
+           !internationalTournaments.contains(where: { $0.kind == .worldCupQualifiers && $0.stage != .complete }),
+           let wcq = InternationalTournamentBuilder.buildGroupCompetition(
+               kind: .worldCupQualifiers, edition: startYear,
+               teams: rankedTeams, dates: windowDates
+           ) {
+            internationalTournaments.append(wcq)
+        }
+
+        // EURO Qualifying in the season before the EUROs.
+        if summer % 4 == 3,
+           !internationalTournaments.contains(where: { $0.kind == .euroQualifiers && $0.edition == startYear }),
+           let euroQ = InternationalTournamentBuilder.buildGroupCompetition(
+               kind: .euroQualifiers, edition: startYear,
+               teams: rankedTeams.filter { $0.confederation == .uefa }, dates: windowDates
+           ) {
+            internationalTournaments.append(euroQ)
+        }
+
+        // UEFA Nations League in even autumn seasons, with June finals.
+        if startYear % 2 == 0,
+           !internationalTournaments.contains(where: { $0.kind == .nationsLeague && $0.edition == startYear }),
+           var nl = InternationalTournamentBuilder.buildGroupCompetition(
+               kind: .nationsLeague, edition: startYear,
+               teams: Array(rankedTeams.filter { $0.confederation == .uefa }.prefix(16)),
+               dates: Array(windowDates.prefix(6))
+           ) {
+            nl.knockoutStartDate = "\(summer)-06-05"
+            internationalTournaments.append(nl)
+        }
+
+        // Friendlies for nations without a competitive fixture on the first two window dates.
+        if !internationalTournaments.contains(where: { $0.kind == .friendlies && $0.edition == startYear }),
+           let friendlyDate = windowDates.first {
+            let busyIds = Set(
+                internationalTournaments
+                    .filter { $0.stage != .complete && $0.kind != .friendlies }
+                    .flatMap { $0.fixtures.filter { $0.date == friendlyDate }.flatMap { [$0.homeTeamId, $0.awayTeamId] } }
+            )
+            let idle = rankedTeams.filter { !busyIds.contains($0.id) }
+            if idle.count >= 2 {
+                var fixtures: [InternationalTournament.Fixture] = []
+                var i = 0
+                while i + 1 < idle.count {
+                    fixtures.append(InternationalTournament.Fixture(
+                        homeTeamId: idle[i].id,
+                        awayTeamId: idle[i + 1].id,
+                        stage: "Friendly",
+                        date: friendlyDate
+                    ))
+                    i += 2
+                }
+                let state = InternationalTournament.State(
+                    kind: .friendlies,
+                    stage: .groupStage,
+                    participantIds: idle.map(\.id),
+                    groupAssignments: ["Friendlies": idle.map(\.id)],
+                    fixtures: fixtures,
+                    edition: startYear,
+                    startDate: friendlyDate
+                )
+                internationalTournaments.append(state)
+            }
+        }
     }
 
     /// Keeps every unfinished tournament and the latest finished edition of each kind.
@@ -2334,7 +2703,7 @@ public final class GameState: Codable {
     /// through the season, while a summer World Cup waits for the break.
     /// International football (tournaments, national-team jobs) is switched
     /// off for now; the code stays so it can come back.
-    public static let internationalFootballEnabled = false
+    public static let internationalFootballEnabled = true
 
     public func advanceInternationalTournaments(through date: String? = nil) {
         guard Self.internationalFootballEnabled else { return }
@@ -2473,9 +2842,12 @@ public final class GameState: Codable {
             isKnockout: fixture.isCupTie && !isPlayOffFirstLeg
                 && (!fixture.isEuropean || fixture.cupRound == "Final" || carry != nil),
             derbyIntensity: rivalry(between: fixture.homeClubId, and: fixture.awayClubId)?.intensity ?? 0,
-            homeCoachingMultiplier: coachingMultiplier(for: fixture.homeClubId),
-            awayCoachingMultiplier: coachingMultiplier(for: fixture.awayClubId)
+            homeCoachingMultiplier: coachingMultiplier(for: fixture.homeClubId) * cupStature(fixture, home: true),
+            awayCoachingMultiplier: coachingMultiplier(for: fixture.awayClubId) * cupStature(fixture, home: false)
         )
+        config.weather = MatchWeather.forMatch(date: fixture.date, country: homeClub.leagueTier.country, fixtureId: fixture.id)
+        // Only the user's own matches are read; the rest just need a score.
+        config.narrate = userClubId.map { fixture.involves(clubId: $0) } ?? true
         if let carry {
             config.isSecondLeg = true
             config.homeAggregateCarry = carry.home
@@ -2524,6 +2896,7 @@ public final class GameState: Codable {
               let homeIdx = clubs.firstIndex(where: { $0.id == fixture.homeClubId }),
               let awayIdx = clubs.firstIndex(where: { $0.id == fixture.awayClubId }) else { return false }
         if liveMatch?.fixtureId == fixtureId { return true }
+        let autoPicked = matchSettings.autoSelectMatchdayLineup && !hasMatchOnlyLineup
         var prepared = prepareMatch(fixture, homeIdx: homeIdx, awayIdx: awayIdx)
         // In a live match the manager is asked before an injured player of
         // his is replaced.
@@ -2536,11 +2909,10 @@ public final class GameState: Codable {
         // returns afterwards unless the manager keeps it.
         if let uid = prepared.config.userClubId {
             beginMatchOnlyLineup()
-            // An automatic matchday pick can choose another formation. The
-            // live match re-reads the manager's tactics every minute, so they
-            // must hold the formation that kicked off; copying only the eleven
-            // put a 3-5-2 side back into 4-4-2 positions from the second minute.
-            if let userIdx = clubs.firstIndex(where: { $0.id == uid }) {
+            // An automatic pick also chooses the formation and the captain
+            // and set-piece takers. Copying only the eleven would put the
+            // picked players into the usual formation from the first minute.
+            if autoPicked, let userIdx = clubs.firstIndex(where: { $0.id == uid }) {
                 clubs[userIdx].tactics = prepared.home.id == uid ? prepared.home.tactics : prepared.away.tactics
             }
             syncUserLineupToPitch()
@@ -2659,6 +3031,20 @@ public final class GameState: Codable {
                 if prepared.config.userClubId == awayClub.id { awayClub.tactics = clubs[awayIdx].tactics }
             }
         }
+        finishPlayedMatch(fixture: &fixture, homeIdx: homeIdx, awayIdx: awayIdx,
+                          homeClub: homeClub, awayClub: awayClub,
+                          homeSuspensionsBefore: homeSuspensionsBefore,
+                          awaySuspensionsBefore: awaySuspensionsBefore, result: result)
+    }
+
+    /// Writes a played match back into the world: bans served, results
+    /// archived, injuries reported, clubs and fixture updated.
+    func finishPlayedMatch(fixture: inout Fixture, homeIdx: Int, awayIdx: Int,
+                           homeClub: Club, awayClub: Club,
+                           homeSuspensionsBefore: [UUID: Int], awaySuspensionsBefore: [UUID: Int],
+                           result: MatchResult) {
+        var homeClub = homeClub
+        var awayClub = awayClub
         
         if fixture.isEuropean {
             // UEFA discipline is separate, exactly as for the European ties
@@ -2742,10 +3128,11 @@ public final class GameState: Codable {
             applyDerbyAftermath(derby, result: result, userWasHome: fixture.homeClubId == uid)
         }
 
-        if fixture.involves(clubId: userClubId ?? UUID()) {
+        // Pre-season results never move the board or the owner's targets.
+        if fixture.involves(clubId: userClubId ?? UUID()), !Self.isPreseason(fixture.competition) {
             if gameMode == .createClub {
                 updateOwnerMatchPerformance(after: result, userWasHome: fixture.homeClubId == userClubId)
-            } else {
+            } else if gameMode == .manageClub {
                 updateBoardConfidence(after: result, userWasHome: fixture.homeClubId == userClubId)
             }
         }
@@ -2773,6 +3160,7 @@ public final class GameState: Codable {
             checkMatchAchievements(fixture)
             checkClubRecords(fixture)
             payWinBonusIfDue(fixture)
+            payPreseasonMoney(fixture)
         }
         return fixture.isPlayed
     }
@@ -2780,7 +3168,7 @@ public final class GameState: Codable {
     // MARK: - Transfer Windows
 
     /// The in-game month (1-12), from the "yyyy-MM-dd" calendar date.
-    private var currentMonth: Int {
+    var currentMonth: Int {
         let parts = season.currentDate.split(separator: "-")
         return parts.count >= 2 ? Int(parts[1]) ?? 8 : 8
     }
@@ -3158,6 +3546,18 @@ public final class GameState: Codable {
     }
 
     /// Resolves a single live offer based on its current status.
+    /// Deadline day: clubs answer the manager's own bids within the hour
+    /// instead of next week, so signings can still be made before 11pm.
+    func answerUserBidsNow() {
+        guard let uid = userClubId else { return }
+        for idx in pendingTransferOffers.indices
+            where pendingTransferOffers[idx].isLive && !pendingTransferOffers[idx].isIncoming
+                && pendingTransferOffers[idx].status == .pending {
+            pendingTransferOffers[idx].weeksUntilResponse = 0
+            resolveOffer(at: idx, userClubId: uid)
+        }
+    }
+
     private func resolveOffer(at idx: Int, userClubId: UUID) {
         var offer = pendingTransferOffers[idx]
         guard let (player, _) = player(withId: offer.playerId) else {
@@ -4475,6 +4875,7 @@ public final class GameState: Codable {
                 }
             }
         }
+        ownerAfterMatch(result: result, userWasHome: userWasHome)
     }
 
     public func unlockOwnerMilestone(id: String) {
@@ -4636,6 +5037,7 @@ public final class GameState: Codable {
         club.tactics.substitutes[benchIdx] = starterId
 
         clubs[idx] = club
+        rememberPreferredLineup()
     }
 
     // MARK: - Season Transition
@@ -4645,8 +5047,11 @@ public final class GameState: Codable {
         // called this directly, and a second tap while its cover was closing
         // ran it again: a whole season skipped, everyone two years older.
         guard isEndOfSeason else { return }
+        SeasonCalendar.internationalBreaks = true
         // Loanees go home before contracts, retirements and squad sizes are reviewed.
         returnLoanedPlayers()
+        // New signings and academy graduates get their secondary positions.
+        assignSecondaryPositions()
         // Older saves: leagues no longer in the game leave between seasons.
         pruneLeaguesOutsideTheGame()
         clinchedHonours = []
@@ -4690,11 +5095,12 @@ public final class GameState: Codable {
         
         self.season = Season(
             year: nextYear,
-            currentWeek: 1,
+            currentWeek: 0,
             currentPhase: .preseason,
             fixtures: allNewFixtures,
             currentDate: preseasonDate
         )
+        schedulePreseasonFriendlies(starting: startYearInt)
         activeMatchFixtureId = nil
         isMatchInProgress = false
         seedDomesticCups()
@@ -4779,6 +5185,7 @@ public final class GameState: Codable {
         for cIdx in clubs.indices {
             let managedByUser = clubs[cIdx].isUserClub && gameMode == .manageClub
             let squadLevel = clubs[cIdx].squadAverageOverall
+            // (A player career's footballer settles his own contract.)
             let expired = clubs[cIdx].players.filter { ($0.contract?.yearsRemaining ?? 1) <= 0 }
             for player in expired {
                 // Good veterans get one-year deals, as at real clubs.
@@ -4950,6 +5357,47 @@ public final class GameState: Codable {
     /// Veterans retire each summer and every club is topped back up to a
     /// playable squad with young players, so the world does not slowly fill
     /// with 45-year-olds or collapse into squads that cannot field a team.
+    /// Gives a manager three optional-but-playable warm-up matches before
+    /// the league begins.  They use slot zero, which is intentionally before
+    /// the first competitive slot and therefore does not alter league tables
+    /// or bring cup rounds forward.
+    private func schedulePreseasonFriendlies(starting year: Int) {
+        // Local friendly, summer tour, home trophy or invitational cup.
+        schedulePreseason(year: year)
+    }
+
+    private func oldSchedulePreseasonFriendlies(starting year: Int) {
+        guard gameMode == .manageClub, let user = userClub else { return }
+        let opponents = clubs
+            .filter { $0.id != user.id && !$0.isUserClub }
+            .sorted {
+                let leftGap = abs($0.reputation - user.reputation)
+                let rightGap = abs($1.reputation - user.reputation)
+                return leftGap == rightGap ? $0.name < $1.name : leftGap < rightGap
+            }
+        guard opponents.count >= 3 else { return }
+        let dates = ["08-01", "08-04", "08-07"]
+        for (index, opponent) in opponents.prefix(3).enumerated() {
+            // Alternate home and away so there is a genuine fitness and
+            // selection test, rather than three identical home exhibitions.
+            let home = index == 1 ? opponent.id : user.id
+            let away = index == 1 ? user.id : opponent.id
+            season.fixtures.append(Fixture(
+                homeClubId: home,
+                awayClubId: away,
+                matchWeek: 0,
+                date: "\(year)-\(dates[index])",
+                competition: "Pre-Season Friendly"
+            ))
+        }
+        addNews(
+            headline: "Pre-Season Schedule Set",
+            body: "Three friendlies have been arranged before the league campaign. Use them to test your squad and tactics.",
+            category: .general,
+            sender: "First-Team Coach"
+        )
+    }
+
     /// Summer housekeeping for AI club finances. Clubs deep in debt sell
     /// their most valuable players to survive; clubs sitting on more than a
     /// year's turnover in cash see a third of the excess leave the club
@@ -5334,6 +5782,7 @@ public final class GameState: Codable {
             ))
             let teams = finalTables.values.first { table in table.contains { $0.clubId == uid } }?.count ?? 20
             judgeSeasonObjective(position: review.position, teams: teams, promoted: promotedIds.contains(uid))
+            ownerSeasonEndDepth(position: review.position, teams: teams, promoted: promotedIds.contains(uid), honours: honours)
         }
 
         // Merit money by final position, from each division's real
@@ -5446,6 +5895,37 @@ public final class GameState: Codable {
             uel += europa
             uecl += take(allocation.conferenceLeague).filter { !europa.contains($0) }
         }
+
+        // League cup winners (the EFL Cup and its equivalents) earn a
+        // Conference League place, whatever division they play in.
+        var placed = Set(ucl + uel + uecl)
+        for cup in domesticCups where cup.kind == .league && cup.country.competesInEurope {
+            guard let winner = cup.championClubId, !placed.contains(winner) else { continue }
+            uecl.append(winner)
+            placed.insert(winner)
+        }
+        // European winners move up, as in real life: the Champions League and
+        // Europa League winners play in the Champions League, the Conference
+        // League winner in the Europa League.
+        func promote(_ id: UUID, to level: Int) {
+            let current = ucl.contains(id) ? 0 : uel.contains(id) ? 1 : uecl.contains(id) ? 2 : 3
+            guard level < current else { return }
+            ucl.removeAll { $0 == id }
+            uel.removeAll { $0 == id }
+            uecl.removeAll { $0 == id }
+            switch level {
+            case 0: ucl.append(id)
+            case 1: uel.append(id)
+            default: uecl.append(id)
+            }
+        }
+        func champion(_ c: EuropeanCompetition) -> UUID? {
+            europeanCompetitions.first { $0.competition == c }?.championClubId
+        }
+        if let winner = champion(.championsLeague) { promote(winner, to: 0) }
+        if let winner = champion(.europaLeague) { promote(winner, to: 0) }
+        if let winner = champion(.conferenceLeague) { promote(winner, to: 1) }
+
         europeanQualifiers = [
             EuropeanCompetition.championsLeague.rawValue: ucl,
             EuropeanCompetition.europaLeague.rawValue: uel,
@@ -5462,7 +5942,7 @@ public final class GameState: Codable {
                 lastSeasonReview?.europe = qualified
                 addNews(
                     headline: "We're in the \(qualified)!",
-                    body: "Our finishing position has earned a place in next season's \(qualified). European nights are coming.",
+                    body: "Our season has earned a place in next season's \(qualified), through the league, a cup or a European trophy. European nights are coming.",
                     category: .award,
                     sender: "The Board"
                 )
@@ -6336,6 +6816,28 @@ public final class GameState: Codable {
             transferOfferId: transferOfferId
         )
         news.insert(item, at: 0)
+        // Trimmed now and then, not on every story.
+        if news.count > 1_400 { trimNews() }
+    }
+
+    /// Keeps the news list from growing for ever (it held every story from
+    /// every league in the world, slowing every screen and every save the
+    /// longer a career went on). Kept: every unread message, anything tied
+    /// to a live transfer offer, the latest 500 read messages and the latest
+    /// 400 world stories. Newest first, as before.
+    func trimNews() {
+        let liveOffers = Set(pendingTransferOffers.filter(\.isLive).map(\.id))
+        var readMail = 0, world = 0
+        news = news.filter { item in
+            if let offer = item.transferOfferId, liveOffers.contains(offer) { return true }
+            if item.isInboxMessage {
+                if !item.isRead { return true }
+                readMail += 1
+                return readMail <= 500
+            }
+            world += 1
+            return world <= 400
+        }
     }
 
     /// Number of unread manager messages.
@@ -6356,14 +6858,22 @@ public final class GameState: Codable {
         news[idx].isRead = true
     }
 
-    /// Removes a message without altering any transfer offer it references.
+    /// Marks a single message as unread again.
+    public func markMailUnread(id: UUID) {
+        guard let idx = news.firstIndex(where: { $0.id == id }) else { return }
+        news[idx].isRead = false
+    }
+
+    /// Deletes one inbox message, without altering any transfer offer it
+    /// refers to (the offer stays in Transfers).
     public func deleteMail(id: UUID) {
         news.removeAll { $0.id == id && $0.isInboxMessage }
     }
 
-    /// Clears club correspondence while preserving the world news feed.
-    public func deleteAllMail() {
-        news.removeAll { $0.isInboxMessage }
+    /// Deletes inbox messages: all of them, or only those already read.
+    /// The world news feed is left alone.
+    public func deleteAllMail(readOnly: Bool = false) {
+        news.removeAll { $0.isInboxMessage && (!readOnly || $0.isRead) }
     }
 
     /// Seeds the manager's inbox with the board's welcome and season objectives the
@@ -6534,6 +7044,8 @@ public final class GameState: Codable {
         case nationalTactics
         case clinchedHonours
         case celebrationToShow
+        case celebrationQueue
+        case preferredLineup
         case lastFinanceSnapshot
         case lastInternationalReport
     }
@@ -6597,6 +7109,8 @@ public final class GameState: Codable {
         try container.encodeIfPresent(nationalTactics, forKey: .nationalTactics)
         try container.encode(clinchedHonours, forKey: .clinchedHonours)
         try container.encodeIfPresent(celebrationToShow, forKey: .celebrationToShow)
+        try container.encode(celebrationQueue, forKey: .celebrationQueue)
+        try container.encode(preferredLineup, forKey: .preferredLineup)
         try container.encodeIfPresent(lastFinanceSnapshot, forKey: .lastFinanceSnapshot)
         try container.encodeIfPresent(lastInternationalReport, forKey: .lastInternationalReport)
     }
@@ -6661,6 +7175,8 @@ public final class GameState: Codable {
         self.nationalTactics = try container.decodeIfPresent(Tactics.self, forKey: .nationalTactics)
         self.clinchedHonours = try container.decodeIfPresent([String].self, forKey: .clinchedHonours) ?? []
         self.celebrationToShow = try container.decodeIfPresent(Celebration.self, forKey: .celebrationToShow)
+        self.celebrationQueue = try container.decodeIfPresent([Celebration].self, forKey: .celebrationQueue) ?? []
+        self.preferredLineup = try container.decodeIfPresent([UUID].self, forKey: .preferredLineup) ?? []
         self.lastFinanceSnapshot = try? container.decodeIfPresent(FinanceLedger.self, forKey: .lastFinanceSnapshot)
         self.lastInternationalReport = try container.decodeIfPresent(InternationalReport.self, forKey: .lastInternationalReport)
         // Saves written before this flag existed: any save with a user club, or

@@ -59,7 +59,9 @@ public struct Commentary {
         goalType: GoalType? = nil
     ) -> (short: String, detail: String) {
         let type = goalType ?? pickGoalType(scorer: scorer, hasAssist: assister != nil)
-        let shortText = "GOAL! \(scorer.displayName) (\(club.name)) \(minute)' [\(homeGoals)-\(awayGoals)]"
+        // Say how it was scored when it was a set piece.
+        let how = type == .curlingFreeKick ? " from a free kick" : type == .clinicalPenalty ? " from the penalty spot" : ""
+        let shortText = "GOAL! \(scorer.displayName) (\(club.name))\(how) \(minute)' [\(homeGoals)-\(awayGoals)]"
         let keeper = opponent.startingXIPlayers.first { $0.primaryPosition == .GK }?.lastName ?? "the keeper"
         var body = GoalLines.body(type: type, scorer: scorer, assister: assister, keeper: keeper,
                                   club: club, opponent: opponent, minute: minute)
@@ -68,6 +70,10 @@ public struct Commentary {
             body = CommentaryLines.freeKickGoal(taker: scorer, keeper: keeper).randomElement()!
         } else if type == .clinicalPenalty && Double.random(in: 0..<1) < 0.7 {
             body = CommentaryLines.penaltyGoal(taker: scorer, keeper: keeper).randomElement()!
+        }
+        // A free kick goal always says it was a free kick.
+        if type == .curlingFreeKick && !body.lowercased().contains("free kick") {
+            body = "Free kick! " + body
         }
         let teamGoals = isHome ? homeGoals : awayGoals
         let oppGoals = isHome ? awayGoals : homeGoals
@@ -86,6 +92,9 @@ public struct Commentary {
         }
         if Double.random(in: 0..<1) < 0.6 {
             extras.append(CommentaryLines.celebration(scorer: scorer, club: club).randomElement()!)
+        }
+        if teamGoals - oppGoals >= 4 && !CommentaryLines.quiet {
+            extras.append(GoalLinesHuge.thrashing(club: club, opponent: opponent, teamGoals: teamGoals, oppGoals: oppGoals))
         }
         let extra = extras.isEmpty ? "" : " " + extras.joined(separator: " ")
         return (shortText, "\(body) \(situation)\(extra)\n\n\(crowd)")

@@ -32,6 +32,10 @@ extension CommentaryLines {
     }
 
     static func varGoalStands(scorer: Player) -> [String] {
+        quiet ? [""] : varGoalStandsBase(scorer: scorer) + MoreLines.varGoalStands(scorer: scorer)
+    }
+
+    static func varGoalStandsBase(scorer: Player) -> [String] {
         let s = scorer.fullName
         return [
             "VAR checks the goal for offside... and it stands. \(s) was level.",
@@ -78,6 +82,10 @@ extension CommentaryLines {
     // MARK: - Offside
 
     static func offside(attacker: Player, club: Club) -> [String] {
+        quiet ? [""] : offsideBase(attacker: attacker, club: club) + MoreLines.offside(attacker: attacker, club: club) + EvenMoreLines.offside(attacker: attacker, club: club)
+    }
+
+    static func offsideBase(attacker: Player, club: Club) -> [String] {
         let a = attacker.fullName, l = attacker.lastName
         return [
             "\(a) times his run a fraction too early. The flag goes up for offside.",
@@ -96,6 +104,10 @@ extension CommentaryLines {
     // MARK: - Set pieces
 
     static func freeKickGoal(taker: Player, keeper: String) -> [String] {
+        quiet ? [""] : freeKickGoalBase(taker: taker, keeper: keeper) + MoreLines.freeKickGoal(taker: taker, keeper: keeper)
+    }
+
+    static func freeKickGoalBase(taker: Player, keeper: String) -> [String] {
         let t = taker.fullName, l = taker.lastName, k = keeper
         return [
             "Breathtaking technique from \(t)! From 25 yards he whips it up and over the wall, and it dips into the top corner.",
@@ -117,6 +129,10 @@ extension CommentaryLines {
     }
 
     static func penaltyGoal(taker: Player, keeper: String) -> [String] {
+        quiet ? [""] : penaltyGoalBase(taker: taker, keeper: keeper) + MoreLines.penaltyGoal(taker: taker, keeper: keeper)
+    }
+
+    static func penaltyGoalBase(taker: Player, keeper: String) -> [String] {
         let t = taker.fullName, l = taker.lastName, k = keeper
         return [
             "\(t) steps up, waits for \(k) to move, and rolls it into the other corner.",
@@ -133,6 +149,10 @@ extension CommentaryLines {
     }
 
     static func penaltySaved(taker: Player, keeper: Player) -> [String] {
+        quiet ? [""] : penaltySavedBase(taker: taker, keeper: keeper) + MoreLines.penaltySaved(taker: taker, keeper: keeper)
+    }
+
+    static func penaltySavedBase(taker: Player, keeper: Player) -> [String] {
         let t = taker.fullName, k = keeper.fullName, kl = keeper.lastName
         return [
             "\(t) goes to the bottom corner, but \(k) guesses right and keeps it out!",
@@ -146,6 +166,10 @@ extension CommentaryLines {
     }
 
     static func penaltyMissed(taker: Player, club: Club) -> [String] {
+        quiet ? [""] : penaltyMissedBase(taker: taker, club: club) + MoreLines.penaltyMissed(taker: taker, club: club)
+    }
+
+    static func penaltyMissedBase(taker: Player, club: Club) -> [String] {
         let t = taker.fullName
         return [
             "\(t) leans back and blazes the penalty over the bar.",
@@ -158,6 +182,10 @@ extension CommentaryLines {
     }
 
     static func cornerCleared(taker: Player, defending: Club) -> [String] {
+        quiet ? [""] : cornerClearedBase(taker: taker, defending: defending) + MoreLines.cornerCleared(taker: taker, defending: defending) + EvenMoreLines.cornerCleared(taker: taker, defending: defending)
+    }
+
+    static func cornerClearedBase(taker: Player, defending: Club) -> [String] {
         let t = taker.fullName
         return [
             "\(t)'s corner is headed away at the near post.",

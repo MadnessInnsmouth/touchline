@@ -75,8 +75,15 @@ public struct Season: Codable, Hashable {
             .sorted { ($0.matchWeek, $0.date) < ($1.matchWeek, $1.date) }
     }
     
+    /// One pass, no list built or sorted: several screens ask for this on
+    /// every redraw, across tens of thousands of fixtures.
     public func nextFixture(forClub clubId: UUID) -> Fixture? {
-        return upcomingFixtures(forClub: clubId).first
+        var best: Fixture?
+        for fixture in fixtures where !fixture.isPlayed && fixture.involves(clubId: clubId) {
+            if let b = best, (b.matchWeek, b.date) <= (fixture.matchWeek, fixture.date) { continue }
+            best = fixture
+        }
+        return best
     }
     
     public var totalMatchWeeks: Int {

@@ -34,6 +34,28 @@ public struct MatchResult: Codable, Identifiable, Hashable {
     public var awayStats: MatchStats
     public var playerRatings: [UUID: Double]  // Player UUID -> Match Rating (1.0 to 10.0)
     public var manOfTheMatch: UUID?
+    /// The shootout score, when the tie went to penalties (kept apart from
+    /// the goals; the winner is decided from it).
+    public var homePenalties: Int? { shootout?.home }
+    public var awayPenalties: Int? { shootout?.away }
+
+    public var wentToPenalties: Bool { shootout != nil }
+
+    /// Goals scored in the match itself (the shootout is stored separately).
+    public var playedHomeGoals: Int { homeGoals }
+    public var playedAwayGoals: Int { awayGoals }
+
+    /// "2 - 2" or "1 - 1 (4-3 pens)".
+    public var scoreLine: String {
+        guard let h = homePenalties, let a = awayPenalties else { return "\(homeGoals) - \(awayGoals)" }
+        return "\(playedHomeGoals) - \(playedAwayGoals) (\(h)-\(a) pens)"
+    }
+
+    /// For VoiceOver, appended after the score: ", 4 3 on penalties".
+    public var spokenPenalties: String {
+        guard let h = homePenalties, let a = awayPenalties else { return "" }
+        return ", \(h) \(a) on penalties"
+    }
     
     public init(
         id: UUID = UUID(),

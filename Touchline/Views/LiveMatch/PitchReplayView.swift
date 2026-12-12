@@ -241,6 +241,26 @@ public struct LiveMatchView: View {
     }
 
     public var body: some View {
+        liveBody
+            .disabled(finishing)
+            .accessibilityHidden(finishing)
+            .overlay {
+                if finishing {
+                    VStack(spacing: 12) {
+                        ProgressView().controlSize(.large).tint(.white)
+                        Text("Full time. Finishing the round…")
+                            .font(.headline)
+                            .foregroundStyle(.white)
+                    }
+                    .padding(26)
+                    .background(RoundedRectangle(cornerRadius: 18).fill(Color.gfNavy))
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isModal)
+                }
+            }
+    }
+
+    private var liveBody: some View {
         VStack(spacing: 14) {
             if let fixture = fixture,
                let home = gameState.club(withId: fixture.homeClubId),
@@ -803,7 +823,9 @@ public struct LiveMatchView: View {
         // Coming back to a match in progress carries on from where it was.
         minute = session.map { $0.isFinished ? 0 : $0.paused.minutePlayed } ?? 0
         if let home = gameState.club(withId: fixture.homeClubId) {
-            CrowdAtmosphere.shared.startMatch(capacity: home.stadiumCapacity)
+            let occasion = fixture.isEuropean || fixture.isCupTie
+                || gameState.rivalry(between: fixture.homeClubId, and: fixture.awayClubId) != nil
+            CrowdAtmosphere.shared.startMatch(capacity: home.stadiumCapacity, bigOccasion: occasion)
         }
         // A screen-reader user follows the match in the Commentary tab.
         if voiceOverOn { pane = .commentary }
@@ -906,17 +928,26 @@ public struct LiveMatchView: View {
         if inProgress, let capacity = fixture.flatMap({ gameState.club(withId: $0.homeClubId)?.stadiumCapacity }) {
             CrowdAtmosphere.shared.ensureRunning(capacity: capacity)
         }
-        CrowdAtmosphere.shared.tickMinute(homeLeading: currentHomeGoals > currentAwayGoals)
+        CrowdAtmosphere.shared.tickMinute(homeLeading: currentHomeGoals > currentAwayGoals,
+                                          homeTrailing: currentHomeGoals < currentAwayGoals, minute: minute)
 
         // VoiceOver follows the match: everything that happened this minute is
         // read out as one announcement, in order, so none of it talks over the
         // rest. The Commentary tab holds the same lines to scroll back through.
         let happened = events.filter { $0.minute > previous && $0.minute <= minute && $0.type != .commentary }
         if voiceOverOn, !happened.isEmpty {
-            let lines = happened.map { "\($0.minute) minutes. \($0.detailText)" }
-            let announcement = lines.joined(separator: " ")
-            spokenCharacters = announcement.count
-            AccessibilityNotification.Announcement(announcement).post()
+            let speed = gameState.matchSettings.speed
+            let quick = speed == .fast || speed == .veryFast || speed == .turbo
+            // At Fast, Very Fast and Turbo there's no time for every line: just the
+            // goals, cards, penalties and the like, in short form.
+            let lines = quick
+                ? happened.filter { $0.type.isMajorEvent }.map { $0.shortText }
+                : happened.map { "\($0.minute) minutes. \($0.detailText)" }
+            if !lines.isEmpty {
+                let announcement = lines.joined(separator: " ")
+                spokenCharacters = announcement.count
+                AccessibilityNotification.Announcement(announcement).post()
+            }
         }
 
         // Announce major events as their minute arrives.
@@ -942,12 +973,20 @@ public struct LiveMatchView: View {
         finishing = true
         stopTicker()
         touchline = nil
-        // Let the button show as pressed first; the work follows on the next pass.
-        DispatchQueue.main.async {
-            guard gameState.season.fixtures.contains(where: { $0.id == fixture.id }) else { return }
-            gameState.simulateFixture(id: fixture.id)
+        UIAccessibility.post(notification: .announcement, argument: "Full time. Finishing the round.")
+        // Let the "finishing" card draw before the rest of the round is
+        // played; before, the screen froze and a second tap landed on the
+        // next screen's Continue, skipping the report.
+        // The rest of the match and the round play on a background copy, so
+        // the screen never freezes.
+        let id = fixture.id
+        Task { @MainActor in
+            guard gameState.season.fixtures.contains(where: { $0.id == id }) else { return }
+            await gameState.performInBackground("Full time. Finishing the round…") { game in
+                game.simulateFixture(id: id)
+                game.finishMatchweekAfterUserMatch()
+            }
             minute = finalMinute
-            gameState.finishMatchweekAfterUserMatch()
             gameState.currentScreen = .postMatch
         }
     }

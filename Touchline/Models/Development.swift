@@ -42,17 +42,20 @@ extension GameState {
     func applyMonthlyTraining() {
         var improved: [String] = []
         var declined: [String] = []
-        for c in clubs.indices {
-            let level = clubs[c].trainingFacilityLevel
-            let isUsers = clubs[c].isUserClub
-            for p in clubs[c].players.indices {
-                let change = clubs[c].players[p].applyMonthlyTraining(trainingLevel: level)
+        // A local copy skips change tracking on every player write.
+        var world = clubs
+        for c in world.indices {
+            let level = world[c].trainingFacilityLevel
+            let isUsers = world[c].isUserClub
+            for p in world[c].players.indices {
+                let change = world[c].players[p].applyMonthlyTraining(trainingLevel: level)
                 guard isUsers, change != 0 else { continue }
-                let player = clubs[c].players[p]
+                let player = world[c].players[p]
                 if change > 0 { improved.append("\(player.fullName) (\(player.overall))") }
                 else { declined.append("\(player.fullName) (\(player.overall))") }
             }
         }
+        clubs = world
         guard !improved.isEmpty || !declined.isEmpty else { return }
         var lines: [String] = []
         if !improved.isEmpty { lines.append("Improved: " + improved.joined(separator: ", ") + ".") }
@@ -178,5 +181,47 @@ extension GameState {
             sender: "The Board"
         )
         return "Approved. The \(kind.title.lowercased()) is now level \(level + 1)."
+    }
+
+    // MARK: - Stadium expansion
+
+    /// Seats a new stand would add.
+    public var stadiumExpansionSeats: Int {
+        guard let club = userClub else { return 0 }
+        return max(1_500, Int(Double(club.stadiumCapacity) * 0.15))
+    }
+
+    /// Roughly how much more each home game would bring in after expanding.
+    public var stadiumExpansionExtraGate: Int {
+        guard let club = userClub, club.stadiumCapacity > 0 else { return 0 }
+        return Int(Double(club.finances.matchdayIncome) * Double(stadiumExpansionSeats) / Double(club.stadiumCapacity))
+    }
+
+    /// The manager asks the board for a new stand: paid from the bank, and
+    /// every home game after it earns more. The board won't go into the red
+    /// for it, and a club that can't fill its ground won't build more seats.
+    @discardableResult
+    public func requestStadiumExpansion() -> String {
+        guard let idx = clubs.firstIndex(where: { $0.isUserClub }) else { return "You do not have a club." }
+        let club = clubs[idx]
+        let cost = club.stadiumExpansionCost
+        if club.finances.averageAttendancePct < 0.75 {
+            return "The board say no: the ground is only \(Int(club.finances.averageAttendancePct * 100))% full on average. Fill it first."
+        }
+        if club.stadiumCapacity >= 120_000 {
+            return "The stadium is as big as the board will ever go."
+        }
+        let seats = stadiumExpansionSeats
+        let extra = stadiumExpansionExtraGate
+        guard clubs[idx].expandStadium() else {
+            return "The board can't fund it: the \(Player.formatCurrency(cost)) build is more than the bank balance allows."
+        }
+        addNews(
+            headline: "New Stand Opens at \(club.stadium)",
+            body: "The board approved \(Player.formatCurrency(cost)) for a new stand. \(club.stadium) now holds \(clubs[idx].stadiumCapacity.formatted()), \(seats.formatted()) more than before, worth about \(Player.formatCurrency(extra)) more at every home game. A bigger, louder crowd, too.",
+            category: .board,
+            sender: "The Board"
+        )
+        return "Approved. \(club.stadium) now holds \(clubs[idx].stadiumCapacity.formatted())."
     }
 }

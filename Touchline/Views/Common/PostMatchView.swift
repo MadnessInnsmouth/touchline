@@ -16,9 +16,11 @@ public struct PostMatchView: View {
 
     /// Full time in three screens: the report, Player of the Match, then the
     /// rest of the round.
-    private enum Step: Hashable { case report, playerOfMatch, results }
+    private enum Step: Hashable { case report, playerOfMatch, press, results }
     @State private var step: Step = .report
     @State private var playedVerdict = false
+    @State private var pressResponse: String?
+    @State private var shownAt = Date()
     /// The player-of-the-match profile opens over this screen, so closing it
     /// comes straight back here.
     @State private var profilePlayerId: UUID?
@@ -42,6 +44,10 @@ public struct PostMatchView: View {
                         matchFactsCard(res: res, home: home, away: away)
                         ratingsCard(res: res)
                         statsCard(res: res, home: home, away: away)
+                        // Big matches get the full press room after Player of the Match.
+                        if !gameState.isBigMatch(fixture) {
+                            pressConferenceCard(fixture: fixture)
+                        }
                     case .playerOfMatch:
                         if let potm = potmPlayer(for: res) {
                             playerOfMatchScreen(potm, res: res)
@@ -52,6 +58,11 @@ public struct PostMatchView: View {
                                 .foregroundStyle(.secondary)
                                 .padding(.top, 60)
                         }
+                    case .press:
+                        // The press view moves VoiceOver itself. A focus binding on the
+                        // whole container kept pulling focus back after each answer,
+                        // so answers needed two double taps.
+                        PressConferenceView(fixture: fixture)
                     case .results:
                         Text(fixture.cupRound.map { "\(fixture.competition), \($0)" } ?? "\(fixture.competition), Matchweek \(gameState.leagueRound(of: fixture))")
                             .font(.gfDisplay(20))
@@ -75,19 +86,25 @@ public struct PostMatchView: View {
                     actions
                 } else {
                     Button {
-                        step = step == .report ? .playerOfMatch : .results
+                        // A tap queued while the match was finishing must not
+                        // skip the report.
+                        guard Date().timeIntervalSince(shownAt) > 0.8 else { return }
+                        shownAt = Date()
+                        step = nextStep
                     } label: {
                         Text("Continue")
                     }
                     .buttonStyle(.gfPrimary)
-                    .accessibilityHint(step == .report ? "Shows the player of the match" : "Shows the other results")
+                    .accessibilityHint(nextStep == .playerOfMatch ? "Shows the player of the match"
+                                       : nextStep == .press ? "Goes to the press conference" : "Shows the other results")
                 }
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 8)
         }
         .stadiumBackground()
-        .navigationTitle(step == .report ? "Full Time" : step == .playerOfMatch ? "Player of the Match" : "Results")
+        .navigationTitle(step == .report ? "Full Time" : step == .playerOfMatch ? "Player of the Match"
+                         : step == .press ? "Press Conference" : "Results")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(true)
         .task(id: step) { [step] in
@@ -126,7 +143,80 @@ public struct PostMatchView: View {
         }
     }
 
+    /// Report, then Player of the Match, then (after a derby, cup tie,
+    /// European night or play-off, while the press still wait) the press
+    /// conference, then the other results.
+    private var nextStep: Step {
+        switch step {
+        case .report: return .playerOfMatch
+        case .playerOfMatch:
+            if let fixture = gameState.activeMatchFixture, gameState.gameMode == .manageClub,
+               gameState.isBigMatch(fixture), gameState.pressQuestion(for: fixture) != nil {
+                return .press
+            }
+            return .results
+        case .press, .results: return .results
+        }
+    }
+
     // MARK: - Scoreboard
+
+    /// A manager's answer belongs with the full-time report: it is available
+    /// once per user match and its effect is immediately explained.
+    @ViewBuilder
+    private func pressConferenceCard(fixture: Fixture) -> some View {
+        if gameState.gameMode == .createClub, let question = gameState.ownerPressQuestion(for: fixture) {
+            VStack(alignment: .leading, spacing: 12) {
+                GFSectionHeader(title: "Chairman's Press", icon: "microphone.fill")
+                Text(question)
+                    .font(.subheadline)
+                    .fixedSize(horizontal: false, vertical: true)
+                ForEach(OwnerPressTone.allCases) { tone in
+                    Button {
+                        pressResponse = gameState.answerOwnerPress(fixtureId: fixture.id, tone: tone)
+                    } label: {
+                        Text(tone.rawValue)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .buttonStyle(.bordered)
+                    .accessibilityHint("Answer the post-match chairman press question")
+                }
+            }
+            .gfCard()
+        } else if gameState.pressQuestion(for: fixture) != nil,
+                  let item = gameState.pressConferenceQuestions(for: fixture).first {
+            // A quick single question after ordinary matches, with answers
+            // written for this result.
+            VStack(alignment: .leading, spacing: 12) {
+                GFSectionHeader(title: "Press Conference", icon: "microphone.fill")
+                Text(item.text)
+                    .font(.subheadline)
+                    .fixedSize(horizontal: false, vertical: true)
+                ForEach(item.answers) { choice in
+                    Button {
+                        let reaction = gameState.applyPressAnswer(choice, fixtureId: fixture.id)
+                        pressResponse = "You said: \(choice.says) \(reaction)"
+                        UIAccessibility.post(notification: .announcement, argument: reaction)
+                    } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Label(choice.tone.rawValue, systemImage: choice.tone.icon).font(.caption.weight(.bold))
+                            Text(choice.says).font(.subheadline).multilineTextAlignment(.leading)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .buttonStyle(.bordered)
+                    .accessibilityLabel("\(choice.tone.rawValue). \(choice.says)")
+                }
+            }
+            .gfCard()
+        } else if let pressResponse, !pressResponse.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                GFSectionHeader(title: "Press Conference", icon: "newspaper.fill")
+                Text(pressResponse).font(.subheadline)
+            }
+            .gfCard()
+        }
+    }
 
     /// "Full time. Arsenal 2, Chelsea 1. Victory. Goals: Saka 23', Havertz 61'; Palmer 80'."
     private func fullTimeSummary(res: MatchResult, home: Club, away: Club) -> String {
@@ -140,8 +230,7 @@ public struct PostMatchView: View {
         let goals = res.homeGoals + res.awayGoals > 0
             ? " Goals: \([scorers(true), scorers(false)].filter { !$0.isEmpty }.joined(separator: "; "))."
             : ""
-        let penalties = res.shootout.map { " Penalties: \(home.name) \($0.home), \(away.name) \($0.away)." } ?? ""
-        return "Full time. \(home.name) \(res.homeGoals), \(away.name) \(res.awayGoals).\(penalties)\(verdict)\(goals)"
+        return "Full time. \(home.name) \(res.playedHomeGoals), \(away.name) \(res.playedAwayGoals)\(res.spokenPenalties).\(verdict)\(goals)"
     }
 
     /// Crests and names either side of a big score, with each side's scorers
@@ -162,11 +251,16 @@ public struct PostMatchView: View {
             HStack(alignment: .top, spacing: 8) {
                 teamColumn(home, scorers: homeScorers)
                 VStack(spacing: 4) {
-                    Text("\(res.homeGoals) - \(res.awayGoals)")
+                    Text("\(res.playedHomeGoals) - \(res.playedAwayGoals)")
                         .font(.system(size: 46, weight: .heavy, design: .rounded))
                         .monospacedDigit()
                         .foregroundStyle(.white)
                         .fixedSize()
+                    if let hp = res.homePenalties, let ap = res.awayPenalties {
+                        Text("\(hp)-\(ap) on penalties")
+                            .font(.subheadline.weight(.heavy))
+                            .foregroundStyle(.white)
+                    }
                     Text("Full time")
                         .font(.caption.weight(.bold))
                         .foregroundStyle(.white.opacity(0.75))
@@ -188,6 +282,21 @@ public struct PostMatchView: View {
                 }
                 .padding(.top, 8)
                 teamColumn(away, scorers: awayScorers)
+            }
+            // Two-legged ties: the other leg and the aggregate.
+            let tie = gameState.tieLines(for: fixture)
+            if !tie.isEmpty {
+                VStack(spacing: 3) {
+                    ForEach(tie, id: \.self) { line in
+                        Text(line)
+                            .font(.subheadline.weight(line.hasPrefix("Aggregate") ? .heavy : .semibold))
+                            .foregroundStyle(.white)
+                            .multilineTextAlignment(.center)
+                    }
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Color.black.opacity(0.3)))
             }
             if res.attendance > 0 {
                 Label("\(res.attendance.formatted()) at \(home.stadium)", systemImage: "person.3.fill")
@@ -216,12 +325,13 @@ public struct PostMatchView: View {
             events.map { "\(playerName($0.playerId) ?? "unknown") \($0.minute) minutes\($0.type == .penalty ? ", penalty" : $0.type == .ownGoal ? ", own goal" : "")" }
                 .joined(separator: ", ")
         }
-        var text = "Full time. \(home.name) \(res.homeGoals), \(away.name) \(res.awayGoals)."
+        var text = "Full time. \(home.name) \(res.playedHomeGoals), \(away.name) \(res.playedAwayGoals)\(res.spokenPenalties)."
         if outcome == "W" { text += " Victory." } else if outcome == "L" { text += " Defeat." } else if outcome == "D" { text += " Draw." }
         let h = res.goalEvents.filter { $0.isHomeTeam }, a = res.goalEvents.filter { !$0.isHomeTeam }
         if !h.isEmpty { text += " \(home.name) scorers: \(scorers(h))." }
         if !a.isEmpty { text += " \(away.name) scorers: \(scorers(a))." }
         text += " \(fixture.competition)."
+        for line in gameState.tieLines(for: fixture) { text += " \(line)." }
         return text
     }
 
@@ -265,7 +375,7 @@ public struct PostMatchView: View {
     /// happened. Goals keep their scorer, assist and description.
     @ViewBuilder
     private func matchFactsCard(res: MatchResult, home: Club, away: Club) -> some View {
-        let kinds: Set<MatchEventType> = [.goal, .penalty, .ownGoal, .yellowCard, .redCard, .secondYellow, .injury, .substitution]
+        let kinds: Set<MatchEventType> = [.goal, .penalty, .ownGoal, .yellowCard, .redCard, .secondYellow, .injury, .substitution, .penaltyShootout]
         let goalIds = Set(res.goalEvents.map(\.id))
         let rows: [(event: MatchEvent, score: String?)] = {
             var homeGoals = 0, awayGoals = 0
@@ -570,7 +680,7 @@ public struct PostMatchView: View {
                             Text(entry.homeName)
                                 .font(.subheadline)
                                 .frame(maxWidth: .infinity, alignment: .trailing)
-                            Text(entry.result.scoreText)
+                            Text(entry.result.scoreLine)
                                 .font(.subheadline.weight(.bold).monospacedDigit())
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 3)

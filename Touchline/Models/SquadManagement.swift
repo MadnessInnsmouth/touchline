@@ -163,7 +163,55 @@ extension GameState {
         put(b, into: slotA)
         clubs[idx].tactics = tactics
         clubs[idx].ensureTacticalIntegrity()
+        rememberPreferredLineup()
         return nil
+    }
+
+    // MARK: Your chosen eleven
+
+    /// Records the eleven the manager picked (the usual lineup, never a
+    /// one-off for a single match).
+    func rememberPreferredLineup() {
+        guard let idx = userClubIndex else { return }
+        if let backup = matchOnlyLineupBackup {
+            preferredLineup = backup.startingXI
+        } else {
+            preferredLineup = clubs[idx].tactics.startingXI
+        }
+    }
+
+    /// Puts players from the chosen eleven back in their places once they
+    /// are fit and free again. The stand-in who covered goes back to the
+    /// bench (or the reserves when the bench is full).
+    func restorePreferredLineup() {
+        guard gameMode == .manageClub, let idx = userClubIndex, liveMatch == nil,
+              !hasMatchOnlyLineup, !matchSettings.autoSelectMatchdayLineup else { return }
+        if preferredLineup.count != clubs[idx].tactics.startingXI.count {
+            preferredLineup = clubs[idx].tactics.startingXI
+            return
+        }
+        var tactics = clubs[idx].tactics
+        var changed = false
+        for slot in preferredLineup.indices where slot < tactics.startingXI.count {
+            let wanted = preferredLineup[slot]
+            guard tactics.startingXI[slot] != wanted,
+                  let player = clubs[idx].player(withId: wanted), player.isAvailable else { continue }
+            let standIn = tactics.startingXI[slot]
+            if let other = tactics.startingXI.firstIndex(of: wanted) {
+                tactics.startingXI.swapAt(slot, other)
+            } else {
+                tactics.startingXI[slot] = wanted
+                if let bench = tactics.substitutes.firstIndex(of: wanted) {
+                    tactics.substitutes[bench] = standIn
+                } else if tactics.substitutes.count < 7 {
+                    tactics.substitutes.append(standIn)
+                }
+            }
+            changed = true
+        }
+        guard changed else { return }
+        clubs[idx].tactics = tactics
+        clubs[idx].ensureTacticalIntegrity()
     }
 
     /// Adds a reserve to a free place on the bench (up to seven).
@@ -188,6 +236,7 @@ extension GameState {
     public func autoPickUserLineup() {
         guard let idx = userClubIndex, liveMatch == nil else { return }
         clubs[idx].autoPickStartingXI()
+        rememberPreferredLineup()
     }
 
     func setAutomaticMatchdaySelection(_ enabled: Bool) {
@@ -233,6 +282,7 @@ extension GameState {
     public func keepMatchLineup() {
         guard let idx = userClubIndex, matchOnlyLineupBackup != nil else { return }
         matchOnlyLineupBackup = clubs[idx].tactics
+        preferredLineup = clubs[idx].tactics.startingXI
     }
 }
 

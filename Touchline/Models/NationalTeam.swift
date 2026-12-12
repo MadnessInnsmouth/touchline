@@ -32,6 +32,41 @@ public enum Confederation: String, Codable, CaseIterable, Identifiable, Hashable
         }
     }
 
+    /// The confederation a nation plays in, for national-team data that does
+    /// not say (the bundled file leaves most African and Asian nations blank).
+    public static func of(nation name: String) -> Confederation? {
+        let key = NationalTeam.normalisedNation(name)
+        if Self.cafNations.contains(key) { return .caf }
+        if Self.afcNations.contains(key) { return .afc }
+        if Self.concacafNations.contains(key) { return .concacaf }
+        if Self.conmebolNations.contains(key) { return .conmebol }
+        if Self.ofcNations.contains(key) { return .ofc }
+        return nil
+    }
+
+    private static let cafNations: Set<String> = Set([
+        "morocco", "senegal", "nigeria", "algeria", "tunisia", "south africa", "ghana", "angola",
+        "burkina faso", "cameroon", "cape verde", "congo", "cote d'ivoire", "dr congo", "guinea",
+        "guinea-bissau", "mali", "gambia", "egypt", "kenya", "gabon", "zimbabwe", "uganda",
+        "sierra leone", "zambia", "benin", "togo", "equatorial guinea", "libya", "sudan", "madagascar",
+        "mozambique", "namibia", "tanzania", "comoros", "mauritania"
+    ])
+    private static let afcNations: Set<String> = Set([
+        "japan", "south korea", "australia", "iraq", "saudi arabia", "syria", "iran", "qatar",
+        "united arab emirates", "uzbekistan", "jordan", "oman", "china", "indonesia", "bahrain",
+        "thailand", "vietnam", "kuwait", "lebanon", "palestine", "india", "kyrgyzstan", "tajikistan"
+    ])
+    private static let concacafNations: Set<String> = Set([
+        "mexico", "united states", "canada", "panama", "costa rica", "jamaica", "curacao", "haiti",
+        "suriname", "honduras", "el salvador", "guatemala", "trinidad and tobago", "martinique",
+        "guadeloupe", "nicaragua", "cuba", "dominican republic"
+    ])
+    private static let conmebolNations: Set<String> = Set([
+        "argentina", "brazil", "colombia", "uruguay", "ecuador", "paraguay", "venezuela", "chile",
+        "peru", "bolivia"
+    ])
+    private static let ofcNations: Set<String> = Set(["new zealand", "fiji", "new caledonia", "tahiti", "papua new guinea", "solomon islands"])
+
     /// Regional championship staged by this confederation, if any.
     public var regionalTournament: InternationalTournament.Kind? {
         switch self {
@@ -72,6 +107,38 @@ public struct NationalTeam: Codable, Identifiable, Hashable {
         self.coach = coach
         self.players = players
     }
+
+    /// A nationality as a lookup key: lower case, without accents, with the
+    /// usual alternative names folded together ("Türkiye" and "Turkey",
+    /// "Korea, South" and "South Korea", "Republic of Ireland" and "Ireland").
+    public static func normalisedNation(_ name: String) -> String {
+        let plain = name.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "en_US_POSIX"))
+            .lowercased()
+            .trimmingCharacters(in: .whitespaces)
+        return nationAliases[plain] ?? plain
+    }
+
+    private static let nationAliases: [String: String] = [
+        "turkiye": "turkey",
+        "korea, south": "south korea",
+        "korea republic": "south korea",
+        "republic of korea": "south korea",
+        "republic of ireland": "ireland",
+        "ivory coast": "cote d'ivoire",
+        "cote divoire": "cote d'ivoire",
+        "bosnia and herzegovina": "bosnia-herzegovina",
+        "the gambia": "gambia",
+        "usa": "united states",
+        "united states of america": "united states",
+        "czechia": "czech republic",
+        "congo dr": "dr congo",
+        "democratic republic of the congo": "dr congo",
+        "cabo verde": "cape verde",
+        "north macedonia": "north macedonia",
+        "macedonia": "north macedonia",
+        "ir iran": "iran",
+        "korea dpr": "north korea"
+    ]
 
     /// Best eleven by overall rating (used to score matches).
     public var bestEleven: [Player] {

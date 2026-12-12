@@ -2,7 +2,7 @@ name: Build iOS App
 
 on:
   push:
-    branches: [ "main", "codex/touchline-stability", "preview/**" ]
+    branches: [ "main", "preview/**" ]
   workflow_dispatch:
     inputs:
       version:
@@ -18,11 +18,24 @@ permissions:
   contents: read
 
 jobs:
+  # Apple-chip Macs are faster but often short; Intel Macs are slower but
+  # usually free. GitHub can't fall back from one to the other, so both
+  # build at once: whichever finishes first publishes the release and
+  # cancels the other (an Apple-chip Mac wins whenever one is available).
   build:
-    name: Build & Package Touchline
-    runs-on: macos-26-intel
-    outputs:
-      version: ${{ steps.version.outputs.version }}
+    name: Build & Release (${{ matrix.chip }})
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: write
+      actions: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - chip: Apple chip
+            runner: macos-26
+          - chip: Intel
+            runner: macos-26-intel
 
     steps:
       - name: Checkout Source Code
@@ -37,8 +50,8 @@ jobs:
           REQUESTED_VERSION: ${{ inputs.version }}
         run: |
           # Explicit override: workflow_dispatch input, or a commit message marker
-          # like "[release 1.4.0]". Otherwise bump the minor of the highest v* tag
-          # (e.g. v0.3.0 -> v0.4.0).
+          # like "[release 1.4.0]". Otherwise bump the patch of the highest v* tag
+          # (e.g. v0.3.0 -> v0.3.1).
           EXPLICIT="$REQUESTED_VERSION"
           if [ -z "$EXPLICIT" ]; then
             EXPLICIT=$(git log -1 --pretty=%B | grep -oE '\[release [0-9]+\.[0-9]+\.[0-9]+\]' | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1 || true)
@@ -56,7 +69,8 @@ jobs:
             else
               MAJOR=$(echo "$LATEST" | cut -d. -f1)
               MINOR=$(echo "$LATEST" | cut -d. -f2)
-              NEXT="$MAJOR.$((MINOR + 1)).0"
+              PATCH=$(echo "$LATEST" | cut -d. -f3)
+              NEXT="$MAJOR.$MINOR.$((PATCH + 1))"
             fi
           fi
           echo "version=$NEXT" >> "$GITHUB_OUTPUT"
@@ -136,7 +150,6 @@ jobs:
           else
             echo "No signing secrets detected. Proceeding with unsigned build."
           fi
-
       - name: Build and Archive
         working-directory: ${{ steps.locate.outputs.projdir }}
         run: |
@@ -167,34 +180,15 @@ jobs:
       - name: Upload IPA Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Touchline-iOS-IPA
+          name: Touchline-iOS-IPA-${{ matrix.runner }}
           path: build-output/
           retention-days: 14
 
-  release:
-    name: Publish GitHub Release
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-
-    steps:
-      - name: Checkout Source Code
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          fetch-tags: true
-
-      - name: Download IPA Artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: Touchline-iOS-IPA
-          path: build-output
-
       - name: Create GitHub Release
+        id: publish
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ needs.build.outputs.version }}
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
           if [ "$GITHUB_REF" = "refs/heads/main" ]; then
             TAG="v$VERSION"
@@ -229,9 +223,9 @@ jobs:
           } > "$NOTES_FILE"
           fi
 
+          # The other build may have published already: then leave it be.
           if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "Release $TAG already exists; uploading release assets."
-            gh release upload "$TAG" "build-output/Touchline.ipa" "build-output/release-manifest.json" --clobber
+            echo "Release $TAG was already published by the other build."
           else
             gh release create "$TAG" \
               --target "$GITHUB_SHA" \
@@ -239,5 +233,7 @@ jobs:
               --title "$TITLE" \
               --notes-file "$NOTES_FILE" \
               "build-output/Touchline.ipa" \
-              "build-output/release-manifest.json"
+              "build-output/release-manifest.json" \
+              || gh release view "$TAG" >/dev/null 2>&1
+            echo "Published $TAG from the ${{ matrix.chip }} build."
           fi

@@ -15,10 +15,13 @@ public enum InternationalTournamentBuilder {
 
     /// Builds one dated edition of a tournament.
     public static func build(kind: InternationalTournament.Kind, edition: Int, startDate: String,
-                             from teams: [NationalTeam]) -> InternationalTournament.State? {
+                             from teams: [NationalTeam], field qualified: [NationalTeam]? = nil) -> InternationalTournament.State? {
         // Eligible nations: matching confederations (or all for the World Cup), ranked.
+        // A field that came through qualifying is used as it is.
         let eligible: [NationalTeam]
-        if kind.confederations.isEmpty {
+        if let qualified {
+            eligible = qualified
+        } else if kind.confederations.isEmpty {
             eligible = teams
         } else {
             eligible = teams.filter { kind.confederations.contains($0.confederation) }
@@ -86,6 +89,56 @@ public enum InternationalTournamentBuilder {
             fixtures: fixtures,
             edition: edition,
             startDate: startDate
+        )
+    }
+
+    /// Groups played home and away over the international windows: one
+    /// matchday on each of `dates`. Nations are drawn from seeded pots
+    /// (`teams` in ranking order), so each group has one nation from each pot.
+    /// Groups have three or four nations, which fits six match days.
+    public static func buildGroupCompetition(kind: InternationalTournament.Kind, edition: Int,
+                                             teams: [NationalTeam], dates: [String],
+                                             namePrefix: String = "Group") -> InternationalTournament.State? {
+        guard teams.count >= 2, !dates.isEmpty else { return nil }
+        let groupCount = max(1, Int((Double(teams.count) / 4.0).rounded(.up)))
+        var groups: [[NationalTeam]] = Array(repeating: [], count: groupCount)
+        // Pot by pot: the next `groupCount` nations by ranking, shuffled into the groups.
+        var index = 0
+        while index < teams.count {
+            let pot = Array(teams[index..<min(teams.count, index + groupCount)])
+            var slots = Array(0..<groupCount).shuffled()
+            for team in pot {
+                // Fill the emptiest groups first so sizes stay within one.
+                slots.sort { groups[$0].count < groups[$1].count }
+                groups[slots.removeFirst()].append(team)
+            }
+            index += groupCount
+        }
+
+        var assignments: [String: [String]] = [:]
+        var fixtures: [InternationalTournament.Fixture] = []
+        for (gIdx, group) in groups.enumerated() where group.count >= 2 {
+            let groupName = "\(namePrefix) \(String(UnicodeScalar(65 + gIdx)!))"
+            let ids = group.map { $0.id }
+            assignments[groupName] = ids
+            let single = rounds(ids)
+            let double = single + single.map { pairs in pairs.map { ($0.1, $0.0) } }
+            for (md, pairs) in double.enumerated() where md < dates.count {
+                for (home, away) in pairs {
+                    fixtures.append(InternationalTournament.Fixture(homeTeamId: home, awayTeamId: away,
+                                                                    stage: groupName, date: dates[md]))
+                }
+            }
+        }
+        guard !fixtures.isEmpty else { return nil }
+        return InternationalTournament.State(
+            kind: kind,
+            stage: .groupStage,
+            participantIds: teams.map { $0.id },
+            groupAssignments: assignments,
+            fixtures: fixtures,
+            edition: edition,
+            startDate: dates.first
         )
     }
 

@@ -250,7 +250,32 @@ public final class SaveManager {
     /// and written in the background. Use `autoSaveNow` when the write must
     /// finish before returning, e.g. when the app is being backgrounded.
     public func autoSave(gameState: GameState) throws {
-        guard gameState.hasStartedCareer else { return }
+        guard gameState.hasStartedCareer, !gameState.savesDisabled else { return }
+        // At most one snapshot every 20 seconds. A snapshot shares the world's
+        // storage with the live game while it is written, so the next change
+        // to clubs or fixtures copied them all on the main thread: autosaving
+        // after nearly every tap made the whole game stutter. The latest
+        // state is still saved, at most 20 seconds later (and at once when
+        // the app goes to the background, through autoSaveNow).
+        let now = Date()
+        let since = now.timeIntervalSince(lastSnapshotTime)
+        if since < Self.snapshotSpacing {
+            deferredState = gameState
+            if !deferredScheduled {
+                deferredScheduled = true
+                DispatchQueue.main.asyncAfter(deadline: .now() + (Self.snapshotSpacing - since)) { [weak self] in
+                    guard let self else { return }
+                    self.deferredScheduled = false
+                    if let state = self.deferredState {
+                        self.deferredState = nil
+                        try? self.autoSave(gameState: state)
+                    }
+                }
+            }
+            return
+        }
+        lastSnapshotTime = now
+        deferredState = nil
         let snapshot = gameState.makeSnapshot()
         // Coalesce: only the newest pending snapshot is kept. Queuing every
         // request let snapshots pile up faster than they could be written
@@ -265,6 +290,11 @@ public final class SaveManager {
             writeQueue.async { self.drainAutoSaves() }
         }
     }
+
+    private static let snapshotSpacing: TimeInterval = 20
+    private var lastSnapshotTime = Date.distantPast
+    private var deferredState: GameState?
+    private var deferredScheduled = false
 
     private let pendingLock = NSLock()
     private var pendingAutoSave: GameState?
@@ -282,13 +312,15 @@ public final class SaveManager {
             pendingAutoSave = nil
             pendingLock.unlock()
             try? write(next, to: .autoSave)
+            // A copy outside the app, if the player has chosen a folder.
+            SaveBackup.shared.backUpSoon()
         }
     }
 
     /// Synchronous autosave of the current state. Any older pending background
     /// save is discarded so it cannot overwrite this one afterwards.
     public func autoSaveNow(gameState: GameState) throws {
-        guard gameState.hasStartedCareer else { return }
+        guard gameState.hasStartedCareer, !gameState.savesDisabled else { return }
         let snapshot = gameState.makeSnapshot()
         pendingLock.lock()
         pendingAutoSave = nil

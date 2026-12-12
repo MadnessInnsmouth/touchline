@@ -190,6 +190,48 @@ extension EnvironmentValues {
         get { self[StadiumThemeKey.self] }
         set { self[StadiumThemeKey.self] = newValue }
     }
+    /// A European night is coming (or under way): the screens dress for it.
+    var europeanNight: EuropeanNight {
+        get { self[EuropeanNightKey.self] }
+        set { self[EuropeanNightKey.self] = newValue }
+    }
+}
+
+/// Which European competition the next match is in, for the backgrounds.
+enum EuropeanNight: Equatable {
+    case none, champions, europa, conference
+
+    init(competition: String) {
+        let c = competition.lowercased()
+        if c.contains("champions") { self = .champions }
+        else if c.contains("europa") { self = .europa }
+        else if c.contains("conference") { self = .conference }
+        else { self = .none }
+    }
+
+    /// Sky colours, top to bottom.
+    var sky: [Color] {
+        switch self {
+        case .champions: return [Color(hex: "020A2E"), Color(hex: "0A1F6B"), Color(hex: "020718")]
+        case .europa: return [Color(hex: "1A0A00"), Color(hex: "5A2A00"), Color(hex: "0D0500")]
+        case .conference: return [Color(hex: "001A10"), Color(hex: "0B4A2E"), Color(hex: "00100A")]
+        case .none: return []
+        }
+    }
+
+    /// The glow behind it all.
+    var glow: Color {
+        switch self {
+        case .champions: return Color(hex: "C9D6FF")
+        case .europa: return Color(hex: "FF8A1F")
+        case .conference: return Color(hex: "1FE08A")
+        case .none: return .clear
+        }
+    }
+}
+
+private struct EuropeanNightKey: EnvironmentKey {
+    static let defaultValue = EuropeanNight.none
 }
 
 extension Color {
@@ -213,9 +255,16 @@ extension Color {
 /// a striped pitch at the bottom. Drawn entirely in SwiftUI.
 struct StadiumBackground: View {
     @Environment(\.stadiumTheme) private var stadium
+    @Environment(\.europeanNight) private var europeanNight
+    @Environment(\.matchScene) private var matchScene
 
     var body: some View {
-        if stadium {
+        if stadium, let matchScene {
+            // Home, match day, the match and full time: the real stadium.
+            MatchSceneBackground(scene: matchScene)
+        } else if stadium && europeanNight != .none {
+            EuropeanNightBackground(night: europeanNight)
+        } else if stadium {
             GeometryReader { geo in
                 let w = geo.size.width, h = geo.size.height
                 ZStack {
@@ -601,5 +650,57 @@ struct GFGroupBoxStyle: GroupBoxStyle {
         .background(RoundedRectangle(cornerRadius: 12, style: .continuous)
             .fill(stadium ? Color.gfSurface : Color(UIColor.secondarySystemGroupedBackground)))
         .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Color.gfStroke, lineWidth: 1))
+    }
+}
+
+/// A European night: a deep sky in the competition's colours, a field of
+/// stars (the Champions League's star ball) and a floodlight glow. Drawn
+/// once, not animated, so it costs nothing while you play.
+struct EuropeanNightBackground: View {
+    let night: EuropeanNight
+
+    var body: some View {
+        GeometryReader { geo in
+            let w = geo.size.width
+            ZStack {
+                LinearGradient(colors: night.sky, startPoint: .top, endPoint: .bottom)
+                RadialGradient(colors: [night.glow.opacity(0.28), .clear],
+                               center: .top, startRadius: 4, endRadius: w * 1.1)
+                Canvas { context, size in
+                    // Small stars, scattered the same way every time.
+                    for i in 0..<70 {
+                        let s = Double(i)
+                        let x = (s * 137.5).truncatingRemainder(dividingBy: Double(size.width))
+                        let y = (s * 61.3).truncatingRemainder(dividingBy: Double(size.height))
+                        let r = 0.8 + (s * 7).truncatingRemainder(dividingBy: 1.6)
+                        context.fill(Path(ellipseIn: CGRect(x: x, y: y, width: r, height: r)),
+                                     with: .color(.white.opacity(0.25 + (s * 3).truncatingRemainder(dividingBy: 0.5))))
+                    }
+                    // A ring of big five-pointed stars, like the star ball.
+                    let centre = CGPoint(x: size.width / 2, y: size.height * 0.28)
+                    let ring = min(size.width, size.height) * 0.34
+                    for k in 0..<8 {
+                        let a = Double(k) / 8 * 2 * .pi
+                        let c = CGPoint(x: centre.x + cos(a) * ring, y: centre.y + sin(a) * ring)
+                        context.fill(Self.star(at: c, radius: 16), with: .color(night.glow.opacity(0.12)))
+                    }
+                }
+            }
+        }
+        .ignoresSafeArea()
+        .accessibilityHidden(true)
+    }
+
+    /// A five-pointed star centred on `c`.
+    static func star(at c: CGPoint, radius: Double) -> Path {
+        var p = Path()
+        for i in 0..<10 {
+            let r = i.isMultiple(of: 2) ? radius : radius * 0.42
+            let a = Double(i) / 10 * 2 * .pi - .pi / 2
+            let pt = CGPoint(x: c.x + cos(a) * r, y: c.y + sin(a) * r)
+            if i == 0 { p.move(to: pt) } else { p.addLine(to: pt) }
+        }
+        p.closeSubpath()
+        return p
     }
 }

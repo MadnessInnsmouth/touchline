@@ -166,7 +166,27 @@ extension GameState {
             sender: "\(nation) Federation"
         )
         // The rest of the day's matches, and the next round if this one is done.
+        updateInternationalRankings(homeId: home.id, awayId: away.id, homeGoals: result.homeGoals, awayGoals: result.awayGoals, weight: due.tournament.kind.rankingWeight)
         advanceInternationalTournaments()
         return report
+    }
+
+    /// Updates FIFA world rankings after an international match.
+    func updateInternationalRankings(homeId: String, awayId: String, homeGoals: Int, awayGoals: Int, weight: Double) {
+        guard let hIdx = nationalTeams.firstIndex(where: { $0.id == homeId }),
+              let aIdx = nationalTeams.firstIndex(where: { $0.id == awayId }) else { return }
+        let hRank = nationalTeams[hIdx].fifaRanking ?? 100
+        let aRank = nationalTeams[aIdx].fifaRanking ?? 100
+        let upset = (homeGoals > awayGoals && hRank > aRank) || (awayGoals > homeGoals && aRank > hRank)
+        if upset && weight >= 20 {
+            let step = max(1, Int(weight / 15))
+            if homeGoals > awayGoals {
+                nationalTeams[hIdx].fifaRanking = max(1, hRank - step)
+                nationalTeams[aIdx].fifaRanking = aRank + step
+            } else {
+                nationalTeams[aIdx].fifaRanking = max(1, aRank - step)
+                nationalTeams[hIdx].fifaRanking = hRank + step
+            }
+        }
     }
 }

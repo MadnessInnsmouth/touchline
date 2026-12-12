@@ -515,45 +515,57 @@ public struct Club: Codable, Identifiable, Hashable {
             // Fitness and form count as well as ability: a player short of
             // match fitness or out of form loses out to a fresh, in-form one
             // of similar quality.
-            let tired = max(0, 90 - p.matchFitness) / 2.5
+            // Only real tiredness counts: a star at 80% fitness still starts.
+            let fitness = p.matchFitness
+            let tired = fitness >= 80 ? 0 : fitness >= 65 ? (80 - fitness) / 3 : 5 + (65 - fitness) / 1.5
             let recent = p.form.isEmpty ? 6.6 : p.form.reduce(0, +) / Double(p.form.count)
-            let formBonus = max(-3, min(3, (recent - 6.6) * 3))
-            return MatchEngine.rating(of: p, in: slot) - tired + formBonus
+            let formBonus = max(-2, min(2, (recent - 6.6) * 2))
+            // A small nudge towards players in their own position.
+            let natural = p.primaryPosition == slot ? 1.5 : (p.positions.contains(slot) ? 0.75 : 0)
+            return MatchEngine.rating(of: p, in: slot) - tired + formBonus + natural
         }
-        // Every pairing is rated once (this runs for every club every week).
-        let scores: [[Double]] = pool.map { p in requiredPositions.map { value(p, $0) } }
+        // The best eleven as a whole: the assignment of players to positions
+        // with the highest total, so a versatile player is never used up
+        // where someone else would do just as well. Only the top few
+        // candidates for each position are considered (this runs for every
+        // club every week).
+        var candidateSet = Set<Int>()
+        for slot in requiredPositions {
+            let ranked = pool.indices.sorted { value(pool[$0], slot) > value(pool[$1], slot) }
+            candidateSet.formUnion(ranked.prefix(4))
+        }
+        let candidates = candidateSet.sorted()
+        let scores: [[Double]] = candidates.map { i in requiredPositions.map { value(pool[i], $0) } }
+        let assignment = Self.bestAssignment(scores)   // slot -> candidate row
         var slots = [UUID?](repeating: nil, count: requiredPositions.count)
-        var openSlots = Set(requiredPositions.indices)
         var usedPlayers = Set<Int>()
-        while !openSlots.isEmpty && usedPlayers.count < pool.count {
-            var best: (slot: Int, player: Int, score: Double)?
-            for i in pool.indices where !usedPlayers.contains(i) {
-                for s in requiredPositions.indices where openSlots.contains(s) && (best == nil || scores[i][s] > best!.score) {
-                    best = (s, i, scores[i][s])
-                }
-            }
-            guard let pick = best else { break }
-            slots[pick.slot] = pool[pick.player].id
-            openSlots.remove(pick.slot)
-            usedPlayers.insert(pick.player)
+        for (slot, row) in assignment.enumerated() {
+            guard let row, row < candidates.count else { continue }
+            let i = candidates[row]
+            slots[slot] = pool[i].id
+            usedPlayers.insert(i)
         }
         pool = pool.indices.filter { !usedPlayers.contains($0) }.map { pool[$0] }
         tactics.startingXI = slots.compactMap { $0 }
-        
-        // 2. Select up to 7 substitute options (1 backup GK + defenders, midfielders, forwards)
+
+        // 2. The bench: a back-up keeper, then the best cover for defence,
+        // midfield and attack, then the strongest of the rest.
         var subs: [UUID] = []
-        
-        // Backup GK
-        if let backupGkIdx = pool.firstIndex(where: { $0.primaryPosition == .GK }) {
-            subs.append(pool.remove(at: backupGkIdx).id)
+        func takeBest(where match: (Player) -> Bool) {
+            guard let i = pool.indices.filter({ match(pool[$0]) })
+                .max(by: { pool[$0].overall < pool[$1].overall }) else { return }
+            subs.append(pool.remove(at: i).id)
         }
-        
-        // Sort remaining by overall rating
+        takeBest { $0.primaryPosition == .GK }
+        takeBest { $0.primaryPosition.category == .defender }
+        takeBest { $0.primaryPosition.category == .midfielder }
+        takeBest { $0.primaryPosition.category == .forward }
+        pool.removeAll { $0.primaryPosition == .GK }
         pool.sort { $0.overall > $1.overall }
         while subs.count < 7 && !pool.isEmpty {
             subs.append(pool.removeFirst().id)
         }
-        
+
         tactics.substitutes = subs
         
         updateLineupRoles()
@@ -576,7 +588,58 @@ public struct Club: Codable, Identifiable, Hashable {
             tactics.cornerTaker = starters.max(by: { $0.attributes.crossing < $1.attributes.crossing })?.id
         }
     }
-    
+
+    /// The pairing of rows (players) to columns (positions) with the highest
+    /// total score (the Hungarian algorithm). Returns, for each column, the
+    /// row given to it, or nil when there are fewer rows than columns or the
+    /// only option is hopeless (a keeper missing, say).
+    static func bestAssignment(_ scores: [[Double]]) -> [Int?] {
+        let rows = scores.count
+        let cols = scores.first?.count ?? 0
+        guard rows > 0, cols > 0 else { return [Int?](repeating: nil, count: cols) }
+        let n = max(rows, cols)
+        // Minimise cost = -score; padding costs nothing.
+        func cost(_ i: Int, _ j: Int) -> Double {
+            (i < rows && j < cols) ? -scores[i][j] : 0
+        }
+        var u = [Double](repeating: 0, count: n + 1)
+        var v = [Double](repeating: 0, count: n + 1)
+        var p = [Int](repeating: 0, count: n + 1)     // column -> row (1-based)
+        var way = [Int](repeating: 0, count: n + 1)
+        for i in 1...n {
+            p[0] = i
+            var j0 = 0
+            var minv = [Double](repeating: .infinity, count: n + 1)
+            var used = [Bool](repeating: false, count: n + 1)
+            repeat {
+                used[j0] = true
+                let i0 = p[j0]
+                var delta = Double.infinity
+                var j1 = 0
+                for j in 1...n where !used[j] {
+                    let cur = cost(i0 - 1, j - 1) - u[i0] - v[j]
+                    if cur < minv[j] { minv[j] = cur; way[j] = j0 }
+                    if minv[j] < delta { delta = minv[j]; j1 = j }
+                }
+                for j in 0...n {
+                    if used[j] { u[p[j]] += delta; v[j] -= delta } else { minv[j] -= delta }
+                }
+                j0 = j1
+            } while p[j0] != 0
+            repeat {
+                let j1 = way[j0]
+                p[j0] = p[j1]
+                j0 = j1
+            } while j0 != 0
+        }
+        var result = [Int?](repeating: nil, count: cols)
+        for j in 1...cols {
+            let row = p[j] - 1
+            if row >= 0, row < rows, scores[row][j - 1] > -500 { result[j - 1] = row }
+        }
+        return result
+    }
+
     /// AI squad rotation: a starter short of match fitness is rested for a
     /// fresh squad player in the same area of the pitch who is not much worse.
     /// Keeps congested schedules (league, cup and Europe) from wearing the
