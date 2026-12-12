@@ -69,6 +69,29 @@ extension GameState {
             if running < 0 { trailed = true }
         }
 
+        // What kind of match this was: a league game earns points and moves
+        // the table; a cup tie, a play-off or a European night does not.
+        let isLeagueGame = !fixture.isCupTie && !fixture.isEuropean
+        let isPlayOff = fixture.competition.hasSuffix(Self.playOffSuffix)
+        let isFirstLeg = fixture.cupRound == Self.playOffFirstLeg
+        let isFinal = fixture.cupRound == "Final"
+        let isDomesticKnockout = fixture.isCupTie && !fixture.isEuropean
+        // Who went through: the match winner, or over two legs the aggregate.
+        let wonTie: Bool = {
+            guard fixture.cupRound == Self.playOffSecondLeg,
+                  let first = season.fixtures.first(where: {
+                      $0.competition == fixture.competition && $0.cupRound == Self.playOffFirstLeg
+                          && $0.homeClubId == fixture.awayClubId && $0.awayClubId == fixture.homeClubId
+                  })?.result else { return fixture.winnerClubId == uid }
+            let firstFor = isHome ? first.awayGoals : first.homeGoals
+            let firstAgainst = isHome ? first.homeGoals : first.awayGoals
+            let total = gf + firstFor, against = ga + firstAgainst
+            if total != against { return total > against }
+            return result.shootoutWinnerClubId == uid
+        }()
+        let tieRound = fixture.cupRound == Self.playOffSecondLeg ? "semi-final" : fixture.cupRound?.lowercased()
+        let noPoints = !isLeagueGame
+
         var questions: [(priority: Int, item: PressQuestionItem)] = []
         func add(_ priority: Int, _ id: String, _ text: String, _ answers: [PressAnswer]) {
             questions.append((priority, PressQuestionItem(id: id, text: text, answers: answers)))
@@ -95,11 +118,23 @@ extension GameState {
                     ans(2, .deflect, "It's part of the game. We'll learn from it and move on.", "A calm answer. The headlines focus on the shootout itself.")
                 ])
             }
+        } else if isFirstLeg && !fixture.isEuropean {
+            let lead = gf - ga
+            let text = lead > 0 ? "A \(gf)-\(ga) first-leg lead over \(opp). Is the tie over?"
+                : lead < 0 ? "Beaten \(gf)-\(ga) in the first leg. Can you turn it around in the second?"
+                : "\(gf)-\(ga) after the first leg. Who has the advantage now?"
+            opener = PressQuestionItem(id: "open", text: text, answers: [
+                ans(0, .praise, lead >= 0 ? "We're in a great position, and the players earned it tonight." : "Absolutely. It's only half time in this tie, and I believe in this group.",
+                    "The dressing room believes. The second leg is all anyone talks about.", [.squadLift]),
+                ans(1, .demand, lead > 0 ? "Nothing is won yet. If we relax for one second, they'll punish us." : "We have to be far better in the second leg. Tonight wasn't good enough.",
+                    "The players know the job is only half done.", [.squadSting, .board(1)]),
+                ans(2, .deflect, "It's half time in the tie. We'll talk properly after the second leg.", "A calm answer. Everyone waits for the return game.")
+            ])
         } else if outcome == "W" && margin >= 3 {
             opener = PressQuestionItem(id: "open", text: "\(gf)-\(ga) against \(opp). Is that the most complete performance since you arrived?", answers: [
                 ans(0, .praise, "It might be. Every single player was outstanding today, from the keeper to the front line.", "The dressing room is jubilant. The players feel ten feet tall.", [.squadLift]),
                 ans(1, .demand, "We were good, but we switched off a couple of times. Better teams will punish that.", "Even after a thrashing you want more. The board like the hunger.", [.board(2)]),
-                ans(2, .deflect, "It's three points, the same as a 1-0. We go again next week.", "The reporters wanted more, but you kept everyone's feet on the ground.")
+                ans(2, .deflect, noPoints ? "A win is a win. We're through, and that's all that matters tonight." : "It's three points, the same as a 1-0. We go again next week.", "The reporters wanted more, but you kept everyone's feet on the ground.")
             ])
         } else if outcome == "W" && trailed {
             opener = PressQuestionItem(id: "open", text: "You were behind and came back to beat \(opp). What changed?", answers: [
@@ -140,6 +175,12 @@ extension GameState {
                 ans(0, .praise, "The attacking play was brilliant. If we defend like we attack, we'll be fine.", "The forwards love it. The defenders less so.", [.squadLift]),
                 ans(1, .demand, "Scoring \(gf) and not winning? That's a defensive disaster.", "The back line know exactly who you mean.", [.squadSting, .board(2)]),
                 ans(2, .deflect, "It was a great game to watch. Ask me tomorrow how I feel about it.", "A smile in the room. The headline writers love the scoreline anyway.")
+            ])
+        } else if noPoints {
+            opener = PressQuestionItem(id: "open", text: "Level with \(opp), \(gf)-\(ga). Are you happy with where the tie stands?", answers: [
+                ans(0, .praise, "Yes. \(opp) are a good side and we matched them all night.", "The players take belief into the next game.", [.squadLift]),
+                ans(1, .demand, "No. We had the chances to settle it tonight and we didn't.", "Your frustration is clear. The forwards feel it.", [.squadSting, .board(1)]),
+                ans(2, .deflect, "It's all still to play for. We'll be ready.", "A neutral answer. The headlines move on.")
             ])
         } else {
             opener = PressQuestionItem(id: "open", text: "A draw with \(opp). Two points dropped, or one gained?", answers: [
@@ -242,7 +283,7 @@ extension GameState {
                 : "Honours even in the \(derby). Is a draw enough for the supporters?", [
                 ans(0, .praise, "This club's supporters are the best in the country. Tonight was for them.", "The fans love it. The quote is printed on scarves by the weekend.", [.squadLift]),
                 ans(1, .demand, "The supporters deserve to win this game every time. We owe them that.", "The fans agree. The players feel the weight of it.", [.squadSting, .board(2)]),
-                ans(2, .deflect, "It's a big game, but it's still three points like any other.", "The supporters wanted more passion than that.", [.board(-1)])
+                ans(2, .deflect, noPoints ? "It's a big game, but it's still just one game." : "It's a big game, but it's still three points like any other.", "The supporters wanted more passion than that.", [.board(-1)])
             ])
         }
 
@@ -253,21 +294,67 @@ extension GameState {
                 ans(1, .demand, "Only as far as our concentration lets us. We have to be sharper at this level.", "The players know European football punishes mistakes.", [.squadSting, .board(1)]),
                 ans(2, .deflect, "We'll take it round by round. Nobody here is getting carried away.", "A sensible answer. The board approve.", [.board(1)])
             ])
-        } else if fixture.isCupTie {
-            let round = fixture.cupRound.map { " \($0)" } ?? ""
-            add(5, "cup", outcome == "W" ? "Through in the \(fixture.competition)\(round). Can you win it this year?"
-                : "Out of the \(fixture.competition)\(round). Will that free you up for the league?", [
-                ans(0, .praise, outcome == "W" ? "Why not? The players love this competition and so do I." : "The players gave everything. Now all our focus is on the league.",
-                    outcome == "W" ? "Cup fever grips the dressing room." : "The players appreciate your understanding.", [.squadLift]),
-                ans(1, .demand, outcome == "W" ? "Only if we keep improving. Nobody's place is safe for the next round." : "Going out hurts, and it should. We wanted to go further.",
-                    "The fringe players know their chance depends on their performance.", [.squadSting, .board(1)]),
-                ans(2, .deflect, "The cup is a bonus. The league is the priority.", "The supporters wanted a little more romance from you.")
-            ])
+        } else if isPlayOff {
+            if isFirstLeg {
+                add(5, "playoff", "Half of the play-off semi-final done. What do you need in the second leg?", [
+                    ans(0, .praise, "Exactly what we showed tonight: courage. These players won't freeze.", "The squad are fired up for the return leg.", [.squadLift]),
+                    ans(1, .demand, "A lot more composure. Play-offs are won by the team that makes fewer mistakes.", "The players know the margins.", [.squadSting, .board(1)]),
+                    ans(2, .deflect, "One game at a time. We'll prepare the same way we always do.", "A steady answer. The supporters count down the days.")
+                ])
+            } else if isFinal {
+                add(9, "playoff", outcome == "W" ? "Promoted through the play-off final. What does this mean to the club?"
+                    : "Beaten in the play-off final. How do you pick the players up?", [
+                    ans(0, .praise, outcome == "W" ? "Everything. The players, the staff and the fans deserve this day." : "They gave me everything all season. I couldn't be prouder of them.",
+                        outcome == "W" ? "The celebrations go on long into the night." : "The players appreciate your loyalty in the worst moment.", [.squadLift]),
+                    ans(1, .demand, outcome == "W" ? "Enjoy tonight. Tomorrow the work starts, because the next level is much harder." : "We fell short when it mattered. We have to come back stronger.",
+                        "The board like the ambition.", [.board(2)]),
+                    ans(2, .deflect, outcome == "W" ? "I'll let the players speak tonight. This is their moment." : "It's too raw to talk about now.", "The cameras turn to the players.")
+                ])
+            } else {
+                add(6, "playoff", wonTie ? "Through to the play-off final. One game from promotion. How do you handle that?"
+                    : "Out of the play-offs. Was this season still a success?", [
+                    ans(0, .praise, wonTie ? "We embrace it. Days like this are why we do the job." : "Yes. Nobody expected us to get this far, and the players should be proud.",
+                        wonTie ? "The squad are buzzing about the final." : "The players appreciate the perspective.", [.squadLift]),
+                    ans(1, .demand, wonTie ? "We've won nothing yet. The final is the only game that counts." : "No. We wanted promotion and we didn't get it.",
+                        "The players know what is at stake.", [.squadSting, .board(1)]),
+                    ans(2, .deflect, wonTie ? "We'll prepare for the final like any other game." : "We'll review the season properly in the summer.", "A measured answer.")
+                ])
+            }
+        } else if isDomesticKnockout {
+            let comp = fixture.competition
+            if isFirstLeg {
+                add(5, "cup", "The \(comp) semi-final is half played. Is the final in your thoughts yet?", [
+                    ans(0, .praise, "Of course. The players can taste it, and so can the supporters.", "Cup fever grips the dressing room.", [.squadLift]),
+                    ans(1, .demand, "Not for a second. We haven't won anything yet.", "The players keep their focus on the second leg.", [.squadSting, .board(1)]),
+                    ans(2, .deflect, "The second leg comes first. Then we'll talk.", "A careful answer.")
+                ])
+            } else if isFinal {
+                add(9, "cup", outcome == "W" ? "You've won the \(comp). Where does this rank in your career?"
+                    : "Beaten in the \(comp) final. How much does that hurt?", [
+                    ans(0, .praise, outcome == "W" ? "At the very top. This trophy belongs to the players and the supporters." : "It hurts, but I'm proud of every one of them for getting us here.",
+                        outcome == "W" ? "The dressing room is a party. The supporters will never forget it." : "The players appreciate your backing in defeat.", [.squadLift]),
+                    ans(1, .demand, outcome == "W" ? "It's one trophy. A club like this should want more of them." : "Finals are there to be won. Getting here is not enough.",
+                        outcome == "W" ? "The board love the hunger." : "The players feel the sting of it.", outcome == "W" ? [.board(3)] : [.squadSting, .board(1)]),
+                    ans(2, .deflect, outcome == "W" ? "Ask me tomorrow. Tonight I just want to enjoy it with the players." : "Credit to \(opp). They were the better side on the day.", "The cameras turn back to the pitch.")
+                ])
+            } else {
+                let round = tieRound.map { " \($0)" } ?? ""
+                let won = wonTie
+                add(5, "cup", won ? "Through the \(comp)\(round). Can you win it this year?"
+                    : "Out of the \(comp) in the\(round). Will that free you up for the league?", [
+                    ans(0, .praise, won ? "Why not? The players love this competition and so do I." : "The players gave everything. Now all our focus is on the league.",
+                        won ? "Cup fever grips the dressing room." : "The players appreciate your understanding.", [.squadLift]),
+                    ans(1, .demand, won ? "Only if we keep improving. Nobody's place is safe for the next round." : "Going out hurts, and it should. We wanted to go further.",
+                        "The fringe players know their chance depends on their performance.", [.squadSting, .board(1)]),
+                    ans(2, .deflect, won ? "We'll see who we get in the draw. One round at a time." : "The cup was a bonus. The league is the priority.",
+                        won ? "A sensible answer. The supporters dream anyway." : "The supporters wanted a little more romance from you.")
+                ])
+            }
         }
 
         // MARK: The table and form.
         let table = currentLeagueStandings
-        if !fixture.isEuropean, let pos = table.firstIndex(where: { $0.clubId == uid }), table.count > 4, table[pos].played >= 5 {
+        if isLeagueGame, let pos = table.firstIndex(where: { $0.clubId == uid }), table.count > 4, table[pos].played >= 5 {
             let position = pos + 1
             if position <= 2 {
                 add(4, "title", "You're \(position == 1 ? "top of the league" : "second") after \(table[pos].played) games. Is this a title challenge?", [

@@ -187,6 +187,12 @@ public final class GameState: Codable {
     public var seasonLedger: FinanceLedger?
     /// Points deducted this season (administration), by club.
     public var pointsDeductions: [UUID: Int]
+    /// Leagues whose merit money has been paid this season. Leagues pay it
+    /// once their last round is played, not at the summer rollover.
+    public var meritPaidLeagues: Set<String>
+    /// Monthly instalments of central TV money paid this season (August
+    /// to May, ten in all).
+    public var centralInstalmentsPaid: Int
     /// A signing the owner's manager wants funded.
     public var pendingManagerRequest: ManagerRequest?
     /// A consortium's offer to buy the owner's club.
@@ -295,6 +301,8 @@ public final class GameState: Codable {
         answeredPressFixtureIds: [UUID] = [],
         seasonLedger: FinanceLedger? = nil,
         pointsDeductions: [UUID: Int] = [:],
+        meritPaidLeagues: Set<String> = [],
+        centralInstalmentsPaid: Int = 0,
         pendingManagerRequest: ManagerRequest? = nil,
         pendingTakeover: TakeoverOffer? = nil
     ) {
@@ -344,6 +352,8 @@ public final class GameState: Codable {
         self.answeredPressFixtureIds = answeredPressFixtureIds
         self.seasonLedger = seasonLedger
         self.pointsDeductions = pointsDeductions
+        self.meritPaidLeagues = meritPaidLeagues
+        self.centralInstalmentsPaid = centralInstalmentsPaid
         self.pendingManagerRequest = pendingManagerRequest
         self.pendingTakeover = pendingTakeover
     }
@@ -472,6 +482,8 @@ public final class GameState: Codable {
         answeredPressFixtureIds = other.answeredPressFixtureIds
         seasonLedger = other.seasonLedger
         pointsDeductions = other.pointsDeductions
+        meritPaidLeagues = other.meritPaidLeagues
+        centralInstalmentsPaid = other.centralInstalmentsPaid
         pendingManagerRequest = other.pendingManagerRequest
         pendingTakeover = other.pendingTakeover
         pendingSponsorOffers = other.pendingSponsorOffers
@@ -542,6 +554,8 @@ public final class GameState: Codable {
             answeredPressFixtureIds: answeredPressFixtureIds,
             seasonLedger: seasonLedger,
             pointsDeductions: pointsDeductions,
+            meritPaidLeagues: meritPaidLeagues,
+            centralInstalmentsPaid: centralInstalmentsPaid,
             pendingManagerRequest: pendingManagerRequest,
             pendingTakeover: pendingTakeover
         )
@@ -1142,7 +1156,6 @@ public final class GameState: Codable {
             }
             if world[clubIdx].isUserClub {
                 let f = world[clubIdx].finances
-                seasonLedger?.broadcasting += f.weeklyTvShare
                 seasonLedger?.commercial += f.weeklySponsorshipShare
                 seasonLedger?.merchandise += f.weeklyMerchandiseShare
                 seasonLedger?.matchday += opponentId != nil ? (gate > 0 ? gate : f.matchdayIncome) : 0
@@ -1154,6 +1167,8 @@ public final class GameState: Codable {
             )
         }
         clubs = world
+        payDueCentralInstalments()
+        payMeritForFinishedLeagues()
         // Players from the manager's chosen eleven who are fit again go back in.
         restorePreferredLineup()
 
@@ -1284,10 +1299,25 @@ public final class GameState: Codable {
                 return self.playEuropeanMatch(home: home, away: away, competition: name, week: week)
             }
 
-            // UEFA money: win and draw bonuses in the league phase only.
+            // UEFA money: the starting fee with a club's first league-phase
+            // match (UEFA pays it as the league phase begins, in September),
+            // then win and draw bonuses in the league phase only.
             let prizes = EuropeanPrizes(competition.competition)
+            var startedBefore = Set<UUID>()
+            for fixture in competition.fixtures where alreadyPlayed.contains(fixture.id) {
+                startedBefore.insert(fixture.homeClubId); startedBefore.insert(fixture.awayClubId)
+            }
             for fixture in competition.fixtures where fixture.isPlayed && !alreadyPlayed.contains(fixture.id) {
                 if fixture.stage == "League Phase" {
+                    for club in [fixture.homeClubId, fixture.awayClubId] where startedBefore.insert(club).inserted {
+                        let fee = prizes.participation + prizes.valuePillar(reputation: self.club(withId: club)?.reputation ?? 60)
+                        payEuropeanMoney(club, fee)
+                        if club == userClubId {
+                            addNews(headline: "\(competition.competition.displayName) Starting Fee",
+                                    body: "UEFA pays \(Player.formatCurrency(fee)) as the league phase begins: the \(Player.formatCurrency(prizes.participation)) starting fee and our share of the coefficient and TV-market pot.",
+                                    category: .board, sender: competition.competition.displayName)
+                        }
+                    }
                     let homeWon = fixture.homeGoals > fixture.awayGoals
                     let draw = fixture.homeGoals == fixture.awayGoals
                     payEuropeanMoney(fixture.homeClubId, homeWon ? prizes.win : (draw ? prizes.draw : 0))
@@ -1456,6 +1486,76 @@ public final class GameState: Codable {
         return nil
     }
 
+    // MARK: - League money on the real calendar
+
+    /// Instalments of central money due by a date: one for each month from
+    /// August (the season's start) to May, as the leagues pay through the
+    /// season.
+    static func centralInstalmentsDue(on date: String) -> Int {
+        let month = Int(date.dropFirst(5).prefix(2)) ?? 8
+        return min(10, (month - 8 + 12) % 12 + 1)
+    }
+
+    /// Pays the central TV money that has fallen due: a tenth of the
+    /// season's broadcast and commercial deal at the start of each month,
+    /// August to May. `all` settles the season at its end.
+    func payDueCentralInstalments(all: Bool = false) {
+        let due = all ? 10 : Self.centralInstalmentsDue(on: season.currentDate)
+        guard due > centralInstalmentsPaid else { return }
+        let count = due - centralInstalmentsPaid
+        centralInstalmentsPaid = due
+        for i in clubs.indices {
+            let amount = clubs[i].finances.tvIncome / 10 * count
+            guard amount > 0 else { continue }
+            clubs[i].finances.balance += amount
+            if clubs[i].isUserClub { seasonLedger?.broadcasting += amount }
+        }
+    }
+
+    /// Merit money for every league whose last round has now been played.
+    func payMeritForFinishedLeagues() {
+        var unfinished = Set<String>(), scheduled = Set<String>()
+        for fixture in season.fixtures where !fixture.isCupTie && !fixture.isEuropean {
+            scheduled.insert(fixture.competition)
+            if !fixture.isPlayed { unfinished.insert(fixture.competition) }
+        }
+        for league in leagues where scheduled.contains(league.name) && !unfinished.contains(league.name) {
+            payLeagueMerit(league)
+        }
+    }
+
+    /// Merit money by final position, from the division's real
+    /// distribution (`LeagueEconomy`): in the Premier League £2.66m a place,
+    /// £53.1m to the champions. Paid once, when the table is final.
+    /// Divisions that share their money flatly (the EFL, MLS) pay none.
+    private func payLeagueMerit(_ league: League) {
+        guard !meritPaidLeagues.contains(league.name) else { return }
+        meritPaidLeagues.insert(league.name)
+        let table = standings(for: league)
+        let economy = LeagueEconomy.of(league.tier)
+        let n = max(1, table.count)
+        for (idx, standing) in table.enumerated() {
+            guard let cIdx = clubs.firstIndex(where: { $0.id == standing.clubId }) else { continue }
+            let prize = economy.merit(position: idx + 1, of: n)
+            if prize > 0 {
+                clubs[cIdx].finances.balance += prize
+                clubs[cIdx].finances.transferBudget += prize / 2
+            }
+            guard standing.clubId == userClubId else { continue }
+            if prize > 0 { seasonLedger?.prizeMoney += prize }
+            let central = clubs[cIdx].finances.tvIncome
+            let place = "\(idx + 1)\(standingRankSuffix(idx + 1))"
+            addNews(
+                headline: prize > 0 ? "Merit Payment: \(Player.formatCurrency(prize))" : "League Money for the Season",
+                body: prize > 0
+                    ? "Finishing \(place) in the \(league.tier.displayName) earns \(Player.formatCurrency(prize)) in merit money, paid now the table is final. The league also pays \(Player.formatCurrency(central)) in central broadcast and commercial money, in monthly instalments from August to May, so the season is worth \(Player.formatCurrency(central + prize)) from the league in all."
+                    : "The \(league.tier.displayName) shares its money flatly, with no payment for league position. The club receives \(Player.formatCurrency(central)) in central money, in monthly instalments from August to May.",
+                category: .board,
+                sender: "League Committee"
+            )
+        }
+    }
+
     private func payEuropeanMoney(_ clubId: UUID, _ amount: Int) {
         guard amount > 0, let idx = clubs.firstIndex(where: { $0.id == clubId }) else { return }
         clubs[idx].finances.balance += amount
@@ -1467,14 +1567,11 @@ public final class GameState: Codable {
     private func payEuropeanParticipationFees() {
         for competition in europeanCompetitions {
             let prizes = EuropeanPrizes(competition.competition)
-            for id in competition.participantClubIds {
-                payEuropeanMoney(id, prizes.participation + prizes.valuePillar(reputation: club(withId: id)?.reputation ?? 60))
-            }
             if let uid = userClubId, competition.participantClubIds.contains(uid) {
                 let pillar = prizes.valuePillar(reputation: userClub?.reputation ?? 60)
                 addNews(
                     headline: "\(competition.competition.displayName) Draw",
-                    body: "We are in this season's \(competition.competition.displayName). UEFA pays a \(Player.formatCurrency(prizes.participation)) starting fee and \(Player.formatCurrency(pillar)) from its coefficient and TV-market pot, with \(Player.formatCurrency(prizes.win)) for every league-phase win and \(Player.formatCurrency(prizes.draw)) for a draw.",
+                    body: "We are in this season's \(competition.competition.displayName). UEFA pays a \(Player.formatCurrency(prizes.participation)) starting fee and \(Player.formatCurrency(pillar)) from its coefficient and TV-market pot when the league phase begins in September, with \(Player.formatCurrency(prizes.win)) for every league-phase win and \(Player.formatCurrency(prizes.draw)) for a draw.",
                     category: .general,
                     sender: competition.competition.displayName
                 )
@@ -5106,6 +5203,8 @@ public final class GameState: Codable {
         seedDomesticCups()
 
         pointsDeductions = [:]
+        meritPaidLeagues = []
+        centralInstalmentsPaid = 0
         if let club = userClub {
             seasonLedger = FinanceLedger(startingBalance: club.finances.balance)
         }
@@ -5604,12 +5703,13 @@ public final class GameState: Codable {
         for league in leagues {
             finalTables[league.tier] = standings(for: league)
         }
-        // Merit money is paid at the rates of the division the club played
-        // in, so record broadcast income before anyone changes division.
-        var broadcastIncomeThisSeason: [UUID: Int] = [:]
-        for club in clubs { broadcastIncomeThisSeason[club.id] = club.finances.tvIncome }
         // The record books: champions, world awards and the Hall of Fame.
         recordSeasonHistory(finalTables: finalTables)
+        // Anything the season still owes, before anyone changes division:
+        // the last TV instalments and the merit money of a league that
+        // finished without a week to pay it in.
+        payDueCentralInstalments(all: true)
+        for league in leagues { payLeagueMerit(league) }
 
         // Snapshot the user's campaign before promotions and relegations change
         // their leagueTier. `recordManagerSeason` needs the club/tier they
@@ -5783,35 +5883,6 @@ public final class GameState: Codable {
             let teams = finalTables.values.first { table in table.contains { $0.clubId == uid } }?.count ?? 20
             judgeSeasonObjective(position: review.position, teams: teams, promoted: promotedIds.contains(uid))
             ownerSeasonEndDepth(position: review.position, teams: teams, promoted: promotedIds.contains(uid), honours: honours)
-        }
-
-        // Merit money by final position, from each division's real
-        // distribution (`LeagueEconomy`): in the Premier League £2.66m a
-        // place, £53.1m to the champions. Divisions that share their money
-        // flatly (the EFL, MLS) pay none.
-        for (tier, table) in finalTables {
-            let economy = LeagueEconomy.of(tier)
-            let n = max(1, table.count)
-            for (idx, standing) in table.enumerated() {
-                guard let cIdx = clubs.firstIndex(where: { $0.id == standing.clubId }) else { continue }
-                let prize = economy.merit(position: idx + 1, of: n)
-                if prize > 0 {
-                    clubs[cIdx].finances.balance += prize
-                    clubs[cIdx].finances.transferBudget += prize / 2
-                }
-                guard standing.clubId == userClubId else { continue }
-                if prize > 0 { seasonLedger?.prizeMoney += prize }
-                let central = broadcastIncomeThisSeason[standing.clubId] ?? clubs[cIdx].finances.tvIncome
-                let place = "\(idx + 1)\(standingRankSuffix(idx + 1))"
-                addNews(
-                    headline: prize > 0 ? "Merit Payment: \(Player.formatCurrency(prize))" : "League Money for the Season",
-                    body: prize > 0
-                        ? "Finishing \(place) in the \(tier.displayName) earns \(Player.formatCurrency(prize)) in merit money. Through the season the league also paid \(Player.formatCurrency(central)) in central broadcast and commercial money, so the season was worth \(Player.formatCurrency(central + prize)) from the league in all."
-                        : "The \(tier.displayName) shares its money flatly, with no payment for league position. The club received \(Player.formatCurrency(central)) in central money through the season.",
-                    category: .board,
-                    sender: "League Committee"
-                )
-            }
         }
 
         if let uid = userClubId, gameMode == .createClub {
@@ -7033,6 +7104,8 @@ public final class GameState: Codable {
         case answeredPressFixtureIds
         case seasonLedger
         case pointsDeductions
+        case meritPaidLeagues
+        case centralInstalmentsPaid
         case pendingManagerRequest
         case pendingTakeover
         case pendingSponsorOffers
@@ -7098,6 +7171,8 @@ public final class GameState: Codable {
         try container.encode(answeredPressFixtureIds, forKey: .answeredPressFixtureIds)
         try container.encodeIfPresent(seasonLedger, forKey: .seasonLedger)
         try container.encode(pointsDeductions, forKey: .pointsDeductions)
+        try container.encode(meritPaidLeagues, forKey: .meritPaidLeagues)
+        try container.encode(centralInstalmentsPaid, forKey: .centralInstalmentsPaid)
         try container.encodeIfPresent(pendingManagerRequest, forKey: .pendingManagerRequest)
         try container.encodeIfPresent(pendingTakeover, forKey: .pendingTakeover)
         try container.encode(pendingSponsorOffers, forKey: .pendingSponsorOffers)
@@ -7164,6 +7239,11 @@ public final class GameState: Codable {
         self.answeredPressFixtureIds = try container.decodeIfPresent([UUID].self, forKey: .answeredPressFixtureIds) ?? []
         self.seasonLedger = try container.decodeIfPresent(FinanceLedger.self, forKey: .seasonLedger)
         self.pointsDeductions = try container.decodeIfPresent([UUID: Int].self, forKey: .pointsDeductions) ?? [:]
+        self.meritPaidLeagues = try container.decodeIfPresent(Set<String>.self, forKey: .meritPaidLeagues) ?? []
+        // Saves from before monthly instalments were paid TV money weekly up
+        // to their date: count the months already behind them as paid.
+        // (-1 until the season is read: see the end of this initialiser.)
+        self.centralInstalmentsPaid = try container.decodeIfPresent(Int.self, forKey: .centralInstalmentsPaid) ?? -1
         self.pendingManagerRequest = try container.decodeIfPresent(ManagerRequest.self, forKey: .pendingManagerRequest)
         self.pendingTakeover = try container.decodeIfPresent(TakeoverOffer.self, forKey: .pendingTakeover)
         self.pendingSponsorOffers = try container.decodeIfPresent([SponsorOffer].self, forKey: .pendingSponsorOffers) ?? []
@@ -7196,6 +7276,11 @@ public final class GameState: Codable {
         }
         // Older saves gave every club the same five named staff.
         for idx in self.clubs.indices { self.clubs[idx].replaceLegacyStaff() }
+        // Saves from before monthly instalments were paid TV money weekly up
+        // to their date: count the months already behind them as paid.
+        if centralInstalmentsPaid < 0 {
+            centralInstalmentsPaid = Self.centralInstalmentsDue(on: season.currentDate) - 1
+        }
     }
 }
 

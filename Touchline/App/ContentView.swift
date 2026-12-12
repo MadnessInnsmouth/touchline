@@ -3590,6 +3590,7 @@ public struct ContractRenewalView: View {
     @State private var wage: Double = 1_000
     @State private var years = 3
     @State private var signingBonus: Double = 0
+    @State private var primed = false
     @State private var outcomeMessage: String?
     @State private var showOutcome = false
     @State private var acceptedOffer = false
@@ -3602,22 +3603,22 @@ public struct ContractRenewalView: View {
 
     public var body: some View {
         NavigationStack {
-            Group {
-                if let lookup = lookup {
-                    form(for: lookup.player)
+            ScrollView {
+                if let player = lookup?.player {
+                    content(for: player)
                 } else {
                     ContentUnavailableView("Player Not Found", systemImage: "person.slash")
                 }
             }
-            .navigationTitle("Renew Contract")
+            .stadiumBackground()
+            .navigationTitle("New Contract")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
                 }
             }
-            .onAppear(perform: primeFields)
-            .alert("Contract Offer", isPresented: $showOutcome) {
+            .alert("Contract Signed", isPresented: $showOutcome) {
                 Button("OK") {
                     showOutcome = false
                     if acceptedOffer { dismiss() }
@@ -3626,97 +3627,114 @@ public struct ContractRenewalView: View {
                 Text(outcomeMessage ?? "")
             }
         }
-    }
-
-    private func form(for player: Player) -> some View {
-        Form {
-            Section(header: Text("Current Contract")) {
-                row("Weekly Wage", Player.formatCurrency(player.contract?.wage ?? 0))
-                row("Years Remaining", "\(player.contract?.yearsRemaining ?? 0)")
-                row("Expected Wage", "\(Player.formatCurrency(gameState.contractRenewalWage(for: player)))/w")
-            }
-
-            Section(header: Text("New Terms")) {
-                VStack(alignment: .leading) {
-                    Text("Weekly Wage: \(Player.formatCurrency(Int(wage)))/w")
-                    Slider(value: $wage, in: 500...wageUpperBound(for: player), step: 500)
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("New weekly wage")
-                .accessibilityValue("\(Player.formatCurrency(Int(wage))) per week")
-
-                Stepper("Contract Length: \(years) \(years == 1 ? "year" : "years")", value: $years, in: 1...5)
-
-                VStack(alignment: .leading) {
-                    Text("Signing-on Bonus: \(signingBonus == 0 ? "None" : Player.formatCurrency(Int(signingBonus)))")
-                    Slider(value: $signingBonus, in: 0...max(50_000, wageUpperBound(for: player) * 26), step: 10_000)
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Signing-on bonus")
-                .accessibilityValue(signingBonus == 0 ? "None" : Player.formatCurrency(Int(signingBonus)))
-                .accessibilityAdjustableAction { direction in
-                    switch direction {
-                    case .increment: signingBonus = min(max(50_000, wageUpperBound(for: player) * 26), signingBonus + 10_000)
-                    case .decrement: signingBonus = max(0, signingBonus - 10_000)
-                    @unknown default: break
-                    }
-                }
-                Text("He may take less than his expected wage if he is happy, not a regular, or a veteran offered security. A bonus, paid now, also lets you offer a lower wage.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-
-            if let answer = lastAnswer, !answer.accepted {
-                Section(header: Text("His Response")) {
-                    Text(answer.message)
-                    if let counter = answer.demandedWage {
-                        Button("Accept \(Player.formatCurrency(counter))/w") {
-                            wage = Double(counter)
-                            submit()
-                        }
-                        .accessibilityLabel("Accept his counter of \(Player.formatCurrency(counter)) a week")
-                    }
-                }
-            }
-
-            if let userClub = gameState.userClub {
-                Section(header: Text("Budget Check")) {
-                    row("Wage Headroom", "\(Player.formatCurrency(userClub.finances.weeklyWageSurplus))/w")
-                }
-            }
-
-            Section {
-                Button(action: submit) {
-                    Text("Offer Contract")
-                        .fontWeight(.bold)
-                        .frame(maxWidth: .infinity)
-                }
-                .accessibilityLabel("Offer \(player.fullName) a new contract")
-            }
+        // Set once, when the sheet opens: re-priming on every appearance
+        // threw away the manager's figures after the alert.
+        .onAppear {
+            guard !primed, let player = lookup?.player else { return }
+            primed = true
+            wage = Double(gameState.contractRenewalWage(for: player))
+            years = min(5, max(2, (player.contract?.yearsRemaining ?? 1) + 1))
         }
     }
 
-    private func row(_ label: String, _ value: String) -> some View {
-        HStack {
-            Text(label)
-            Spacer()
-            Text(value).fontWeight(.semibold)
+    private func content(for player: Player) -> some View {
+        let demand = gameState.contractRenewalWage(for: player)
+        let current = player.contract?.wage ?? 0
+        return VStack(spacing: 14) {
+            Text(player.fullName.uppercased())
+                .font(.gfDisplay(18))
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 8)
+                .background(Capsule().fill(Color.gfNavy))
+                .overlay(Capsule().stroke(Color.white, lineWidth: 2))
+                .accessibilityAddTraits(.isHeader)
+
+            HStack(spacing: 12) {
+                GFValuePill(title: "Now", value: "\(Player.formatCurrency(current))/w")
+                GFValuePill(title: "Years left", value: "\(player.contract?.yearsRemaining ?? 0)")
+                GFValuePill(title: "He asks", value: "\(Player.formatCurrency(demand))/w", tone: .good)
+            }
+
+            Text(hisMessage(player: player, demand: demand))
+                .font(.body)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+                .padding(14)
+                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.gfSurface))
+                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color.gfStroke))
+                .accessibilityAddTraits(.updatesFrequently)
+
+            VStack(spacing: 10) {
+                Text("WEEKLY WAGE").font(.gfLabel(14))
+                GFValueStepper(value: $wage, step: wageStep(demand), range: wageRange(player: player, demand: demand),
+                               label: "Weekly wage") { "\(Player.formatCurrency(Int($0)))/w" }
+                Text("CONTRACT").font(.gfLabel(14))
+                GFValueStepper(value: Binding(get: { Double(years) }, set: { years = Int($0) }),
+                               step: 1, range: 1...5, label: "Contract length") {
+                    "\(Int($0)) YEAR\(Int($0) == 1 ? "" : "S")"
+                }
+                Text("SIGNING-ON BONUS").font(.gfLabel(14))
+                GFValueStepper(value: $signingBonus, step: bonusStep(demand),
+                               range: 0...max(100_000, Double(demand) * 52), label: "Signing-on bonus") {
+                    Int($0) == 0 ? "NONE" : Player.formatCurrency(Int($0))
+                }
+                Text("A bonus is paid now and lets you offer a lower wage. Happy players, squad players and veterans offered security will take less than they ask.")
+                    .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                if let user = gameState.userClub {
+                    Text("Wage room \(Player.formatCurrency(user.finances.weeklyWageSurplus))/w (the board's recommendation)")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            .gfCard(padding: 14)
+
+            if let counter = lastAnswer?.demandedWage, lastAnswer?.accepted == false {
+                Button("Accept \(Player.formatCurrency(counter))/w") {
+                    wage = Double(counter)
+                    submit()
+                }
+                .buttonStyle(.gfSolid)
+                .padding(.horizontal, 40)
+                .accessibilityLabel("Accept his counter of \(Player.formatCurrency(counter)) a week")
+            }
+
+            Button("Offer Contract", action: submit)
+                .buttonStyle(.gfPrimary)
+                .padding(.horizontal, 40)
+                .accessibilityLabel("Offer \(player.fullName) \(Player.formatCurrency(Int(wage))) a week for \(years) \(years == 1 ? "year" : "years")")
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(label): \(value)")
+        .padding()
+        .padding(.bottom, 30)
     }
 
-    private func wageUpperBound(for player: Player) -> Double {
-        let demand = Double(gameState.contractRenewalWage(for: player))
-        let currentBased = max(Double(player.wage) * 4, 80_000)
-        return max(demand * 1.25, currentBased)
+    private func hisMessage(player: Player, demand: Int) -> String {
+        if let answer = lastAnswer, !answer.accepted { return answer.message }
+        let morale: String
+        switch player.morale {
+        case .delighted, .happy: morale = "He is happy here and wants to stay."
+        case .content: morale = "He is settled and open to staying."
+        case .unhappy: morale = "He is unhappy and will not come cheap."
+        case .furious: morale = "He is furious with the club. It will take a big offer."
+        }
+        return "\(morale) His agent is asking for \(Player.formatCurrency(demand)) a week."
     }
 
-    private func primeFields() {
-        guard let player = lookup?.player else { return }
-        wage = Double(gameState.contractRenewalWage(for: player))
-        let currentYears = player.contract?.yearsRemaining ?? 1
-        years = min(5, max(2, currentYears + 1))
+    /// Steps of about a twentieth of his demand, in round figures.
+    private func wageStep(_ demand: Int) -> Double {
+        let raw = Double(max(demand, 1_000)) / 20
+        let magnitude = pow(10, floor(log10(raw)))
+        return max(50, (raw / magnitude).rounded() * magnitude)
+    }
+
+    private func bonusStep(_ demand: Int) -> Double {
+        let raw = Double(max(demand, 1_000)) * 2
+        let magnitude = pow(10, floor(log10(raw)))
+        return max(1_000, (raw / magnitude).rounded() * magnitude)
+    }
+
+    /// Always contains his demand and any counter, with room above.
+    private func wageRange(player: Player, demand: Int) -> ClosedRange<Double> {
+        let top = max(Double(demand) * 1.6, Double(player.wage) * 2, 5_000)
+        return wageStep(demand)...top.rounded(.up)
     }
 
     private func submit() {
@@ -3730,9 +3748,65 @@ public struct ContractRenewalView: View {
             showOutcome = true
             try? SaveManager.shared.autoSave(gameState: gameState)
         } else {
-            // He countered: his answer and an Accept button appear in the form.
+            // His answer replaces the message box, with an Accept button.
             AccessibilityNotification.Announcement(result.message).post()
         }
+    }
+}
+
+/// "‹  £50.4K  ›": arrows nudge the value; VoiceOver swipes it up and down.
+struct GFValueStepper: View {
+    @Binding var value: Double
+    let step: Double
+    let range: ClosedRange<Double>
+    let label: String
+    let format: (Double) -> String
+
+    init(value: Binding<Double>, step: Double, range: ClosedRange<Double>, label: String,
+         format: @escaping (Double) -> String) {
+        _value = value
+        self.step = step
+        self.range = range
+        self.label = label
+        self.format = format
+    }
+
+    var body: some View {
+        HStack {
+            Button { nudge(-1) } label: {
+                Image(systemName: "chevron.left").font(.headline.weight(.bold)).frame(width: 44, height: 40)
+            }
+            .accessibilityHidden(true)
+            Text(format(value))
+                .font(.gfDisplay(20).monospacedDigit())
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 8)
+                .background(Capsule().fill(Color.gfNavy))
+                .overlay(Capsule().stroke(Color.white.opacity(0.3)))
+            Button { nudge(1) } label: {
+                Image(systemName: "chevron.right").font(.headline.weight(.bold)).frame(width: 44, height: 40)
+            }
+            .accessibilityHidden(true)
+        }
+        .foregroundStyle(.white)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+        .accessibilityValue(format(value))
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: nudge(1)
+            case .decrement: nudge(-1)
+            @unknown default: break
+            }
+        }
+    }
+
+    /// Moves to the next round step, so an odd figure (his counter) snaps
+    /// onto the grid instead of staying off it.
+    private func nudge(_ direction: Double) {
+        let next = direction > 0 ? (value / step).rounded(.down) * step + step
+                                 : (value / step).rounded(.up) * step - step
+        value = min(range.upperBound, max(range.lowerBound, next))
     }
 }
 

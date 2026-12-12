@@ -998,7 +998,8 @@ public struct ClubFinances: Codable, Hashable {
         isHomeMatchThisWeek: Bool = false,
         gateReceipts: Int = 0
     ) {
-        var weeklyIncome = weeklySponsorshipShare + weeklyTvShare + weeklyMerchandiseShare
+        // Central TV money comes in monthly instalments (`payDueCentralInstalments`).
+        var weeklyIncome = weeklySponsorshipShare + weeklyMerchandiseShare
         if isHomeMatchThisWeek {
             weeklyIncome += (gateReceipts > 0 ? gateReceipts : matchdayIncome)
         }

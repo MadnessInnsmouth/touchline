@@ -129,18 +129,18 @@ public struct MatchEngine {
         /// cards) of a high press, possession given away by long balls, and
         /// the way the instructions of a style compound one another over
         /// ninety minutes. Measured as actual minus projected goal
-        /// difference over 11,000 matched pairs in the top two English
-        /// divisions; without it the outlook oversold the pressing and
-        /// long-ball styles by up to a tenth of a goal a game.
+        /// difference over 8,000 matched pairs in the top two English
+        /// divisions; without it the outlook oversold the long-ball and
+        /// pressing styles by up to a tenth of a goal a game.
         static func styleCorrection(_ style: PlayStyle) -> Double {
             switch style {
             case .balanced: return 0
-            case .tikiTaka: return -0.068
-            case .gegenpress: return -0.079
-            case .counterAttack: return -0.023
-            case .wingPlay: return 0.018
-            case .routeOne: return -0.082
-            case .parkTheBus: return -0.043
+            case .tikiTaka: return -0.016
+            case .gegenpress: return -0.055
+            case .counterAttack: return -0.028
+            case .wingPlay: return 0.016
+            case .routeOne: return -0.092
+            case .parkTheBus: return -0.062
             }
         }
         static let xgMedian = 0.066
@@ -1051,7 +1051,7 @@ public struct MatchEngine {
 
     /// (chances made, chances conceded, exposure to counter-attacks)
     private static let mentalityEffects: [(make: Double, concede: Double, exposure: Double)] = [
-        (0.72, 0.78, 0.45), (0.86, 0.89, 0.72), (1.0, 1.0, 1.0), (1.12, 1.11, 1.35), (1.24, 1.25, 1.8)
+        (0.72, 0.765, 0.45), (0.86, 0.88, 0.72), (1.0, 1.0, 1.0), (1.12, 1.125, 1.35), (1.24, 1.27, 1.8)
     ]
 
     private static func softCap(_ ratio: Double, _ cap: Double) -> Double {
@@ -1282,7 +1282,7 @@ public struct MatchEngine {
         case .mixed: break
         case .long:
             let f = Fit.longBall(att, against: def)
-            shotMod *= 1.06 + 0.11 * f; xgShift += -0.07 + 0.12 * f; cornerMod *= 1.1
+            shotMod *= 1.08 + 0.11 * f; xgShift += -0.06 + 0.12 * f; cornerMod *= 1.1
         case .direct:
             let f = Fit.direct(att, against: def)
             shotMod *= 1.07 + 0.11 * f; xgShift += -0.05 + 0.13 * f; offsideMod *= 1.25
@@ -1290,7 +1290,7 @@ public struct MatchEngine {
         switch attTactics.width {
         case .wide:
             let f = Fit.wide(att, against: def)
-            shotMod *= 1.03 + 0.08 * f; xgShift += -0.04 + 0.09 * f; cornerMod *= 1.25
+            shotMod *= 1.015 + 0.08 * f; xgShift += -0.04 + 0.09 * f; cornerMod *= 1.25
         case .normal: break
         case .narrow:
             let f = Fit.narrow(att, against: def)
@@ -1299,7 +1299,7 @@ public struct MatchEngine {
         switch attTactics.tempo {
         case .fast:
             let f = Fit.fastTempo(att, against: def)
-            shotMod *= 1.08 + 0.08 * f; xgShift += -0.06 + 0.08 * f; offsideMod *= 1.2
+            shotMod *= 1.10 + 0.08 * f; xgShift += -0.045 + 0.08 * f; offsideMod *= 1.2
         case .normal: break
         case .slow:
             let f = Fit.slowTempo(att, against: def)
@@ -1408,7 +1408,7 @@ public struct MatchEngine {
 
         // Fouls by the side without the ball.
         var foulChance = Tuning.foulPerMinute
-        switch defTactics.pressing { case .low: foulChance *= 0.85; case .medium: break; case .high: foulChance *= 1.15 }
+        switch defTactics.pressing { case .low: foulChance *= 0.85; case .medium: break; case .high: foulChance *= 1.07 }
         foulChance += Double(config.derbyIntensity) * 0.03
         foulChance *= config.weather.foulFactor
         if Double.random(in: 0..<1) < foulChance {
