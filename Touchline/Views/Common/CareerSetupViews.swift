@@ -690,7 +690,7 @@ struct ClubJobBriefView: View {
     }
 
     private var factsGrid: some View {
-        let turnover = Club.annualTurnover(reputation: club.reputation, tier: club.leagueTier, capacity: club.stadiumCapacity)
+        let turnover = ClubFinances.annualTurnover(reputation: club.reputation, tier: club.leagueTier, capacity: club.stadiumCapacity)
         return LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
             SetupFact(title: "Squad strength", value: "\(info.squadRating)",
                       detail: "Average of the best eleven")
