@@ -124,6 +124,25 @@ public struct MatchEngine {
         /// The outlook's threat difference, measured over 6,000 simulated
         /// matches, converts to goal difference per game at about 1 : 11.
         static let outlookToGoals = 0.09
+        /// What each style costs in a real match beyond what the outlook's
+        /// three snapshots see: the extra fouls (and so set pieces and
+        /// cards) of a high press, possession given away by long balls, and
+        /// the way the instructions of a style compound one another over
+        /// ninety minutes. Measured as actual minus projected goal
+        /// difference over 11,000 matched pairs in the top two English
+        /// divisions; without it the outlook oversold the pressing and
+        /// long-ball styles by up to a tenth of a goal a game.
+        static func styleCorrection(_ style: PlayStyle) -> Double {
+            switch style {
+            case .balanced: return 0
+            case .tikiTaka: return -0.068
+            case .gegenpress: return -0.079
+            case .counterAttack: return -0.023
+            case .wingPlay: return 0.018
+            case .routeOne: return -0.082
+            case .parkTheBus: return -0.043
+            }
+        }
         static let xgMedian = 0.066
         static let xgSpread = 0.95
         static let blockRate = 0.23
@@ -996,7 +1015,10 @@ public struct MatchEngine {
         }
         let base = edge(.balanced)
         var outlook: [PlayStyle: Double] = [:]
-        for style in PlayStyle.allCases { outlook[style] = style == .balanced ? 0 : (edge(style) - base) * Tuning.outlookToGoals }
+        for style in PlayStyle.allCases where style != .balanced {
+            outlook[style] = (edge(style) - base) * Tuning.outlookToGoals + Tuning.styleCorrection(style)
+        }
+        outlook[.balanced] = 0
         return outlook
     }
 
