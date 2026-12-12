@@ -313,7 +313,9 @@ public final class SaveManager {
             pendingLock.unlock()
             try? write(next, to: .autoSave)
             // A copy outside the app, if the player has chosen a folder.
+            #if !os(Linux)   // the league server builds this file on Linux
             SaveBackup.shared.backUpSoon()
+            #endif
         }
     }
 

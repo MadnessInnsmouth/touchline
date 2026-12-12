@@ -19,7 +19,8 @@ let package = Package(
                 .product(name: "NIOCore", package: "swift-nio"),
             ],
             path: "Sources/TouchlineServer",
-            exclude: ["Game/Data/Resources"]
+            // SaveBackup uses Apple-only security-scoped bookmarks.
+            exclude: ["Game/Data/Resources", "Game/Persistence/SaveBackup.swift"]
         ),
         .testTarget(
             name: "TouchlineServerTests",
