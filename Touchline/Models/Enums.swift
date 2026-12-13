@@ -164,11 +164,14 @@ public enum Morale: String, Codable, CaseIterable, Identifiable, Hashable {
     /// Performance scaling multiplier applied during match simulation.
     public var performanceMultiplier: Double {
         switch self {
-        case .delighted: return 1.10
-        case .happy: return 1.05
+        // Confidence matters, but not more than ability: a furious squad
+        // used to play a third worse than a delighted one, and winning
+        // sides snowballed into 100-goal strikers.
+        case .delighted: return 1.04
+        case .happy: return 1.02
         case .content: return 1.00
-        case .unhappy: return 0.95
-        case .furious: return 0.85
+        case .unhappy: return 0.97
+        case .furious: return 0.93
         }
     }
     

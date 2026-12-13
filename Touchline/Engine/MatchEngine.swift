@@ -97,18 +97,20 @@ public struct MatchEngine {
     /// points better wins about 60% at home; a gulf of twenty still loses or
     /// draws about one match in ten.
     enum Tuning {
-        static let shotBase = 0.215
+        static let shotBase = 0.200
         static let shotExponent = 2.4
         static let possessionExponent = 3.6
         /// Soft caps (in log space) so huge mismatches stay football, not cricket.
-        static let threatCap = 0.30
+        static let threatCap = 0.23
         static let possessionCap = 1.1
         static let cornerPerMinute = 0.062
         static let foulPerMinute = 0.235
         static let cardPerFoul = 0.165
         static let straightRedPerFoul = 0.0018
         static let penaltyPerFoul = 0.0125
-        static let directFreeKickPerFoul = 0.19
+        /// About one and a half shots at goal from free kicks a game, as in the
+        /// top leagues (0.19 gave four, and a fifth of all goals).
+        static let directFreeKickPerFoul = 0.07
         static let offsidePerMinute = 0.042
         static let counterBase = 0.010
         static let homeAdvantage = 1.035
@@ -191,8 +193,8 @@ public struct MatchEngine {
             self.player = player
             self.slot = slot
             self.slotRating = MatchEngine.rating(of: player, in: slot)
-            let formModifier = 1.0 + ((player.averageForm - 6.5) * 0.02)
-            var c = min(1.08, max(0.92, formModifier))
+            let formModifier = 1.0 + ((player.averageForm - 6.5) * 0.012)
+            var c = min(1.04, max(0.96, formModifier))
             c *= player.morale.performanceMultiplier
             c *= 0.82 + min(100.0, max(0.0, player.matchFitness)) / 100.0 * 0.18
             c *= 0.92 + min(100.0, max(0.0, player.sharpness)) / 100.0 * 0.08
@@ -1198,7 +1200,7 @@ public struct MatchEngine {
             let base: Double = lead >= 4 ? 0.5 : lead == 3 ? 0.62 : 0.8
             let gulf = log(max(1, att.attack * 0.6 + att.midfield * 0.4) / max(1, def.defence * 0.7 + def.midfield * 0.3))
             let relief = min(1.0, max(0.0, (gulf - 0.1) / 0.3))
-            return base + (1.0 - base) * relief * 0.85
+            return base + (1.0 - base) * relief * 0.6
         }
         let margin = abs(state.home.goals - state.away.goals)
 
@@ -1444,7 +1446,7 @@ public struct MatchEngine {
         func weight(_ p: ActiveMatchPlayer) -> Double {
             let positionWeight: Double
             switch p.slot {
-            case .ST, .CF: positionWeight = 5
+            case .ST, .CF: positionWeight = 4.5
             case .LW, .RW, .CAM: positionWeight = 3
             case .LM, .RM, .CM: positionWeight = 1.5
             case .CDM: positionWeight = 0.7
@@ -1477,7 +1479,9 @@ public struct MatchEngine {
             switch p.slot {
             case .CAM, .LW, .RW: positionWeight = 3
             case .LM, .RM, .CM, .LWB, .RWB: positionWeight = 2
-            case .ST, .CF: positionWeight = 1.5
+            // Strikers lay goals off for each other too: a 30-goal forward
+            // usually has eight or ten assists, not one.
+            case .ST, .CF: positionWeight = 2.6
             case .LB, .RB, .CDM: positionWeight = 1
             case .CB: positionWeight = 0.3
             case .GK: positionWeight = 0
@@ -1718,7 +1722,9 @@ public struct MatchEngine {
         guard let takerIdx = onPitch.first(where: { attSide.active[$0].player.id == attackingClub.tactics.freeKickTaker })
                 ?? onPitch.max(by: { attSide.active[$0].player.attributes.freeKicks < attSide.active[$1].player.attributes.freeKicks }) else { return }
         let taker = attSide.active[takerIdx].player
-        let xg = min(0.26, max(0.05, 0.145 * Double(taker.attributes.freeKicks) / 70.0))
+        // Direct free kicks go in about one time in fourteen; the very best
+        // takers manage one in eight.
+        let xg = min(0.13, max(0.03, 0.075 * Double(taker.attributes.freeKicks) / 70.0))
         attSide.shots += 1
         attSide.xG += xg
         let keeperFactor = min(1.25, max(0.75, 1.0 - (keeper - 65.0) * 0.008))

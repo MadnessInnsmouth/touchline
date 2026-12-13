@@ -41,6 +41,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Faster weeks: simulating a week of matches takes about a quarter less
   time, and a new world is built in under half the time.
 - TSV Havelse's stadium name and capacity were corrupted in the data.
+- Realistic scoring. Matches average about 2.8 goals (they had crept up
+  to 3.7 over a season), top scorers finish on 30 to 45 in all competitions
+  instead of 50 to 100+, and five-goal thrashings are rare again:
+  - Free kicks: about one and a half shots a game with real conversion
+    (four a game had made them a fifth of all goals).
+  - Morale and form lift or sink a side by a few percent, not by a third,
+    so winning teams no longer snowball through a season.
+  - A gulf in quality, and a big lead, count for a little less, and there
+    are slightly fewer shots.
+  - Strikers take a slightly smaller share of the shots and set up more.
 - Money arrives when real clubs get it. Central TV money comes in ten
   monthly instalments from August to May; merit money the week the league's
   last round is played; the UEFA starting fee with the first league-phase
