@@ -3461,7 +3461,7 @@ public final class GameState: Codable {
             demand *= 1.0 + min(0.5, Double(seller.reputation - buyer.reputation) / 120.0)
         }
         demand *= Double.random(in: 0.95...1.15)
-        return max(500, Int(demand))
+        return max(player.isFemale ? 100 : 500, Int(demand))
     }
 
     // MARK: - Contract Renewals
@@ -3471,7 +3471,8 @@ public final class GameState: Codable {
     /// player actually judges the offer against.
     public func contractRenewalWage(for player: Player) -> Int {
         let reputation = userClub?.reputation ?? 70
-        let base = max(1_000, max(player.wage, player.value / 250))
+        // (Women's football pays far less: no £1,000-a-week floor there.)
+        let base = max(player.isFemale ? 150 : 1_000, max(player.wage, player.value / 250))
         var multiplier = 1.08
         if player.age <= 23, player.potential - player.overall >= 8 {
             multiplier += 0.07
@@ -3483,7 +3484,7 @@ public final class GameState: Codable {
             multiplier += 0.03
         }
         multiplier += Double(max(0, reputation - 60)) / 500.0
-        return max(500, Int(Double(base) * multiplier))
+        return max(player.isFemale ? 100 : 500, Int(Double(base) * multiplier))
     }
 
     /// Offers a new contract to a player already at the user's club. He has
