@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.0.0] - 2026-12-15
+
 - Women's football. Seven women's leagues with their real clubs and 380 real
   players: the Women's Super League and WSL 2, Liga F, the Frauen-Bundesliga,
   the Première Ligue, Serie A Women and the NWSL. Choose Men's or Women's
