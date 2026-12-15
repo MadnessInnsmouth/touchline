@@ -1,0 +1,151 @@
+{
+ "name": "1st Division",
+ "season": "2026-27",
+ "tier": 172,
+ "clubs": [
+  {
+   "name": "AaB",
+   "shortName": "AAB",
+   "stadium": "Aalborg Portland Park",
+   "stadiumCapacity": 13797,
+   "city": "Aalborg",
+   "primaryColor": "#E30613",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Bo Zinck",
+   "reputation": 44,
+   "players": []
+  },
+  {
+   "name": "Lyngby Boldklub",
+   "shortName": "LYN",
+   "stadium": "Lyngby Stadion",
+   "stadiumCapacity": 10000,
+   "city": "Kongens Lyngby",
+   "primaryColor": "#0033A0",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Andreas Bjelland",
+   "reputation": 42,
+   "players": []
+  },
+  {
+   "name": "AC Horsens",
+   "shortName": "HOR",
+   "stadium": "CASA Arena Horsens",
+   "stadiumCapacity": 10400,
+   "city": "Horsens",
+   "primaryColor": "#FFD100",
+   "secondaryColor": "#000000",
+   "manager": "Head Coach",
+   "reputation": 40,
+   "players": []
+  },
+  {
+   "name": "Esbjerg fB",
+   "shortName": "EFB",
+   "stadium": "Blue Water Arena",
+   "stadiumCapacity": 16942,
+   "city": "Esbjerg",
+   "primaryColor": "#0055A4",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Head Coach",
+   "reputation": 40,
+   "players": []
+  },
+  {
+   "name": "Kolding IF",
+   "shortName": "KIF",
+   "stadium": "Autocentralen Park",
+   "stadiumCapacity": 10000,
+   "city": "Kolding",
+   "primaryColor": "#0033A0",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Albert Rudé",
+   "reputation": 37,
+   "players": []
+  },
+  {
+   "name": "Hvidovre IF",
+   "shortName": "HVI",
+   "stadium": "Pro Ventilation Arena",
+   "stadiumCapacity": 12000,
+   "city": "Hvidovre",
+   "primaryColor": "#E30613",
+   "secondaryColor": "#0033A0",
+   "manager": "Head Coach",
+   "reputation": 37,
+   "players": []
+  },
+  {
+   "name": "Hobro IK",
+   "shortName": "HOB",
+   "stadium": "DS Arena",
+   "stadiumCapacity": 7500,
+   "city": "Hobro",
+   "primaryColor": "#FFD100",
+   "secondaryColor": "#0033A0",
+   "manager": "Head Coach",
+   "reputation": 36,
+   "players": []
+  },
+  {
+   "name": "HB Køge",
+   "shortName": "HBK",
+   "stadium": "Capelli Sport Stadion",
+   "stadiumCapacity": 4000,
+   "city": "Køge",
+   "primaryColor": "#1C1C1C",
+   "secondaryColor": "#0072CE",
+   "manager": "Head Coach",
+   "reputation": 36,
+   "players": []
+  },
+  {
+   "name": "B.93",
+   "shortName": "B93",
+   "stadium": "Østerbro Stadion",
+   "stadiumCapacity": 7000,
+   "city": "Copenhagen",
+   "primaryColor": "#FFFFFF",
+   "secondaryColor": "#0033A0",
+   "manager": "Head Coach",
+   "reputation": 33,
+   "players": []
+  },
+  {
+   "name": "Hillerød Fodbold",
+   "shortName": "HIL",
+   "stadium": "Hillerød Stadion",
+   "stadiumCapacity": 4000,
+   "city": "Hillerød",
+   "primaryColor": "#FFD100",
+   "secondaryColor": "#0033A0",
+   "manager": "Head Coach",
+   "reputation": 32,
+   "players": []
+  },
+  {
+   "name": "Aarhus Fremad",
+   "shortName": "AAF",
+   "stadium": "Riisvangen Stadion",
+   "stadiumCapacity": 3000,
+   "city": "Aarhus",
+   "primaryColor": "#000000",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Head Coach",
+   "reputation": 31,
+   "players": []
+  },
+  {
+   "name": "Middelfart Boldklub",
+   "shortName": "MID",
+   "stadium": "Middelfart Stadion",
+   "stadiumCapacity": 2000,
+   "city": "Middelfart",
+   "primaryColor": "#0033A0",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Head Coach",
+   "reputation": 30,
+   "players": []
+  }
+ ]
+}

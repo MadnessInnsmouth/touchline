@@ -96,6 +96,10 @@ public struct MatchSettings: Codable, Hashable {
     /// A live match stops when one of your players is hurt, so you choose
     /// his replacement.
     public var stopForInjuries: Bool
+    /// Matches in other leagues and cups are played in one quick step (the
+    /// manager's own league is always played in full). Off plays every
+    /// match in the world minute by minute, which is slower.
+    public var quickSimulateOtherLeagues: Bool
 
     public init(
         speed: Speed = .normal,
@@ -106,7 +110,8 @@ public struct MatchSettings: Codable, Hashable {
         animateCalendar: Bool = true,
         pauseCalendarForMail: Bool = true,
         stopForInjuries: Bool = true,
-        autoSelectMatchdayLineup: Bool = false
+        autoSelectMatchdayLineup: Bool = false,
+        quickSimulateOtherLeagues: Bool = true
     ) {
         self.speed = speed
         self.stopAtHalfTime = stopAtHalfTime
@@ -117,11 +122,12 @@ public struct MatchSettings: Codable, Hashable {
         self.pauseCalendarForMail = pauseCalendarForMail
         self.stopForInjuries = stopForInjuries
         self.autoSelectMatchdayLineup = autoSelectMatchdayLineup
+        self.quickSimulateOtherLeagues = quickSimulateOtherLeagues
     }
 
     private enum CodingKeys: String, CodingKey {
         case speed, stopAtHalfTime, autoSubTiming, autoSubAggression, assistantRotatesTiredPlayers, animateCalendar, pauseCalendarForMail
-        case stopForInjuries, controlVersion, autoSelectMatchdayLineup
+        case stopForInjuries, controlVersion, autoSelectMatchdayLineup, quickSimulateOtherLeagues
     }
 
     /// Version 2: the manager makes his own substitutions unless he hands
@@ -140,6 +146,7 @@ public struct MatchSettings: Codable, Hashable {
         try c.encode(animateCalendar, forKey: .animateCalendar)
         try c.encode(pauseCalendarForMail, forKey: .pauseCalendarForMail)
         try c.encode(stopForInjuries, forKey: .stopForInjuries)
+        try c.encode(quickSimulateOtherLeagues, forKey: .quickSimulateOtherLeagues)
         try c.encode(MatchSettings.currentControlVersion, forKey: .controlVersion)
     }
 
@@ -157,6 +164,7 @@ public struct MatchSettings: Codable, Hashable {
         animateCalendar = try c.decodeIfPresent(Bool.self, forKey: .animateCalendar) ?? true
         pauseCalendarForMail = try c.decodeIfPresent(Bool.self, forKey: .pauseCalendarForMail) ?? true
         stopForInjuries = try c.decodeIfPresent(Bool.self, forKey: .stopForInjuries) ?? true
+        quickSimulateOtherLeagues = try c.decodeIfPresent(Bool.self, forKey: .quickSimulateOtherLeagues) ?? true
         let version = try c.decodeIfPresent(Int.self, forKey: .controlVersion) ?? 1
         if version < MatchSettings.currentControlVersion {
             autoSubTiming = .off

@@ -1,0 +1,450 @@
+{
+ "name": "Première Ligue",
+ "season": "2026-27",
+ "tier": 351,
+ "clubs": [
+  {
+   "name": "OL Lyonnes",
+   "shortName": "OLL",
+   "stadium": "Groupama OL Training Center",
+   "stadiumCapacity": 1524,
+   "city": "Décines-Charpieu",
+   "primaryColor": "#FFFFFF",
+   "secondaryColor": "#1D428A",
+   "manager": "Jonatan Giráldez",
+   "reputation": 94,
+   "players": [
+    {
+     "firstName": "Christiane",
+     "lastName": "Endler",
+     "nationality": "Chile",
+     "age": 34,
+     "positions": [
+      "GK"
+     ],
+     "overall": 89,
+     "potential": 89,
+     "preferredFoot": "right",
+     "height": 182
+    },
+    {
+     "firstName": "Wendie",
+     "lastName": "Renard",
+     "nationality": "France",
+     "age": 35,
+     "positions": [
+      "CB"
+     ],
+     "overall": 86,
+     "potential": 86,
+     "preferredFoot": "right",
+     "height": 187
+    },
+    {
+     "firstName": "Griedge",
+     "lastName": "Mbock",
+     "nationality": "France",
+     "age": 30,
+     "positions": [
+      "CB"
+     ],
+     "overall": 83,
+     "potential": 83
+    },
+    {
+     "firstName": "Vanessa",
+     "lastName": "Gilles",
+     "nationality": "Canada",
+     "age": 29,
+     "positions": [
+      "CB"
+     ],
+     "overall": 82,
+     "potential": 82,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Tarciane",
+     "lastName": "Lima",
+     "nationality": "Brazil",
+     "age": 22,
+     "positions": [
+      "CB"
+     ],
+     "overall": 80,
+     "potential": 85
+    },
+    {
+     "firstName": "Selma",
+     "lastName": "Bacha",
+     "nationality": "France",
+     "age": 24,
+     "positions": [
+      "LB"
+     ],
+     "overall": 88,
+     "potential": 89,
+     "preferredFoot": "left",
+     "height": 162
+    },
+    {
+     "firstName": "Ingrid",
+     "lastName": "Syrstad Engen",
+     "nationality": "Norway",
+     "age": 27,
+     "positions": [
+      "CDM",
+      "CB"
+     ],
+     "overall": 82,
+     "potential": 82
+    },
+    {
+     "firstName": "Damaris",
+     "lastName": "Egurrola",
+     "nationality": "Netherlands",
+     "age": 25,
+     "positions": [
+      "CDM"
+     ],
+     "overall": 82,
+     "potential": 82
+    },
+    {
+     "firstName": "Lindsey",
+     "lastName": "Heaps",
+     "nationality": "United States",
+     "age": 31,
+     "positions": [
+      "CM"
+     ],
+     "overall": 87,
+     "potential": 87,
+     "preferredFoot": "right",
+     "height": 175
+    },
+    {
+     "firstName": "Melchie",
+     "lastName": "Dumornay",
+     "nationality": "Haiti",
+     "age": 21,
+     "positions": [
+      "CAM"
+     ],
+     "overall": 87,
+     "potential": 91,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Lily",
+     "lastName": "Yohannes",
+     "nationality": "United States",
+     "age": 18,
+     "positions": [
+      "CM"
+     ],
+     "overall": 77,
+     "potential": 89
+    },
+    {
+     "firstName": "Jule",
+     "lastName": "Brand",
+     "nationality": "Germany",
+     "age": 22,
+     "positions": [
+      "RW",
+      "LW"
+     ],
+     "overall": 85,
+     "potential": 89
+    },
+    {
+     "firstName": "Kadidiatou",
+     "lastName": "Diani",
+     "nationality": "France",
+     "age": 30,
+     "positions": [
+      "RW"
+     ],
+     "overall": 87,
+     "potential": 87,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Tabitha",
+     "lastName": "Chawinga",
+     "nationality": "Malawi",
+     "age": 29,
+     "positions": [
+      "LW",
+      "ST"
+     ],
+     "overall": 87,
+     "potential": 87,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Vicki",
+     "lastName": "Bećho",
+     "nationality": "France",
+     "age": 21,
+     "positions": [
+      "RW"
+     ],
+     "overall": 79,
+     "potential": 84
+    },
+    {
+     "firstName": "Marie-Antoinette",
+     "lastName": "Katoto",
+     "nationality": "France",
+     "age": 26,
+     "positions": [
+      "ST"
+     ],
+     "overall": 86,
+     "potential": 87,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Ada",
+     "lastName": "Hegerberg",
+     "nationality": "Norway",
+     "age": 30,
+     "positions": [
+      "ST"
+     ],
+     "overall": 85,
+     "potential": 85,
+     "preferredFoot": "right",
+     "height": 177
+    }
+   ]
+  },
+  {
+   "name": "Paris Saint-Germain Féminine",
+   "shortName": "PSG",
+   "stadium": "Stade Jean-Bouin",
+   "stadiumCapacity": 20000,
+   "city": "Paris",
+   "primaryColor": "#004170",
+   "secondaryColor": "#DA291C",
+   "manager": "Paulo César",
+   "reputation": 82,
+   "players": [
+    {
+     "firstName": "Katarzyna",
+     "lastName": "Kiedrzynek",
+     "nationality": "Poland",
+     "age": 34,
+     "positions": [
+      "GK"
+     ],
+     "overall": 82,
+     "potential": 82
+    },
+    {
+     "firstName": "Elisa",
+     "lastName": "De Almeida",
+     "nationality": "France",
+     "age": 27,
+     "positions": [
+      "CB"
+     ],
+     "overall": 82,
+     "potential": 82
+    },
+    {
+     "firstName": "Paulina",
+     "lastName": "Dudek",
+     "nationality": "Poland",
+     "age": 28,
+     "positions": [
+      "CB"
+     ],
+     "overall": 80,
+     "potential": 80
+    },
+    {
+     "firstName": "Sakina",
+     "lastName": "Karchaoui",
+     "nationality": "France",
+     "age": 29,
+     "positions": [
+      "LB",
+      "CM"
+     ],
+     "overall": 85,
+     "potential": 85,
+     "preferredFoot": "left"
+    },
+    {
+     "firstName": "Jade",
+     "lastName": "Le Guilly",
+     "nationality": "France",
+     "age": 22,
+     "positions": [
+      "LB"
+     ],
+     "overall": 77,
+     "potential": 80
+    },
+    {
+     "firstName": "Laurina",
+     "lastName": "Fazer",
+     "nationality": "France",
+     "age": 21,
+     "positions": [
+      "CM"
+     ],
+     "overall": 78,
+     "potential": 83
+    },
+    {
+     "firstName": "Romée",
+     "lastName": "Leuchter",
+     "nationality": "Netherlands",
+     "age": 24,
+     "positions": [
+      "ST"
+     ],
+     "overall": 79,
+     "potential": 81
+    }
+   ]
+  },
+  {
+   "name": "Paris FC Féminine",
+   "shortName": "PFC",
+   "stadium": "Stade Sébastien Charléty",
+   "stadiumCapacity": 20000,
+   "city": "Paris",
+   "primaryColor": "#1C2C5B",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Sandrine Soubeyrand",
+   "reputation": 70,
+   "players": [
+    {
+     "firstName": "Clara",
+     "lastName": "Mateo",
+     "nationality": "France",
+     "age": 27,
+     "positions": [
+      "CAM",
+      "ST"
+     ],
+     "overall": 81,
+     "potential": 81
+    }
+   ]
+  },
+  {
+   "name": "Dijon FCO Féminine",
+   "shortName": "DFC",
+   "stadium": "Stade des Poussots",
+   "stadiumCapacity": 1600,
+   "city": "Dijon",
+   "primaryColor": "#C8102E",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Pierre-Alain Picard",
+   "reputation": 55,
+   "players": []
+  },
+  {
+   "name": "FC Fleury 91 Féminine",
+   "shortName": "FLE",
+   "stadium": "Stade Robert-Bobin",
+   "stadiumCapacity": 18850,
+   "city": "Bondoufle",
+   "primaryColor": "#FDB913",
+   "secondaryColor": "#1C1C1C",
+   "manager": "Head Coach",
+   "reputation": 56,
+   "players": []
+  },
+  {
+   "name": "Montpellier HSC Féminine",
+   "shortName": "MHS",
+   "stadium": "Stade de Grammont",
+   "stadiumCapacity": 1500,
+   "city": "Montpellier",
+   "primaryColor": "#F58220",
+   "secondaryColor": "#00205B",
+   "manager": "Yannick Chandioux",
+   "reputation": 56,
+   "players": []
+  },
+  {
+   "name": "FC Nantes Féminine",
+   "shortName": "FCN",
+   "stadium": "Stade Marcel-Saupin",
+   "stadiumCapacity": 1500,
+   "city": "Nantes",
+   "primaryColor": "#FCD405",
+   "secondaryColor": "#00843D",
+   "manager": "Nicolas Chabot",
+   "reputation": 52,
+   "players": []
+  },
+  {
+   "name": "Le Havre AC Féminine",
+   "shortName": "HAC",
+   "stadium": "Stade Océane",
+   "stadiumCapacity": 25178,
+   "city": "Le Havre",
+   "primaryColor": "#87CEEB",
+   "secondaryColor": "#00205B",
+   "manager": "Thierry Uvenard",
+   "reputation": 50,
+   "players": []
+  },
+  {
+   "name": "RC Strasbourg Alsace Féminine",
+   "shortName": "RCS",
+   "stadium": "Stade de la Meinau",
+   "stadiumCapacity": 26109,
+   "city": "Strasbourg",
+   "primaryColor": "#009FE3",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Head Coach",
+   "reputation": 48,
+   "players": []
+  },
+  {
+   "name": "AS Saint-Étienne Féminine",
+   "shortName": "ASE",
+   "stadium": "Stade Aimé-Jacquet",
+   "stadiumCapacity": 1000,
+   "city": "L'Étrat",
+   "primaryColor": "#009A44",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Sébastien Joseph",
+   "reputation": 50,
+   "players": []
+  },
+  {
+   "name": "Olympique de Marseille Féminine",
+   "shortName": "OMA",
+   "stadium": "Stade Pierre-Delort",
+   "stadiumCapacity": 1500,
+   "city": "Marseille",
+   "primaryColor": "#FFFFFF",
+   "secondaryColor": "#2FAEE0",
+   "manager": "Corinne Diacre",
+   "reputation": 50,
+   "players": []
+  },
+  {
+   "name": "RC Lens Féminine",
+   "shortName": "RCL",
+   "stadium": "Stade Bollaert-Delelis",
+   "stadiumCapacity": 38223,
+   "city": "Lens",
+   "primaryColor": "#FFE600",
+   "secondaryColor": "#E30613",
+   "manager": "Head Coach",
+   "reputation": 48,
+   "players": []
+  }
+ ]
+}

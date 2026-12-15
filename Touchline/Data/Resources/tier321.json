@@ -1,0 +1,1912 @@
+{
+ "name": "Women's Super League",
+ "season": "2026-27",
+ "tier": 321,
+ "clubs": [
+  {
+   "name": "Arsenal Women",
+   "shortName": "ARS",
+   "stadium": "Emirates Stadium",
+   "stadiumCapacity": 60704,
+   "city": "London",
+   "primaryColor": "#EF0107",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Renée Slegers",
+   "reputation": 87,
+   "players": [
+    {
+     "firstName": "Daphne",
+     "lastName": "van Domselaar",
+     "nationality": "Netherlands",
+     "age": 25,
+     "positions": [
+      "GK"
+     ],
+     "overall": 85,
+     "potential": 87,
+     "preferredFoot": "right",
+     "height": 180
+    },
+    {
+     "firstName": "Anneke",
+     "lastName": "Borbe",
+     "nationality": "Germany",
+     "age": 24,
+     "positions": [
+      "GK"
+     ],
+     "overall": 76,
+     "potential": 80,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Emily",
+     "lastName": "Fox",
+     "nationality": "United States",
+     "age": 27,
+     "positions": [
+      "RB",
+      "LB"
+     ],
+     "overall": 85,
+     "potential": 86,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Leah",
+     "lastName": "Williamson",
+     "nationality": "England",
+     "age": 28,
+     "positions": [
+      "CB",
+      "CDM"
+     ],
+     "overall": 85,
+     "potential": 85,
+     "preferredFoot": "right",
+     "height": 170
+    },
+    {
+     "firstName": "Lotte",
+     "lastName": "Wubben-Moy",
+     "nationality": "England",
+     "age": 26,
+     "positions": [
+      "CB"
+     ],
+     "overall": 83,
+     "potential": 85
+    },
+    {
+     "firstName": "Steph",
+     "lastName": "Catley",
+     "nationality": "Australia",
+     "age": 31,
+     "positions": [
+      "CB",
+      "LB"
+     ],
+     "overall": 84,
+     "potential": 84,
+     "preferredFoot": "left",
+     "height": 170
+    },
+    {
+     "firstName": "Katie",
+     "lastName": "McCabe",
+     "nationality": "Republic of Ireland",
+     "age": 29,
+     "positions": [
+      "LB",
+      "LW"
+     ],
+     "overall": 85,
+     "potential": 85,
+     "preferredFoot": "left",
+     "height": 162
+    },
+    {
+     "firstName": "Laia",
+     "lastName": "Codina",
+     "nationality": "Spain",
+     "age": 25,
+     "positions": [
+      "CB"
+     ],
+     "overall": 80,
+     "potential": 83
+    },
+    {
+     "firstName": "Laura",
+     "lastName": "Wienroither",
+     "nationality": "Austria",
+     "age": 26,
+     "positions": [
+      "RB"
+     ],
+     "overall": 78,
+     "potential": 79
+    },
+    {
+     "firstName": "Smilla",
+     "lastName": "Holmberg",
+     "nationality": "Sweden",
+     "age": 19,
+     "positions": [
+      "RB"
+     ],
+     "overall": 74,
+     "potential": 85
+    },
+    {
+     "firstName": "Kim",
+     "lastName": "Little",
+     "nationality": "Scotland",
+     "age": 35,
+     "positions": [
+      "CM",
+      "CAM"
+     ],
+     "overall": 83,
+     "potential": 83,
+     "preferredFoot": "right",
+     "height": 163
+    },
+    {
+     "firstName": "Mariona",
+     "lastName": "Caldentey",
+     "nationality": "Spain",
+     "age": 29,
+     "positions": [
+      "CAM",
+      "LW"
+     ],
+     "overall": 89,
+     "potential": 89
+    },
+    {
+     "firstName": "Frida",
+     "lastName": "Maanum",
+     "nationality": "Norway",
+     "age": 26,
+     "positions": [
+      "CM",
+      "CAM"
+     ],
+     "overall": 84,
+     "potential": 85
+    },
+    {
+     "firstName": "Kyra",
+     "lastName": "Cooney-Cross",
+     "nationality": "Australia",
+     "age": 23,
+     "positions": [
+      "CM",
+      "CDM"
+     ],
+     "overall": 78,
+     "potential": 84
+    },
+    {
+     "firstName": "Victoria",
+     "lastName": "Pelova",
+     "nationality": "Netherlands",
+     "age": 26,
+     "positions": [
+      "CM",
+      "RW"
+     ],
+     "overall": 80,
+     "potential": 82
+    },
+    {
+     "firstName": "Beth",
+     "lastName": "Mead",
+     "nationality": "England",
+     "age": 30,
+     "positions": [
+      "RW"
+     ],
+     "overall": 85,
+     "potential": 85,
+     "preferredFoot": "right",
+     "height": 161
+    },
+    {
+     "firstName": "Chloe",
+     "lastName": "Kelly",
+     "nationality": "England",
+     "age": 27,
+     "positions": [
+      "LW",
+      "RW"
+     ],
+     "overall": 85,
+     "potential": 85,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Caitlin",
+     "lastName": "Foord",
+     "nationality": "Australia",
+     "age": 30,
+     "positions": [
+      "LW",
+      "ST"
+     ],
+     "overall": 84,
+     "potential": 84,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Olivia",
+     "lastName": "Smith",
+     "nationality": "Canada",
+     "age": 20,
+     "positions": [
+      "RW",
+      "ST"
+     ],
+     "overall": 80,
+     "potential": 88,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Alessia",
+     "lastName": "Russo",
+     "nationality": "England",
+     "age": 26,
+     "positions": [
+      "ST"
+     ],
+     "overall": 87,
+     "potential": 88,
+     "preferredFoot": "right",
+     "height": 172
+    },
+    {
+     "firstName": "Stina",
+     "lastName": "Blackstenius",
+     "nationality": "Sweden",
+     "age": 29,
+     "positions": [
+      "ST"
+     ],
+     "overall": 83,
+     "potential": 83,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Michelle",
+     "lastName": "Agyemang",
+     "nationality": "England",
+     "age": 19,
+     "positions": [
+      "ST"
+     ],
+     "overall": 72,
+     "potential": 84,
+     "preferredFoot": "right"
+    }
+   ]
+  },
+  {
+   "name": "Chelsea Women",
+   "shortName": "CHE",
+   "stadium": "Kingsmeadow",
+   "stadiumCapacity": 4850,
+   "city": "Kingston upon Thames",
+   "primaryColor": "#034694",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Sonia Bompastor",
+   "reputation": 92,
+   "players": [
+    {
+     "firstName": "Hannah",
+     "lastName": "Hampton",
+     "nationality": "England",
+     "age": 24,
+     "positions": [
+      "GK"
+     ],
+     "overall": 87,
+     "potential": 89,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Livia",
+     "lastName": "Peng",
+     "nationality": "Switzerland",
+     "age": 23,
+     "positions": [
+      "GK"
+     ],
+     "overall": 75,
+     "potential": 81
+    },
+    {
+     "firstName": "Lucy",
+     "lastName": "Bronze",
+     "nationality": "England",
+     "age": 33,
+     "positions": [
+      "RB"
+     ],
+     "overall": 86,
+     "potential": 86,
+     "preferredFoot": "right",
+     "height": 172
+    },
+    {
+     "firstName": "Ellie",
+     "lastName": "Carpenter",
+     "nationality": "Australia",
+     "age": 25,
+     "positions": [
+      "RB"
+     ],
+     "overall": 84,
+     "potential": 86,
+     "preferredFoot": "right",
+     "height": 157
+    },
+    {
+     "firstName": "Naomi",
+     "lastName": "Girma",
+     "nationality": "United States",
+     "age": 25,
+     "positions": [
+      "CB"
+     ],
+     "overall": 88,
+     "potential": 89,
+     "preferredFoot": "right",
+     "height": 170
+    },
+    {
+     "firstName": "Millie",
+     "lastName": "Bright",
+     "nationality": "England",
+     "age": 31,
+     "positions": [
+      "CB"
+     ],
+     "overall": 84,
+     "potential": 84,
+     "preferredFoot": "right",
+     "height": 173
+    },
+    {
+     "firstName": "Kadeisha",
+     "lastName": "Buchanan",
+     "nationality": "Canada",
+     "age": 29,
+     "positions": [
+      "CB"
+     ],
+     "overall": 84,
+     "potential": 84,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Nathalie",
+     "lastName": "Björn",
+     "nationality": "Sweden",
+     "age": 28,
+     "positions": [
+      "CB",
+      "RB"
+     ],
+     "overall": 83,
+     "potential": 83,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Veerle",
+     "lastName": "Buurman",
+     "nationality": "Netherlands",
+     "age": 19,
+     "positions": [
+      "CB"
+     ],
+     "overall": 74,
+     "potential": 86,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Niamh",
+     "lastName": "Charles",
+     "nationality": "England",
+     "age": 26,
+     "positions": [
+      "LB",
+      "LWB"
+     ],
+     "overall": 82,
+     "potential": 83,
+     "preferredFoot": "left"
+    },
+    {
+     "firstName": "Ashley",
+     "lastName": "Lawrence",
+     "nationality": "Canada",
+     "age": 30,
+     "positions": [
+      "LB",
+      "RB"
+     ],
+     "overall": 82,
+     "potential": 82,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Keira",
+     "lastName": "Walsh",
+     "nationality": "England",
+     "age": 28,
+     "positions": [
+      "CDM"
+     ],
+     "overall": 86,
+     "potential": 86,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Sjoeke",
+     "lastName": "Nüsken",
+     "nationality": "Germany",
+     "age": 24,
+     "positions": [
+      "CM",
+      "CDM"
+     ],
+     "overall": 85,
+     "potential": 87,
+     "preferredFoot": "right",
+     "height": 175
+    },
+    {
+     "firstName": "Erin",
+     "lastName": "Cuthbert",
+     "nationality": "Scotland",
+     "age": 27,
+     "positions": [
+      "CM"
+     ],
+     "overall": 84,
+     "potential": 84,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Wieke",
+     "lastName": "Kaptein",
+     "nationality": "Netherlands",
+     "age": 19,
+     "positions": [
+      "CM"
+     ],
+     "overall": 78,
+     "potential": 87,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Lauren",
+     "lastName": "James",
+     "nationality": "England",
+     "age": 23,
+     "positions": [
+      "RW",
+      "CAM"
+     ],
+     "overall": 87,
+     "potential": 90,
+     "preferredFoot": "right",
+     "height": 175
+    },
+    {
+     "firstName": "Guro",
+     "lastName": "Reiten",
+     "nationality": "Norway",
+     "age": 31,
+     "positions": [
+      "LW"
+     ],
+     "overall": 86,
+     "potential": 86,
+     "preferredFoot": "left"
+    },
+    {
+     "firstName": "Sandy",
+     "lastName": "Baltimore",
+     "nationality": "France",
+     "age": 25,
+     "positions": [
+      "LW"
+     ],
+     "overall": 84,
+     "potential": 85,
+     "preferredFoot": "left"
+    },
+    {
+     "firstName": "Johanna",
+     "lastName": "Rytting Kaneryd",
+     "nationality": "Sweden",
+     "age": 28,
+     "positions": [
+      "RW"
+     ],
+     "overall": 84,
+     "potential": 84,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Alyssa",
+     "lastName": "Thompson",
+     "nationality": "United States",
+     "age": 20,
+     "positions": [
+      "RW",
+      "LW"
+     ],
+     "overall": 80,
+     "potential": 88,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Catarina",
+     "lastName": "Macario",
+     "nationality": "United States",
+     "age": 25,
+     "positions": [
+      "CAM",
+      "ST"
+     ],
+     "overall": 86,
+     "potential": 88,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Mayra",
+     "lastName": "Ramírez",
+     "nationality": "Colombia",
+     "age": 26,
+     "positions": [
+      "ST"
+     ],
+     "overall": 85,
+     "potential": 86,
+     "preferredFoot": "right",
+     "height": 178
+    },
+    {
+     "firstName": "Sam",
+     "lastName": "Kerr",
+     "nationality": "Australia",
+     "age": 31,
+     "positions": [
+      "ST"
+     ],
+     "overall": 85,
+     "potential": 85,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Aggie",
+     "lastName": "Beever-Jones",
+     "nationality": "England",
+     "age": 22,
+     "positions": [
+      "ST"
+     ],
+     "overall": 79,
+     "potential": 86,
+     "preferredFoot": "right"
+    }
+   ]
+  },
+  {
+   "name": "Manchester City Women",
+   "shortName": "MCI",
+   "stadium": "Joie Stadium",
+   "stadiumCapacity": 7000,
+   "city": "Manchester",
+   "primaryColor": "#6CABDD",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Andrée Jeglertz",
+   "reputation": 86,
+   "players": [
+    {
+     "firstName": "Ayaka",
+     "lastName": "Yamashita",
+     "nationality": "Japan",
+     "age": 29,
+     "positions": [
+      "GK"
+     ],
+     "overall": 84,
+     "potential": 84
+    },
+    {
+     "firstName": "Khiara",
+     "lastName": "Keating",
+     "nationality": "England",
+     "age": 21,
+     "positions": [
+      "GK"
+     ],
+     "overall": 80,
+     "potential": 86,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Alex",
+     "lastName": "Greenwood",
+     "nationality": "England",
+     "age": 31,
+     "positions": [
+      "CB",
+      "LB"
+     ],
+     "overall": 86,
+     "potential": 86,
+     "preferredFoot": "left"
+    },
+    {
+     "firstName": "Kerstin",
+     "lastName": "Casparij",
+     "nationality": "Netherlands",
+     "age": 24,
+     "positions": [
+      "RB"
+     ],
+     "overall": 80,
+     "potential": 83,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Rebecca",
+     "lastName": "Knaak",
+     "nationality": "Germany",
+     "age": 29,
+     "positions": [
+      "CB"
+     ],
+     "overall": 79,
+     "potential": 79
+    },
+    {
+     "firstName": "Yui",
+     "lastName": "Hasegawa",
+     "nationality": "Japan",
+     "age": 28,
+     "positions": [
+      "CDM",
+      "CM"
+     ],
+     "overall": 87,
+     "potential": 87,
+     "preferredFoot": "right",
+     "height": 157
+    },
+    {
+     "firstName": "Grace",
+     "lastName": "Clinton",
+     "nationality": "England",
+     "age": 22,
+     "positions": [
+      "CAM",
+      "CM"
+     ],
+     "overall": 82,
+     "potential": 88,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Sydney",
+     "lastName": "Lohmann",
+     "nationality": "Germany",
+     "age": 25,
+     "positions": [
+      "CM"
+     ],
+     "overall": 81,
+     "potential": 82
+    },
+    {
+     "firstName": "Laura",
+     "lastName": "Blindkilde Brown",
+     "nationality": "Denmark",
+     "age": 21,
+     "positions": [
+      "CM"
+     ],
+     "overall": 74,
+     "potential": 82
+    },
+    {
+     "firstName": "Jess",
+     "lastName": "Park",
+     "nationality": "England",
+     "age": 23,
+     "positions": [
+      "CAM",
+      "RW"
+     ],
+     "overall": 79,
+     "potential": 84
+    },
+    {
+     "firstName": "Lauren",
+     "lastName": "Hemp",
+     "nationality": "England",
+     "age": 24,
+     "positions": [
+      "LW"
+     ],
+     "overall": 86,
+     "potential": 88
+    },
+    {
+     "firstName": "Kerolin",
+     "lastName": "Nicoli",
+     "nationality": "Brazil",
+     "age": 25,
+     "positions": [
+      "LW",
+      "CAM"
+     ],
+     "overall": 82,
+     "potential": 84
+    },
+    {
+     "firstName": "Aoba",
+     "lastName": "Fujino",
+     "nationality": "Japan",
+     "age": 21,
+     "positions": [
+      "RW"
+     ],
+     "overall": 80,
+     "potential": 86
+    },
+    {
+     "firstName": "Mary",
+     "lastName": "Fowler",
+     "nationality": "Australia",
+     "age": 22,
+     "positions": [
+      "ST",
+      "CAM"
+     ],
+     "overall": 81,
+     "potential": 86
+    },
+    {
+     "firstName": "Vivianne",
+     "lastName": "Miedema",
+     "nationality": "Netherlands",
+     "age": 29,
+     "positions": [
+      "ST",
+      "CAM"
+     ],
+     "overall": 86,
+     "potential": 86,
+     "preferredFoot": "right",
+     "height": 175
+    },
+    {
+     "firstName": "Khadija",
+     "lastName": "Shaw",
+     "nationality": "Jamaica",
+     "age": 28,
+     "positions": [
+      "ST"
+     ],
+     "overall": 88,
+     "potential": 88,
+     "preferredFoot": "left",
+     "height": 180
+    }
+   ]
+  },
+  {
+   "name": "Manchester United Women",
+   "shortName": "MUN",
+   "stadium": "Leigh Sports Village",
+   "stadiumCapacity": 12000,
+   "city": "Leigh",
+   "primaryColor": "#DA291C",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Marc Skinner",
+   "reputation": 80,
+   "players": [
+    {
+     "firstName": "Phallon",
+     "lastName": "Tullis-Joyce",
+     "nationality": "United States",
+     "age": 28,
+     "positions": [
+      "GK"
+     ],
+     "overall": 81,
+     "potential": 81
+    },
+    {
+     "firstName": "Maya",
+     "lastName": "Le Tissier",
+     "nationality": "England",
+     "age": 23,
+     "positions": [
+      "CB"
+     ],
+     "overall": 83,
+     "potential": 86,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Millie",
+     "lastName": "Turner",
+     "nationality": "England",
+     "age": 29,
+     "positions": [
+      "CB"
+     ],
+     "overall": 79,
+     "potential": 79
+    },
+    {
+     "firstName": "Dominique",
+     "lastName": "Janssen",
+     "nationality": "Netherlands",
+     "age": 30,
+     "positions": [
+      "CB",
+      "LB"
+     ],
+     "overall": 81,
+     "potential": 81,
+     "preferredFoot": "left"
+    },
+    {
+     "firstName": "Gabby",
+     "lastName": "George",
+     "nationality": "England",
+     "age": 28,
+     "positions": [
+      "LB",
+      "CB"
+     ],
+     "overall": 78,
+     "potential": 78
+    },
+    {
+     "firstName": "Jayde",
+     "lastName": "Riviere",
+     "nationality": "Canada",
+     "age": 24,
+     "positions": [
+      "RB"
+     ],
+     "overall": 78,
+     "potential": 80
+    },
+    {
+     "firstName": "Hinata",
+     "lastName": "Miyazawa",
+     "nationality": "Japan",
+     "age": 25,
+     "positions": [
+      "CM",
+      "CAM"
+     ],
+     "overall": 81,
+     "potential": 82
+    },
+    {
+     "firstName": "Julia",
+     "lastName": "Zigiotti Olme",
+     "nationality": "Sweden",
+     "age": 27,
+     "positions": [
+      "CM",
+      "CDM"
+     ],
+     "overall": 81,
+     "potential": 81
+    },
+    {
+     "firstName": "Lisa",
+     "lastName": "Naalsund",
+     "nationality": "Norway",
+     "age": 24,
+     "positions": [
+      "CM"
+     ],
+     "overall": 76,
+     "potential": 79
+    },
+    {
+     "firstName": "Ella",
+     "lastName": "Toone",
+     "nationality": "England",
+     "age": 25,
+     "positions": [
+      "CAM"
+     ],
+     "overall": 84,
+     "potential": 85,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Elisabeth",
+     "lastName": "Terland",
+     "nationality": "Norway",
+     "age": 24,
+     "positions": [
+      "ST"
+     ],
+     "overall": 80,
+     "potential": 83
+    },
+    {
+     "firstName": "Melvine",
+     "lastName": "Malard",
+     "nationality": "France",
+     "age": 25,
+     "positions": [
+      "ST",
+      "LW"
+     ],
+     "overall": 81,
+     "potential": 82
+    },
+    {
+     "firstName": "Celin",
+     "lastName": "Bizet",
+     "nationality": "Norway",
+     "age": 23,
+     "positions": [
+      "RW"
+     ],
+     "overall": 78,
+     "potential": 82
+    },
+    {
+     "firstName": "Leah",
+     "lastName": "Galton",
+     "nationality": "England",
+     "age": 31,
+     "positions": [
+      "LW"
+     ],
+     "overall": 80,
+     "potential": 80,
+     "preferredFoot": "left"
+    },
+    {
+     "firstName": "Fridolina",
+     "lastName": "Rolfö",
+     "nationality": "Sweden",
+     "age": 31,
+     "positions": [
+      "LW",
+      "LB"
+     ],
+     "overall": 83,
+     "potential": 83,
+     "preferredFoot": "left"
+    }
+   ]
+  },
+  {
+   "name": "Aston Villa Women",
+   "shortName": "AVL",
+   "stadium": "Villa Park",
+   "stadiumCapacity": 42640,
+   "city": "Birmingham",
+   "primaryColor": "#670E36",
+   "secondaryColor": "#95BFE5",
+   "manager": "Natalia Arroyo",
+   "reputation": 62,
+   "players": [
+    {
+     "firstName": "Sabrina",
+     "lastName": "D'Angelo",
+     "nationality": "Canada",
+     "age": 32,
+     "positions": [
+      "GK"
+     ],
+     "overall": 76,
+     "potential": 76
+    },
+    {
+     "firstName": "Lynn",
+     "lastName": "Wilms",
+     "nationality": "Netherlands",
+     "age": 24,
+     "positions": [
+      "RB"
+     ],
+     "overall": 78,
+     "potential": 80
+    },
+    {
+     "firstName": "Noelle",
+     "lastName": "Maritz",
+     "nationality": "Switzerland",
+     "age": 29,
+     "positions": [
+      "RB",
+      "CB"
+     ],
+     "overall": 75,
+     "potential": 75
+    },
+    {
+     "firstName": "Anna",
+     "lastName": "Patten",
+     "nationality": "Republic of Ireland",
+     "age": 26,
+     "positions": [
+      "CB"
+     ],
+     "overall": 74,
+     "potential": 75
+    },
+    {
+     "firstName": "Lucy",
+     "lastName": "Parker",
+     "nationality": "England",
+     "age": 27,
+     "positions": [
+      "CB"
+     ],
+     "overall": 74,
+     "potential": 74
+    },
+    {
+     "firstName": "Jordan",
+     "lastName": "Nobbs",
+     "nationality": "England",
+     "age": 32,
+     "positions": [
+      "CM"
+     ],
+     "overall": 75,
+     "potential": 75
+    },
+    {
+     "firstName": "Kirsty",
+     "lastName": "Hanson",
+     "nationality": "Scotland",
+     "age": 27,
+     "positions": [
+      "RW"
+     ],
+     "overall": 76,
+     "potential": 76
+    },
+    {
+     "firstName": "Ebony",
+     "lastName": "Salmon",
+     "nationality": "England",
+     "age": 24,
+     "positions": [
+      "ST"
+     ],
+     "overall": 76,
+     "potential": 78
+    },
+    {
+     "firstName": "Adriana",
+     "lastName": "Leon",
+     "nationality": "Canada",
+     "age": 32,
+     "positions": [
+      "ST"
+     ],
+     "overall": 74,
+     "potential": 74
+    },
+    {
+     "firstName": "Rachel",
+     "lastName": "Daly",
+     "nationality": "England",
+     "age": 33,
+     "positions": [
+      "ST",
+      "CB"
+     ],
+     "overall": 81,
+     "potential": 81,
+     "preferredFoot": "right"
+    }
+   ]
+  },
+  {
+   "name": "Brighton & Hove Albion Women",
+   "shortName": "BHA",
+   "stadium": "Broadfield Stadium",
+   "stadiumCapacity": 6134,
+   "city": "Crawley",
+   "primaryColor": "#0057B8",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Dario Vidošić",
+   "reputation": 60,
+   "players": [
+    {
+     "firstName": "Chiamaka",
+     "lastName": "Nnadozie",
+     "nationality": "Nigeria",
+     "age": 24,
+     "positions": [
+      "GK"
+     ],
+     "overall": 80,
+     "potential": 82
+    },
+    {
+     "firstName": "Sophie",
+     "lastName": "Baggaley",
+     "nationality": "England",
+     "age": 28,
+     "positions": [
+      "GK"
+     ],
+     "overall": 74,
+     "potential": 74
+    },
+    {
+     "firstName": "Maelys",
+     "lastName": "Mpomé",
+     "nationality": "France",
+     "age": 22,
+     "positions": [
+      "CB"
+     ],
+     "overall": 74,
+     "potential": 78
+    },
+    {
+     "firstName": "Moeka",
+     "lastName": "Minami",
+     "nationality": "Japan",
+     "age": 26,
+     "positions": [
+      "CB"
+     ],
+     "overall": 76,
+     "potential": 76
+    },
+    {
+     "firstName": "Manuela",
+     "lastName": "Vanegas",
+     "nationality": "Colombia",
+     "age": 24,
+     "positions": [
+      "CB"
+     ],
+     "overall": 74,
+     "potential": 76
+    },
+    {
+     "firstName": "Poppy",
+     "lastName": "Pattinson",
+     "nationality": "England",
+     "age": 25,
+     "positions": [
+      "LB"
+     ],
+     "overall": 72,
+     "potential": 74
+    },
+    {
+     "firstName": "Jelena",
+     "lastName": "Čanković",
+     "nationality": "Serbia",
+     "age": 30,
+     "positions": [
+      "CM"
+     ],
+     "overall": 76,
+     "potential": 76
+    },
+    {
+     "firstName": "Fran",
+     "lastName": "Kirby",
+     "nationality": "England",
+     "age": 32,
+     "positions": [
+      "CAM"
+     ],
+     "overall": 80,
+     "potential": 80,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Kiko",
+     "lastName": "Seike",
+     "nationality": "Japan",
+     "age": 28,
+     "positions": [
+      "RW",
+      "CAM"
+     ],
+     "overall": 76,
+     "potential": 76
+    },
+    {
+     "firstName": "Carla",
+     "lastName": "Camacho",
+     "nationality": "Spain",
+     "age": 20,
+     "positions": [
+      "LW"
+     ],
+     "overall": 72,
+     "potential": 80
+    }
+   ]
+  },
+  {
+   "name": "Everton Women",
+   "shortName": "EVE",
+   "stadium": "Goodison Park",
+   "stadiumCapacity": 39414,
+   "city": "Liverpool",
+   "primaryColor": "#003399",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Brian Sørensen",
+   "reputation": 58,
+   "players": [
+    {
+     "firstName": "Courtney",
+     "lastName": "Brosnan",
+     "nationality": "Republic of Ireland",
+     "age": 29,
+     "positions": [
+      "GK"
+     ],
+     "overall": 75,
+     "potential": 75
+    },
+    {
+     "firstName": "Megan",
+     "lastName": "Finnigan",
+     "nationality": "England",
+     "age": 27,
+     "positions": [
+      "CB"
+     ],
+     "overall": 72,
+     "potential": 72
+    },
+    {
+     "firstName": "Honoka",
+     "lastName": "Hayashi",
+     "nationality": "Japan",
+     "age": 27,
+     "positions": [
+      "CDM"
+     ],
+     "overall": 77,
+     "potential": 77
+    },
+    {
+     "firstName": "Justine",
+     "lastName": "Vanhaevermaet",
+     "nationality": "Belgium",
+     "age": 33,
+     "positions": [
+      "CM"
+     ],
+     "overall": 74,
+     "potential": 74
+    },
+    {
+     "firstName": "Karoline",
+     "lastName": "Olesen",
+     "nationality": "Denmark",
+     "age": 24,
+     "positions": [
+      "CM"
+     ],
+     "overall": 73,
+     "potential": 76
+    },
+    {
+     "firstName": "Katja",
+     "lastName": "Snoeijs",
+     "nationality": "Netherlands",
+     "age": 28,
+     "positions": [
+      "ST"
+     ],
+     "overall": 75,
+     "potential": 75
+    },
+    {
+     "firstName": "Inma",
+     "lastName": "Gabarro",
+     "nationality": "Spain",
+     "age": 22,
+     "positions": [
+      "ST"
+     ],
+     "overall": 73,
+     "potential": 78
+    }
+   ]
+  },
+  {
+   "name": "Leicester City Women",
+   "shortName": "LEI",
+   "stadium": "King Power Stadium",
+   "stadiumCapacity": 32259,
+   "city": "Leicester",
+   "primaryColor": "#003090",
+   "secondaryColor": "#FDBE11",
+   "manager": "Rick Passmoor",
+   "reputation": 50,
+   "players": [
+    {
+     "firstName": "Janina",
+     "lastName": "Leitzig",
+     "nationality": "Germany",
+     "age": 26,
+     "positions": [
+      "GK"
+     ],
+     "overall": 73,
+     "potential": 74
+    },
+    {
+     "firstName": "Sophie",
+     "lastName": "Howard",
+     "nationality": "Scotland",
+     "age": 31,
+     "positions": [
+      "CB"
+     ],
+     "overall": 71,
+     "potential": 71
+    },
+    {
+     "firstName": "Janice",
+     "lastName": "Cayman",
+     "nationality": "Belgium",
+     "age": 36,
+     "positions": [
+      "CM",
+      "LB"
+     ],
+     "overall": 72,
+     "potential": 72
+    },
+    {
+     "firstName": "Ruby",
+     "lastName": "Mace",
+     "nationality": "England",
+     "age": 22,
+     "positions": [
+      "CM"
+     ],
+     "overall": 70,
+     "potential": 76
+    },
+    {
+     "firstName": "Celeste",
+     "lastName": "Boureille",
+     "nationality": "United States",
+     "age": 31,
+     "positions": [
+      "CM"
+     ],
+     "overall": 72,
+     "potential": 72
+    },
+    {
+     "firstName": "Deanne",
+     "lastName": "Rose",
+     "nationality": "Canada",
+     "age": 26,
+     "positions": [
+      "RW"
+     ],
+     "overall": 72,
+     "potential": 73
+    },
+    {
+     "firstName": "Hannah",
+     "lastName": "Cain",
+     "nationality": "England",
+     "age": 26,
+     "positions": [
+      "ST"
+     ],
+     "overall": 71,
+     "potential": 72
+    }
+   ]
+  },
+  {
+   "name": "Liverpool Women",
+   "shortName": "LIV",
+   "stadium": "St Helens Stadium",
+   "stadiumCapacity": 18000,
+   "city": "St Helens",
+   "primaryColor": "#C8102E",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Gareth Taylor",
+   "reputation": 62,
+   "players": [
+    {
+     "firstName": "Rachael",
+     "lastName": "Laws",
+     "nationality": "England",
+     "age": 34,
+     "positions": [
+      "GK"
+     ],
+     "overall": 73,
+     "potential": 73
+    },
+    {
+     "firstName": "Teagan",
+     "lastName": "Micah",
+     "nationality": "Australia",
+     "age": 27,
+     "positions": [
+      "GK"
+     ],
+     "overall": 73,
+     "potential": 73
+    },
+    {
+     "firstName": "Gemma",
+     "lastName": "Bonner",
+     "nationality": "England",
+     "age": 34,
+     "positions": [
+      "CB"
+     ],
+     "overall": 73,
+     "potential": 73
+    },
+    {
+     "firstName": "Jenna",
+     "lastName": "Clark",
+     "nationality": "Scotland",
+     "age": 24,
+     "positions": [
+      "CB"
+     ],
+     "overall": 72,
+     "potential": 75
+    },
+    {
+     "firstName": "Grace",
+     "lastName": "Fisk",
+     "nationality": "England",
+     "age": 27,
+     "positions": [
+      "CB"
+     ],
+     "overall": 72,
+     "potential": 72
+    },
+    {
+     "firstName": "Taylor",
+     "lastName": "Hinds",
+     "nationality": "England",
+     "age": 26,
+     "positions": [
+      "LB"
+     ],
+     "overall": 74,
+     "potential": 75
+    },
+    {
+     "firstName": "Fuka",
+     "lastName": "Nagano",
+     "nationality": "Japan",
+     "age": 26,
+     "positions": [
+      "CM",
+      "CDM"
+     ],
+     "overall": 78,
+     "potential": 78
+    },
+    {
+     "firstName": "Marie",
+     "lastName": "Höbinger",
+     "nationality": "Austria",
+     "age": 24,
+     "positions": [
+      "CM"
+     ],
+     "overall": 77,
+     "potential": 79
+    },
+    {
+     "firstName": "Ceri",
+     "lastName": "Holland",
+     "nationality": "Wales",
+     "age": 27,
+     "positions": [
+      "CM"
+     ],
+     "overall": 74,
+     "potential": 74
+    },
+    {
+     "firstName": "Yana",
+     "lastName": "Daniëls",
+     "nationality": "Belgium",
+     "age": 33,
+     "positions": [
+      "LB",
+      "LW"
+     ],
+     "overall": 71,
+     "potential": 71
+    },
+    {
+     "firstName": "Mia",
+     "lastName": "Enderby",
+     "nationality": "England",
+     "age": 20,
+     "positions": [
+      "LW"
+     ],
+     "overall": 70,
+     "potential": 78
+    },
+    {
+     "firstName": "Sophie",
+     "lastName": "Román Haug",
+     "nationality": "Norway",
+     "age": 26,
+     "positions": [
+      "ST"
+     ],
+     "overall": 76,
+     "potential": 76
+    }
+   ]
+  },
+  {
+   "name": "London City Lionesses",
+   "shortName": "LCL",
+   "stadium": "Hayes Lane",
+   "stadiumCapacity": 6000,
+   "city": "Bromley",
+   "primaryColor": "#000000",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Jocelyn Prêcheur",
+   "reputation": 50,
+   "players": [
+    {
+     "firstName": "Elena",
+     "lastName": "Linari",
+     "nationality": "Italy",
+     "age": 31,
+     "positions": [
+      "CB"
+     ],
+     "overall": 78,
+     "potential": 78
+    },
+    {
+     "firstName": "Jana",
+     "lastName": "Fernández",
+     "nationality": "Spain",
+     "age": 23,
+     "positions": [
+      "CB",
+      "RB"
+     ],
+     "overall": 79,
+     "potential": 82
+    },
+    {
+     "firstName": "Alanna",
+     "lastName": "Kennedy",
+     "nationality": "Australia",
+     "age": 30,
+     "positions": [
+      "CB",
+      "CDM"
+     ],
+     "overall": 77,
+     "potential": 77
+    },
+    {
+     "firstName": "Katie",
+     "lastName": "Zelem",
+     "nationality": "England",
+     "age": 29,
+     "positions": [
+      "CM"
+     ],
+     "overall": 74,
+     "potential": 74
+    },
+    {
+     "firstName": "Nikita",
+     "lastName": "Parris",
+     "nationality": "England",
+     "age": 31,
+     "positions": [
+      "ST",
+      "RW"
+     ],
+     "overall": 77,
+     "potential": 77
+    }
+   ]
+  },
+  {
+   "name": "Tottenham Hotspur Women",
+   "shortName": "TOT",
+   "stadium": "Brisbane Road",
+   "stadiumCapacity": 9271,
+   "city": "London",
+   "primaryColor": "#FFFFFF",
+   "secondaryColor": "#132257",
+   "manager": "Martin Ho",
+   "reputation": 58,
+   "players": [
+    {
+     "firstName": "Becky",
+     "lastName": "Spencer",
+     "nationality": "Jamaica",
+     "age": 34,
+     "positions": [
+      "GK"
+     ],
+     "overall": 72,
+     "potential": 72
+    },
+    {
+     "firstName": "Amanda",
+     "lastName": "Nildén",
+     "nationality": "Sweden",
+     "age": 26,
+     "positions": [
+      "LB"
+     ],
+     "overall": 75,
+     "potential": 75
+    },
+    {
+     "firstName": "Ashleigh",
+     "lastName": "Neville",
+     "nationality": "England",
+     "age": 32,
+     "positions": [
+      "RB"
+     ],
+     "overall": 72,
+     "potential": 72
+    },
+    {
+     "firstName": "Molly",
+     "lastName": "Bartrip",
+     "nationality": "England",
+     "age": 29,
+     "positions": [
+      "CB"
+     ],
+     "overall": 73,
+     "potential": 73
+    },
+    {
+     "firstName": "Clare",
+     "lastName": "Hunt",
+     "nationality": "Australia",
+     "age": 26,
+     "positions": [
+      "CB"
+     ],
+     "overall": 76,
+     "potential": 77
+    },
+    {
+     "firstName": "Luana",
+     "lastName": "Bühler",
+     "nationality": "Switzerland",
+     "age": 29,
+     "positions": [
+      "CB"
+     ],
+     "overall": 74,
+     "potential": 74
+    },
+    {
+     "firstName": "Toko",
+     "lastName": "Koga",
+     "nationality": "Japan",
+     "age": 19,
+     "positions": [
+      "CB"
+     ],
+     "overall": 70,
+     "potential": 82
+    },
+    {
+     "firstName": "Drew",
+     "lastName": "Spence",
+     "nationality": "Jamaica",
+     "age": 32,
+     "positions": [
+      "CM"
+     ],
+     "overall": 73,
+     "potential": 73
+    },
+    {
+     "firstName": "Eveliina",
+     "lastName": "Summanen",
+     "nationality": "Finland",
+     "age": 27,
+     "positions": [
+      "CM"
+     ],
+     "overall": 75,
+     "potential": 75
+    },
+    {
+     "firstName": "Olga",
+     "lastName": "Ahtinen",
+     "nationality": "Finland",
+     "age": 28,
+     "positions": [
+      "CM"
+     ],
+     "overall": 73,
+     "potential": 73
+    },
+    {
+     "firstName": "Olivia",
+     "lastName": "Holdt",
+     "nationality": "Denmark",
+     "age": 23,
+     "positions": [
+      "CAM"
+     ],
+     "overall": 72,
+     "potential": 76
+    },
+    {
+     "firstName": "Matilda",
+     "lastName": "Vinberg",
+     "nationality": "Sweden",
+     "age": 22,
+     "positions": [
+      "RW"
+     ],
+     "overall": 73,
+     "potential": 78
+    },
+    {
+     "firstName": "Jessica",
+     "lastName": "Naz",
+     "nationality": "England",
+     "age": 25,
+     "positions": [
+      "RW"
+     ],
+     "overall": 71,
+     "potential": 72
+    },
+    {
+     "firstName": "Martha",
+     "lastName": "Thomas",
+     "nationality": "Scotland",
+     "age": 29,
+     "positions": [
+      "ST"
+     ],
+     "overall": 74,
+     "potential": 74
+    }
+   ]
+  },
+  {
+   "name": "West Ham United Women",
+   "shortName": "WHU",
+   "stadium": "Chigwell Construction Stadium",
+   "stadiumCapacity": 6078,
+   "city": "Dagenham",
+   "primaryColor": "#7A263A",
+   "secondaryColor": "#1BB1E7",
+   "manager": "Rehanne Skinner",
+   "reputation": 54,
+   "players": [
+    {
+     "firstName": "Kinga",
+     "lastName": "Szemik",
+     "nationality": "Poland",
+     "age": 21,
+     "positions": [
+      "GK"
+     ],
+     "overall": 73,
+     "potential": 80
+    },
+    {
+     "firstName": "Amber",
+     "lastName": "Tysiak",
+     "nationality": "Belgium",
+     "age": 25,
+     "positions": [
+      "CB"
+     ],
+     "overall": 73,
+     "potential": 75
+    },
+    {
+     "firstName": "Kirsty",
+     "lastName": "Smith",
+     "nationality": "Scotland",
+     "age": 30,
+     "positions": [
+      "RB"
+     ],
+     "overall": 70,
+     "potential": 70
+    },
+    {
+     "firstName": "Seraina",
+     "lastName": "Piubel",
+     "nationality": "Switzerland",
+     "age": 24,
+     "positions": [
+      "CAM"
+     ],
+     "overall": 73,
+     "potential": 75
+    },
+    {
+     "firstName": "Riko",
+     "lastName": "Ueki",
+     "nationality": "Japan",
+     "age": 26,
+     "positions": [
+      "ST"
+     ],
+     "overall": 76,
+     "potential": 76
+    },
+    {
+     "firstName": "Viviane",
+     "lastName": "Asseyi",
+     "nationality": "France",
+     "age": 31,
+     "positions": [
+      "LW",
+      "ST"
+     ],
+     "overall": 75,
+     "potential": 75
+    },
+    {
+     "firstName": "Shekiera",
+     "lastName": "Martinez",
+     "nationality": "Germany",
+     "age": 24,
+     "positions": [
+      "ST"
+     ],
+     "overall": 72,
+     "potential": 75
+    }
+   ]
+  }
+ ]
+}

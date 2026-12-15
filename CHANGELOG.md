@@ -7,6 +7,46 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Women's football. Seven women's leagues with their real clubs and 380 real
+  players: the Women's Super League and WSL 2, Liga F, the Frauen-Bundesliga,
+  the Première Ligue, Serie A Women and the NWSL. Choose Men's or Women's
+  when you pick a club. Women's clubs sign only women, with their own
+  wages (a fraction of the men's game: WSL minimum about £770 a week),
+  transfer fees (the record is about £1m), cups (the Women's FA Cup, Copa
+  de la Reina and more), prize money, Player of the Year and Golden Boot.
+  Commentary, press conferences and news say "she" and "her".
+- About 30 more divisions and 470 more clubs: second and third tiers in
+  Spain, Italy, France, Portugal, Belgium, Scotland, Austria, Croatia, the
+  Czech Republic, Denmark, Greece, Norway, Poland, Romania, Russia, Serbia,
+  Sweden, Ukraine, Argentina, Brazil, Mexico, the United States, Japan,
+  South Korea and Saudi Arabia, which are back in the world. Reserve sides
+  (Benfica B, Jong Genk, Real Madrid Castilla) can never be promoted into
+  their parent club's division.
+- Continue is much faster. Matches outside your own league are played by a
+  quick simulation measured against the full engine (same goals, results,
+  ratings, cards and injuries), choosing each AI side's lineup no longer
+  re-rates every player thousands of times, and title races are only
+  checked once they can be decided. A week takes about half the time it
+  did with half as many clubs. The "working" card only appears for steps
+  that take a while. (Settings: Quick Results in Other Leagues.)
+- A real ageing curve. Players peak from about 26 to 29 and decline from
+  30, faster after 33; a player's ceiling stops rising at 29; from 82
+  ratings move only in the summer and by a point (two after a great
+  season). The number of 90-rated players stays steady instead of
+  quintupling in three seasons.
+- Club finances: wage bills are kept in line with what each club earns (small
+  clubs in good leagues started on two to five times their revenue), and
+  most owners cover their club's losses each summer, as real owners do.
+- Injuries happen at about twice the old rate, closer to the real game.
+- Transfers: agents take about 8% of a fee (eight weeks' wages on a free),
+  as in real deals. The transfer search is faster and goes deeper: filters
+  for wage, potential, country, division, contract length, foot and height,
+  "would start for us", sorting by potential, wage and contract, one-tap
+  searches (Bargains, Wonderkids, Expiring, Free Agents, Loan Targets,
+  Would Start) and each player's value, wage, contract and potential in the
+  list.
+- Promotion and relegation balance at every level of every pyramid.
+
 - Real-world money. Every top flight pays its own central TV money and merit
   money, sized from the clubs' published accounts: 12th in the Premier League
   is worth about £24m in merit on top of roughly £106m in central money, not

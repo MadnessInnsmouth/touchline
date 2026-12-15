@@ -100,6 +100,12 @@ public enum DomesticCups {
         case .southKorea: return "Korea Cup"
         case .mexico: return "Copa MX"
         case .unitedStates: return "U.S. Open Cup"
+        case .englandWomen: return "Women's FA Cup"
+        case .spainWomen: return "Copa de la Reina"
+        case .germanyWomen: return "DFB-Pokal Frauen"
+        case .franceWomen: return "Coupe de France Féminine"
+        case .italyWomen: return "Coppa Italia Women"
+        case .unitedStatesWomen: return "NWSL Challenge Cup"
         default: return "\(country.displayName) Cup"
         }
     }
@@ -108,6 +114,7 @@ public enum DomesticCups {
     public static func leagueCup(for country: LeagueCountry) -> (name: String, levels: ClosedRange<Int>)? {
         switch country {
         case .england: return ("EFL Cup", 1...4)
+        case .englandWomen: return ("Women's League Cup", 1...2)
         case .scotland: return ("Scottish League Cup", 1...4)
         case .portugal: return ("Taça da Liga", 1...2)
         case .japan: return ("J.League Cup", 1...3)

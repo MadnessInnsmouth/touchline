@@ -33,14 +33,23 @@ extension GameState {
     /// too).
     func checkClinches() {
         let higherTiers = Set(leagues.map(\.tier))
-        for league in leagues {
-            let fixtures = season.fixtures.filter { $0.competition == league.name && $0.cupRound == nil }
-            guard !fixtures.isEmpty, fixtures.contains(where: \.isPlayed) else { continue }
-            var remaining: [UUID: Int] = [:]
-            for f in fixtures where !f.isPlayed {
-                remaining[f.homeClubId, default: 0] += 1
-                remaining[f.awayClubId, default: 0] += 1
+        // Each league's fixtures in one pass (filtering all of them for each
+        // league compared every fixture's competition name sixty times over).
+        var byLeague: [String: (played: Bool, remaining: [UUID: Int])] = [:]
+        for f in season.fixtures where f.cupRound == nil && !f.isEuropean {
+            var entry = byLeague[f.competition] ?? (false, [:])
+            if f.isPlayed { entry.played = true } else {
+                entry.remaining[f.homeClubId, default: 0] += 1
+                entry.remaining[f.awayClubId, default: 0] += 1
             }
+            byLeague[f.competition] = entry
+        }
+        for league in leagues {
+            guard let entry = byLeague[league.name], entry.played else { continue }
+            let remaining = entry.remaining
+            // With a dozen games left for everyone nothing can be decided yet
+            // (a title would need a 36-point lead): skip building the table.
+            if let fewest = remaining.values.min(), fewest > 12, remaining.count == league.clubIds.count { continue }
             let table = standings(for: league)
             guard table.count >= 2 else { continue }
             func ceiling(_ row: LeagueStanding) -> Int { row.points + 3 * (remaining[row.clubId] ?? 0) }
@@ -55,10 +64,13 @@ extension GameState {
             // Automatic promotion: no one outside the places can catch you.
             let tier = league.tier
             if !tier.isTopFlight, let up = tier.higherTier, higherTiers.contains(up) {
-                let places = min(tier.autoPromotionCount, table.count - 1)
+                // Reserve sides cannot be promoted, so they neither clinch
+                // promotion nor block it.
+                let eligible = table.filter { !(club(withId: $0.clubId)?.isReserveSide ?? false) }
+                let places = min(tier.autoPromotionCount, eligible.count - 1)
                 if places > 0 {
-                    let bestChaser = table.dropFirst(places).map(ceiling).max() ?? 0
-                    for row in table.prefix(places) where row.points > bestChaser {
+                    let bestChaser = eligible.dropFirst(places).map(ceiling).max() ?? 0
+                    for row in eligible.prefix(places) where row.points > bestChaser {
                         clinch(.promotion, clubId: row.clubId, league: league, gamesLeft: remaining[row.clubId] ?? 0,
                                toLeague: leagues.first { $0.tier == up }?.name ?? up.displayName)
                     }

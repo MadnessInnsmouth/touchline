@@ -2,25 +2,17 @@
 //  WorldScope.swift
 //  Touchline
 //
-//  Which countries' club football is in the game. Club leagues are European
-//  plus North America; Australia, Asia, Africa and South America have no
-//  club leagues, though their national teams still play in international
-//  tournaments (their squads are stored with the national teams, not drawn
-//  from club squads).
+//  Which countries' club football is in the game: every country with
+//  league data, Europe, the Americas, Asia and Australia. Matches outside
+//  the manager's own league are played by the quick simulation, which is
+//  what makes a world this size affordable.
 //
 
 import Foundation
 
 extension LeagueCountry {
     /// Whether this country's club leagues are part of the world.
-    public var hasClubLeagues: Bool {
-        switch self {
-        case .argentina, .brazil, .australia, .japan, .southKorea, .saudiArabia:
-            return false
-        default:
-            return true
-        }
-    }
+    public var hasClubLeagues: Bool { true }
 }
 
 extension GameState {

@@ -1,0 +1,643 @@
+{
+ "name": "Liga F",
+ "season": "2026-27",
+ "tier": 331,
+ "clubs": [
+  {
+   "name": "FC Barcelona Femení",
+   "shortName": "BAR",
+   "stadium": "Estadi Johan Cruyff",
+   "stadiumCapacity": 6000,
+   "city": "Barcelona",
+   "primaryColor": "#A50044",
+   "secondaryColor": "#004D98",
+   "manager": "Pere Romeu",
+   "reputation": 95,
+   "players": [
+    {
+     "firstName": "Cata",
+     "lastName": "Coll",
+     "nationality": "Spain",
+     "age": 24,
+     "positions": [
+      "GK"
+     ],
+     "overall": 86,
+     "potential": 89,
+     "preferredFoot": "right",
+     "height": 170
+    },
+    {
+     "firstName": "Gemma",
+     "lastName": "Font",
+     "nationality": "Spain",
+     "age": 25,
+     "positions": [
+      "GK"
+     ],
+     "overall": 75,
+     "potential": 77
+    },
+    {
+     "firstName": "Ona",
+     "lastName": "Batlle",
+     "nationality": "Spain",
+     "age": 26,
+     "positions": [
+      "RB"
+     ],
+     "overall": 87,
+     "potential": 88,
+     "preferredFoot": "right",
+     "height": 163
+    },
+    {
+     "firstName": "Irene",
+     "lastName": "Paredes",
+     "nationality": "Spain",
+     "age": 34,
+     "positions": [
+      "CB"
+     ],
+     "overall": 86,
+     "potential": 86,
+     "preferredFoot": "right",
+     "height": 177
+    },
+    {
+     "firstName": "Mapi",
+     "lastName": "León",
+     "nationality": "Spain",
+     "age": 30,
+     "positions": [
+      "CB"
+     ],
+     "overall": 87,
+     "potential": 87,
+     "preferredFoot": "left",
+     "height": 168
+    },
+    {
+     "firstName": "Laia",
+     "lastName": "Aleixandri",
+     "nationality": "Spain",
+     "age": 24,
+     "positions": [
+      "CB",
+      "CDM"
+     ],
+     "overall": 84,
+     "potential": 86,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Esmee",
+     "lastName": "Brugts",
+     "nationality": "Netherlands",
+     "age": 22,
+     "positions": [
+      "LB",
+      "LW"
+     ],
+     "overall": 82,
+     "potential": 87,
+     "preferredFoot": "left"
+    },
+    {
+     "firstName": "Patri",
+     "lastName": "Guijarro",
+     "nationality": "Spain",
+     "age": 27,
+     "positions": [
+      "CDM"
+     ],
+     "overall": 88,
+     "potential": 88,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Aitana",
+     "lastName": "Bonmatí",
+     "nationality": "Spain",
+     "age": 27,
+     "positions": [
+      "CM",
+      "CAM"
+     ],
+     "overall": 91,
+     "potential": 91,
+     "preferredFoot": "right",
+     "height": 161
+    },
+    {
+     "firstName": "Alexia",
+     "lastName": "Putellas",
+     "nationality": "Spain",
+     "age": 31,
+     "positions": [
+      "CAM",
+      "CM"
+     ],
+     "overall": 88,
+     "potential": 88,
+     "preferredFoot": "left",
+     "height": 173
+    },
+    {
+     "firstName": "Sydney",
+     "lastName": "Schertenleib",
+     "nationality": "Switzerland",
+     "age": 18,
+     "positions": [
+      "CM"
+     ],
+     "overall": 75,
+     "potential": 88
+    },
+    {
+     "firstName": "Clara",
+     "lastName": "Serrajordi",
+     "nationality": "Spain",
+     "age": 18,
+     "positions": [
+      "CM"
+     ],
+     "overall": 70,
+     "potential": 85
+    },
+    {
+     "firstName": "Vicky",
+     "lastName": "López",
+     "nationality": "Spain",
+     "age": 19,
+     "positions": [
+      "CAM",
+      "LW"
+     ],
+     "overall": 82,
+     "potential": 90
+    },
+    {
+     "firstName": "Kika",
+     "lastName": "Nazareth",
+     "nationality": "Portugal",
+     "age": 22,
+     "positions": [
+      "CAM"
+     ],
+     "overall": 80,
+     "potential": 86,
+     "preferredFoot": "left"
+    },
+    {
+     "firstName": "Caroline",
+     "lastName": "Graham Hansen",
+     "nationality": "Norway",
+     "age": 30,
+     "positions": [
+      "RW"
+     ],
+     "overall": 90,
+     "potential": 90,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Salma",
+     "lastName": "Paralluelo",
+     "nationality": "Spain",
+     "age": 21,
+     "positions": [
+      "LW",
+      "ST"
+     ],
+     "overall": 87,
+     "potential": 91,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Ewa",
+     "lastName": "Pajor",
+     "nationality": "Poland",
+     "age": 28,
+     "positions": [
+      "ST"
+     ],
+     "overall": 89,
+     "potential": 89,
+     "preferredFoot": "right",
+     "height": 166
+    },
+    {
+     "firstName": "Clàudia",
+     "lastName": "Pina",
+     "nationality": "Spain",
+     "age": 23,
+     "positions": [
+      "ST",
+      "CAM"
+     ],
+     "overall": 86,
+     "potential": 88
+    }
+   ]
+  },
+  {
+   "name": "Real Madrid Femenino",
+   "shortName": "RMA",
+   "stadium": "Estadio Alfredo Di Stéfano",
+   "stadiumCapacity": 6000,
+   "city": "Madrid",
+   "primaryColor": "#FFFFFF",
+   "secondaryColor": "#FEBE10",
+   "manager": "Pau Quesada",
+   "reputation": 82,
+   "players": [
+    {
+     "firstName": "Misa",
+     "lastName": "Rodríguez",
+     "nationality": "Spain",
+     "age": 26,
+     "positions": [
+      "GK"
+     ],
+     "overall": 82,
+     "potential": 83
+    },
+    {
+     "firstName": "Merle",
+     "lastName": "Frohms",
+     "nationality": "Germany",
+     "age": 30,
+     "positions": [
+      "GK"
+     ],
+     "overall": 82,
+     "potential": 82
+    },
+    {
+     "firstName": "Oihane",
+     "lastName": "Hernández",
+     "nationality": "Spain",
+     "age": 25,
+     "positions": [
+      "RB"
+     ],
+     "overall": 81,
+     "potential": 82
+    },
+    {
+     "firstName": "María",
+     "lastName": "Méndez",
+     "nationality": "Spain",
+     "age": 24,
+     "positions": [
+      "CB"
+     ],
+     "overall": 83,
+     "potential": 85
+    },
+    {
+     "firstName": "Maëlle",
+     "lastName": "Lakrar",
+     "nationality": "France",
+     "age": 25,
+     "positions": [
+      "CB"
+     ],
+     "overall": 83,
+     "potential": 84
+    },
+    {
+     "firstName": "Olga",
+     "lastName": "Carmona",
+     "nationality": "Spain",
+     "age": 25,
+     "positions": [
+      "LB"
+     ],
+     "overall": 85,
+     "potential": 86,
+     "preferredFoot": "left"
+    },
+    {
+     "firstName": "Teresa",
+     "lastName": "Abelleira",
+     "nationality": "Spain",
+     "age": 25,
+     "positions": [
+      "CM",
+      "CDM"
+     ],
+     "overall": 86,
+     "potential": 87,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Melanie",
+     "lastName": "Leupolz",
+     "nationality": "Germany",
+     "age": 31,
+     "positions": [
+      "CM"
+     ],
+     "overall": 82,
+     "potential": 82
+    },
+    {
+     "firstName": "Filippa",
+     "lastName": "Angeldahl",
+     "nationality": "Sweden",
+     "age": 28,
+     "positions": [
+      "CM"
+     ],
+     "overall": 83,
+     "potential": 83
+    },
+    {
+     "firstName": "Caroline",
+     "lastName": "Weir",
+     "nationality": "Scotland",
+     "age": 30,
+     "positions": [
+      "CAM"
+     ],
+     "overall": 86,
+     "potential": 86,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Linda",
+     "lastName": "Caicedo",
+     "nationality": "Colombia",
+     "age": 20,
+     "positions": [
+      "LW"
+     ],
+     "overall": 86,
+     "potential": 91,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Athenea",
+     "lastName": "del Castillo",
+     "nationality": "Spain",
+     "age": 24,
+     "positions": [
+      "RW",
+      "LW"
+     ],
+     "overall": 83,
+     "potential": 85
+    },
+    {
+     "firstName": "Naomie",
+     "lastName": "Feller",
+     "nationality": "France",
+     "age": 23,
+     "positions": [
+      "RW"
+     ],
+     "overall": 80,
+     "potential": 83
+    },
+    {
+     "firstName": "Alba",
+     "lastName": "Redondo",
+     "nationality": "Spain",
+     "age": 28,
+     "positions": [
+      "ST"
+     ],
+     "overall": 83,
+     "potential": 83
+    },
+    {
+     "firstName": "Signe",
+     "lastName": "Bruun",
+     "nationality": "Denmark",
+     "age": 27,
+     "positions": [
+      "ST"
+     ],
+     "overall": 80,
+     "potential": 80
+    }
+   ]
+  },
+  {
+   "name": "Atlético de Madrid Femenino",
+   "shortName": "ATM",
+   "stadium": "Centro Deportivo Alcalá de Henares",
+   "stadiumCapacity": 2800,
+   "city": "Alcalá de Henares",
+   "primaryColor": "#CB3524",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Víctor Martín",
+   "reputation": 72,
+   "players": [
+    {
+     "firstName": "Lola",
+     "lastName": "Gallardo",
+     "nationality": "Spain",
+     "age": 32,
+     "positions": [
+      "GK"
+     ],
+     "overall": 81,
+     "potential": 81
+    },
+    {
+     "firstName": "Silvia",
+     "lastName": "Lloris",
+     "nationality": "Spain",
+     "age": 21,
+     "positions": [
+      "CB"
+     ],
+     "overall": 76,
+     "potential": 82
+    },
+    {
+     "firstName": "Fiamma",
+     "lastName": "Benítez",
+     "nationality": "Argentina",
+     "age": 21,
+     "positions": [
+      "CAM",
+      "RW"
+     ],
+     "overall": 78,
+     "potential": 84
+    },
+    {
+     "firstName": "Eva",
+     "lastName": "Navarro",
+     "nationality": "Spain",
+     "age": 24,
+     "positions": [
+      "RW"
+     ],
+     "overall": 80,
+     "potential": 81
+    }
+   ]
+  },
+  {
+   "name": "Athletic Club Femenino",
+   "shortName": "ATH",
+   "stadium": "Instalaciones de Lezama",
+   "stadiumCapacity": 3250,
+   "city": "Lezama",
+   "primaryColor": "#EE2523",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Javier Lerga",
+   "reputation": 62,
+   "players": []
+  },
+  {
+   "name": "Real Sociedad Femenino",
+   "shortName": "RSO",
+   "stadium": "Instalaciones de Zubieta",
+   "stadiumCapacity": 2500,
+   "city": "San Sebastián",
+   "primaryColor": "#0067B1",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Arturo Ruiz",
+   "reputation": 62,
+   "players": []
+  },
+  {
+   "name": "Sevilla FC Femenino",
+   "shortName": "SEV",
+   "stadium": "Estadio Jesús Navas",
+   "stadiumCapacity": 6000,
+   "city": "Seville",
+   "primaryColor": "#FFFFFF",
+   "secondaryColor": "#D71920",
+   "manager": "David Losada",
+   "reputation": 55,
+   "players": []
+  },
+  {
+   "name": "Costa Adeje Tenerife",
+   "shortName": "TEN",
+   "stadium": "Estadio Francisco Peraza",
+   "stadiumCapacity": 1500,
+   "city": "San Cristóbal de La Laguna",
+   "primaryColor": "#FFFFFF",
+   "secondaryColor": "#0052A5",
+   "manager": "Yerai Martín",
+   "reputation": 56,
+   "players": []
+  },
+  {
+   "name": "Madrid CFF",
+   "shortName": "MCF",
+   "stadium": "Estadio Fernando Torres",
+   "stadiumCapacity": 6000,
+   "city": "Fuenlabrada",
+   "primaryColor": "#FFFFFF",
+   "secondaryColor": "#000000",
+   "manager": "Javier Aguado",
+   "reputation": 50,
+   "players": []
+  },
+  {
+   "name": "Levante UD Femenino",
+   "shortName": "LEV",
+   "stadium": "Ciutat Esportiva de Buñol",
+   "stadiumCapacity": 3000,
+   "city": "Buñol",
+   "primaryColor": "#004B93",
+   "secondaryColor": "#B5121B",
+   "manager": "Emily Lima",
+   "reputation": 52,
+   "players": []
+  },
+  {
+   "name": "Granada CF Femenino",
+   "shortName": "GRA",
+   "stadium": "Ciudad Deportiva Granada CF",
+   "stadiumCapacity": 1500,
+   "city": "Granada",
+   "primaryColor": "#C8102E",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Irene Ferreras",
+   "reputation": 46,
+   "players": []
+  },
+  {
+   "name": "Deportivo Abanca",
+   "shortName": "DEP",
+   "stadium": "Cidade Deportiva de Abegondo",
+   "stadiumCapacity": 1000,
+   "city": "Abegondo",
+   "primaryColor": "#0057A8",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Fran Alonso",
+   "reputation": 48,
+   "players": []
+  },
+  {
+   "name": "RCD Espanyol Femenino",
+   "shortName": "ESP",
+   "stadium": "Ciutat Esportiva Dani Jarque",
+   "stadiumCapacity": 1500,
+   "city": "Sant Adrià de Besòs",
+   "primaryColor": "#007FC8",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Sara Monforte",
+   "reputation": 48,
+   "players": []
+  },
+  {
+   "name": "SD Eibar Femenino",
+   "shortName": "EIB",
+   "stadium": "Instalaciones de Unbe",
+   "stadiumCapacity": 1000,
+   "city": "Eibar",
+   "primaryColor": "#A50044",
+   "secondaryColor": "#004D98",
+   "manager": "Iñaki Goikoetxea",
+   "reputation": 44,
+   "players": []
+  },
+  {
+   "name": "Badalona Women",
+   "shortName": "BDW",
+   "stadium": "Estadi Palamós Costa Brava",
+   "stadiumCapacity": 3724,
+   "city": "Palamós",
+   "primaryColor": "#FFFFFF",
+   "secondaryColor": "#C8102E",
+   "manager": "Ana Junyent",
+   "reputation": 40,
+   "players": []
+  },
+  {
+   "name": "DUX Logroño",
+   "shortName": "DUX",
+   "stadium": "Estadio Las Gaunas",
+   "stadiumCapacity": 16000,
+   "city": "Logroño",
+   "primaryColor": "#1C1C1C",
+   "secondaryColor": "#C8102E",
+   "manager": "Héctor Blanco",
+   "reputation": 40,
+   "players": []
+  },
+  {
+   "name": "Alhama CF ElPozo",
+   "shortName": "ALH",
+   "stadium": "Estadio Deportivo del Guadalentín",
+   "stadiumCapacity": 1500,
+   "city": "Alhama de Murcia",
+   "primaryColor": "#E30613",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Jovi García",
+   "reputation": 40,
+   "players": []
+  }
+ ]
+}

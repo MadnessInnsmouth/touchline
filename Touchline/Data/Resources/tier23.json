@@ -1,0 +1,273 @@
+{
+ "name": "Primera Federación",
+ "season": "2026-27",
+ "tier": 23,
+ "clubs": [
+  {
+   "name": "CD Tenerife",
+   "shortName": "TEN",
+   "stadium": "Estadio Heliodoro Rodríguez López",
+   "stadiumCapacity": 22824,
+   "city": "Santa Cruz de Tenerife",
+   "primaryColor": "#FFFFFF",
+   "secondaryColor": "#0047AB",
+   "manager": "Álvaro Cervera",
+   "reputation": 48,
+   "players": []
+  },
+  {
+   "name": "Racing de Ferrol",
+   "shortName": "FER",
+   "stadium": "Estadio de A Malata",
+   "stadiumCapacity": 12042,
+   "city": "Ferrol",
+   "primaryColor": "#00843D",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Guillermo Fernández Romo",
+   "reputation": 45,
+   "players": []
+  },
+  {
+   "name": "SD Ponferradina",
+   "shortName": "PON",
+   "stadium": "Estadio El Toralín",
+   "stadiumCapacity": 8400,
+   "city": "Ponferrada",
+   "primaryColor": "#0057B8",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Mehdi Nafti",
+   "reputation": 43,
+   "players": []
+  },
+  {
+   "name": "CD Lugo",
+   "shortName": "LUG",
+   "stadium": "Estadio Anxo Carro",
+   "stadiumCapacity": 7840,
+   "city": "Lugo",
+   "primaryColor": "#D2001F",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Yago Iglesias",
+   "reputation": 43,
+   "players": []
+  },
+  {
+   "name": "Real Madrid Castilla",
+   "shortName": "RMC",
+   "stadium": "Estadio Alfredo Di Stéfano",
+   "stadiumCapacity": 6000,
+   "city": "Madrid",
+   "primaryColor": "#FFFFFF",
+   "secondaryColor": "#1C2C5B",
+   "manager": "Álvaro Arbeloa",
+   "reputation": 47,
+   "players": [
+    {
+     "firstName": "Thiago",
+     "lastName": "Pitarch",
+     "nationality": "Spain",
+     "age": 18,
+     "positions": [
+      "CM",
+      "CDM"
+     ],
+     "overall": 63,
+     "potential": 82,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Diego",
+     "lastName": "Aguado",
+     "nationality": "Spain",
+     "age": 18,
+     "positions": [
+      "CB"
+     ],
+     "overall": 64,
+     "potential": 80,
+     "preferredFoot": "right"
+    }
+   ]
+  },
+  {
+   "name": "Pontevedra CF",
+   "shortName": "PTV",
+   "stadium": "Estadio Municipal de Pasarón",
+   "stadiumCapacity": 10500,
+   "city": "Pontevedra",
+   "primaryColor": "#7B1E2B",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Rubén Domínguez",
+   "reputation": 39,
+   "players": []
+  },
+  {
+   "name": "Mérida AD",
+   "shortName": "MER",
+   "stadium": "Estadio Romano José Fouto",
+   "stadiumCapacity": 14600,
+   "city": "Mérida",
+   "primaryColor": "#FFFFFF",
+   "secondaryColor": "#000000",
+   "manager": "Fran Beltrán",
+   "reputation": 38,
+   "players": []
+  },
+  {
+   "name": "Zamora CF",
+   "shortName": "ZAM",
+   "stadium": "Estadio Ruta de la Plata",
+   "stadiumCapacity": 7813,
+   "city": "Zamora",
+   "primaryColor": "#C8102E",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Óscar Cano",
+   "reputation": 37,
+   "players": []
+  },
+  {
+   "name": "Barakaldo CF",
+   "shortName": "BAR",
+   "stadium": "Estadio Nuevo Lasesarre",
+   "stadiumCapacity": 7960,
+   "city": "Barakaldo",
+   "primaryColor": "#FFD100",
+   "secondaryColor": "#000000",
+   "manager": "Imanol de la Sota",
+   "reputation": 37,
+   "players": []
+  },
+  {
+   "name": "Real Avilés Industrial",
+   "shortName": "AVI",
+   "stadium": "Estadio Román Suárez Puerta",
+   "stadiumCapacity": 5400,
+   "city": "Avilés",
+   "primaryColor": "#FFFFFF",
+   "secondaryColor": "#0033A0",
+   "manager": "Dani Vidal",
+   "reputation": 36,
+   "players": []
+  },
+  {
+   "name": "Real Murcia",
+   "shortName": "MUR",
+   "stadium": "Estadio Enrique Roca de Murcia",
+   "stadiumCapacity": 31179,
+   "city": "Murcia",
+   "primaryColor": "#C8102E",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Adrián Colunga",
+   "reputation": 46,
+   "players": []
+  },
+  {
+   "name": "Hércules CF",
+   "shortName": "HER",
+   "stadium": "Estadio José Rico Pérez",
+   "stadiumCapacity": 29500,
+   "city": "Alicante",
+   "primaryColor": "#0057B8",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Beto Company",
+   "reputation": 44,
+   "players": []
+  },
+  {
+   "name": "FC Cartagena",
+   "shortName": "CAR",
+   "stadium": "Estadio Cartagonova",
+   "stadiumCapacity": 15105,
+   "city": "Cartagena",
+   "primaryColor": "#000000",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Javi Rey",
+   "reputation": 45,
+   "players": []
+  },
+  {
+   "name": "Gimnàstic de Tarragona",
+   "shortName": "GIM",
+   "stadium": "Nou Estadi Costa Daurada",
+   "stadiumCapacity": 14591,
+   "city": "Tarragona",
+   "primaryColor": "#C8102E",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Pablo Alfaro",
+   "reputation": 44,
+   "players": []
+  },
+  {
+   "name": "CE Sabadell",
+   "shortName": "SAB",
+   "stadium": "Estadi de la Nova Creu Alta",
+   "stadiumCapacity": 11908,
+   "city": "Sabadell",
+   "primaryColor": "#0033A0",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Ferran Costa",
+   "reputation": 42,
+   "players": []
+  },
+  {
+   "name": "AD Alcorcón",
+   "shortName": "ALC",
+   "stadium": "Estadio Municipal de Santo Domingo",
+   "stadiumCapacity": 5100,
+   "city": "Alcorcón",
+   "primaryColor": "#FFD700",
+   "secondaryColor": "#003DA5",
+   "manager": "Pablo Álvarez",
+   "reputation": 42,
+   "players": []
+  },
+  {
+   "name": "CD Eldense",
+   "shortName": "ELD",
+   "stadium": "Nuevo Pepico Amat",
+   "stadiumCapacity": 4036,
+   "city": "Elda",
+   "primaryColor": "#003DA5",
+   "secondaryColor": "#C8102E",
+   "manager": "Claudio Barragán",
+   "reputation": 41,
+   "players": []
+  },
+  {
+   "name": "UD Ibiza",
+   "shortName": "IBI",
+   "stadium": "Estadio Municipal de Can Misses",
+   "stadiumCapacity": 6000,
+   "city": "Ibiza",
+   "primaryColor": "#87CEEB",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Miguel Álvarez",
+   "reputation": 41,
+   "players": []
+  },
+  {
+   "name": "Algeciras CF",
+   "shortName": "ALG",
+   "stadium": "Estadio Nuevo Mirador",
+   "stadiumCapacity": 7200,
+   "city": "Algeciras",
+   "primaryColor": "#D2001F",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Javi Vázquez",
+   "reputation": 38,
+   "players": []
+  },
+  {
+   "name": "Atlético Madrileño",
+   "shortName": "ATM",
+   "stadium": "Centro Deportivo Alcalá de Henares",
+   "stadiumCapacity": 2500,
+   "city": "Alcalá de Henares",
+   "primaryColor": "#CB3524",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Fernando Torres",
+   "reputation": 42,
+   "players": []
+  }
+ ]
+}

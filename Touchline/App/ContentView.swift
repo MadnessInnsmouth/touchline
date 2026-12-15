@@ -12,6 +12,8 @@ import UniformTypeIdentifiers
 
 public struct ContentView: View {
     @Environment(GameState.self) private var gameState
+    /// The working card, shown only once a step has run for a moment.
+    @State private var showWorkingCard = false
     @AppStorage("gfStadiumTheme") private var stadiumTheme = true
 
     public init() {}
@@ -114,7 +116,10 @@ public struct ContentView: View {
         .disabled(gameState.workingLabel != nil)
         .accessibilityHidden(gameState.workingLabel != nil)
         .overlay {
-            if let label = gameState.workingLabel {
+            // Only a step that takes a while shows the card: most are done
+            // before it would have appeared, and flashing it felt like a
+            // loading screen.
+            if let label = gameState.workingLabel, showWorkingCard {
                 ZStack {
                     Color.black.opacity(0.35).ignoresSafeArea().accessibilityHidden(true)
                     HStack(spacing: 12) {
@@ -128,6 +133,11 @@ public struct ContentView: View {
                 .accessibilityAddTraits(.isModal)
                 .transition(.opacity)
             }
+        }
+        .task(id: gameState.workingLabel) {
+            guard gameState.workingLabel != nil else { showWorkingCard = false; return }
+            try? await Task.sleep(nanoseconds: 350_000_000)
+            if !Task.isCancelled, gameState.workingLabel != nil { withAnimation { showWorkingCard = true } }
         }
         // Awards nights (the Ballon d'Or in October, the Team of the Year in
         // January) take over the screen when they are held.
@@ -1913,17 +1923,19 @@ public struct TransferHubView: View {
             }
 
             Section(header: Text("Free Agent Market")) {
+                let women = gameState.userClub?.isWomen ?? false
+                let agents = gameState.freeAgents.filter { $0.isFemale == women }.sorted { $0.overall > $1.overall }
                 Toggle(isOn: $showFreeAgents) {
-                    Label("Browse Free Agents (\(gameState.freeAgents.count))", systemImage: "person.crop.circle.badge.questionmark")
+                    Label("Browse Free Agents (\(agents.count))", systemImage: "person.crop.circle.badge.questionmark")
                 }
                 .accessibilityHint("Free agents are hidden unless this is switched on")
                 if showFreeAgents {
-                    if gameState.freeAgents.isEmpty {
+                    if agents.isEmpty {
                         Text("No free agents currently scouting.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     } else {
-                        ForEach(gameState.freeAgents.prefix(15)) { player in
+                        ForEach(agents.prefix(15)) { player in
                             NavigationLink(destination: PlayerDetailView(playerId: player.id)) {
                                 PlayerRowView(player: player)
                             }
@@ -2069,6 +2081,13 @@ public struct PlayerSearchView: View {
     @State private var filters = MarketFilters()
     @State private var sortMode: SortMode = .overall
     @State private var page = 0
+    /// The search, worked out when a filter or the sort changes (not on
+    /// every redraw: the world holds tens of thousands of players).
+    @State private var cache: [(player: Player, club: Club?)] = []
+    @State private var nationalityList: [String] = []
+    @State private var countryList: [LeagueCountry] = []
+    /// The weakest starter in each line of the manager's eleven.
+    @State private var weakestStarter: [PositionCategory: Int] = [:]
 
     private let pageSize = 25
 
@@ -2076,24 +2095,41 @@ public struct PlayerSearchView: View {
 
     enum SortMode: String, CaseIterable, Identifiable {
         case overall = "Rating"
+        case potential = "Potential"
         case value = "Value"
+        case wage = "Wage"
         case age = "Age"
+        case contract = "Contract"
         case name = "Name"
         case role = "Role"
         var id: String { rawValue }
+    }
+
+    enum ContractFilter: String, CaseIterable {
+        case any = "Any"
+        case expiring = "Final year"
+        case short = "Two years or less"
     }
 
     /// Everything the Filters tab can narrow down.
     struct MarketFilters: Equatable {
         var minRating = 0
         var maxRating = 100
+        var minPotential = 0
         var minAge = 14
         var maxAge = 45
         var maxValue: Int? = nil
+        var maxWage: Int? = nil
         var nationality: String? = nil
+        var country: LeagueCountry? = nil
+        var level: Int? = nil
         var role: Position? = nil
         var category: PositionCategory? = nil
         var status: StatusFilter = .all
+        var contract: ContractFilter = .any
+        var foot: Foot? = nil
+        var minHeight: Int? = nil
+        var wouldStart = false
         var name = ""
     }
 
@@ -2107,9 +2143,56 @@ public struct PlayerSearchView: View {
         case mine = "My players"
     }
 
+    /// One-tap searches, as a scout would set them up.
+    enum Preset: String, CaseIterable, Identifiable {
+        case bargains = "Bargains"
+        case wonderkids = "Wonderkids"
+        case expiring = "Expiring"
+        case free = "Free Agents"
+        case loans = "Loan Targets"
+        case starters = "Would Start"
+        var id: String { rawValue }
+        var hint: String {
+            switch self {
+            case .bargains: return "Players you can afford who would improve your eleven"
+            case .wonderkids: return "Aged 21 or under with a high ceiling"
+            case .expiring: return "In the last year of their contracts: cheaper now, free in the summer"
+            case .free: return "Unattached players: no fee"
+            case .loans: return "Young players at other clubs who could come on loan"
+            case .starters: return "Players better than your weakest starter in their line"
+            }
+        }
+    }
+
     private var budget: Int { gameState.userClub?.finances.transferBudget ?? 0 }
 
-    private var results: [(player: Player, club: Club?)] {
+    private func apply(_ preset: Preset) {
+        var f = MarketFilters()
+        switch preset {
+        case .bargains: f.status = .affordable; f.wouldStart = true; sortMode = .value
+        case .wonderkids: f.maxAge = 21; f.minPotential = 80; sortMode = .potential
+        case .expiring: f.contract = .expiring; sortMode = .overall
+        case .free: f.status = .freeAgent; sortMode = .overall
+        case .loans: f.status = .loanable; f.maxAge = 23; sortMode = .potential
+        case .starters: f.wouldStart = true; sortMode = .overall
+        }
+        filters = f
+        tab = .players
+        refresh()
+    }
+
+    private func refresh() {
+        // The manager's eleven, line by line, for "would start".
+        var weakest: [PositionCategory: Int] = [:]
+        for p in gameState.userClub?.startingXIPlayers ?? [] {
+            let c = p.primaryPosition.category
+            weakest[c] = min(weakest[c] ?? 99, p.overall)
+        }
+        weakestStarter = weakest
+        cache = computeResults()
+    }
+
+    private func computeResults() -> [(player: Player, club: Club?)] {
         let f = filters
         let query = f.name.trimmingCharacters(in: .whitespaces).lowercased()
         let base = gameState.searchPlayers(
@@ -2124,8 +2207,22 @@ public struct PlayerSearchView: View {
         )
         .filter { entry in
             let p = entry.player
-            if p.overall > f.maxRating || p.age < f.minAge { return false }
+            if p.overall > f.maxRating || p.age < f.minAge || p.potential < f.minPotential { return false }
             if let nat = f.nationality, p.nationality != nat { return false }
+            if let maxWage = f.maxWage, p.wage > maxWage { return false }
+            if let foot = f.foot, p.preferredFoot != foot { return false }
+            if let h = f.minHeight, p.height < h { return false }
+            if let country = f.country, entry.club?.leagueTier.country != country { return false }
+            if let level = f.level, entry.club?.leagueTier.level != level { return false }
+            switch f.contract {
+            case .any: break
+            case .expiring: if (p.contract?.yearsRemaining ?? 0) > 1 { return false }
+            case .short: if (p.contract?.yearsRemaining ?? 0) > 2 { return false }
+            }
+            if f.wouldStart {
+                guard entry.club?.isUserClub != true,
+                      p.overall > (weakestStarter[p.primaryPosition.category] ?? 0) else { return false }
+            }
             if !query.isEmpty && !p.fullName.lowercased().contains(query) { return false }
             switch f.status {
             case .all: return true
@@ -2143,8 +2240,11 @@ public struct PlayerSearchView: View {
         }
         switch sortMode {
         case .overall: return base.sorted { ($0.player.overall, $0.player.value) > ($1.player.overall, $1.player.value) }
+        case .potential: return base.sorted { ($0.player.potential, -$0.player.age) > ($1.player.potential, -$1.player.age) }
         case .value: return base.sorted { $0.player.value > $1.player.value }
+        case .wage: return base.sorted { $0.player.wage > $1.player.wage }
         case .age: return base.sorted { $0.player.age < $1.player.age }
+        case .contract: return base.sorted { ($0.player.contract?.yearsRemaining ?? 0) < ($1.player.contract?.yearsRemaining ?? 0) }
         case .name: return base.sorted { $0.player.lastName < $1.player.lastName }
         case .role: return base.sorted { ($0.player.primaryPosition.sortIndex, -$0.player.overall) < ($1.player.primaryPosition.sortIndex, -$1.player.overall) }
         }
@@ -2165,18 +2265,43 @@ public struct PlayerSearchView: View {
         .stadiumBackground()
         .navigationTitle("Transfer Market")
         .navigationBarTitleDisplayMode(.inline)
-        .onChange(of: filters) { _, _ in page = 0 }
-        .onChange(of: sortMode) { _, _ in page = 0 }
+        .onAppear {
+            if nationalityList.isEmpty {
+                let women = gameState.userClub?.isWomen ?? false
+                let players = gameState.clubs.filter { $0.isWomen == women }.flatMap(\.players)
+                    + gameState.freeAgents.filter { $0.isFemale == women }
+                nationalityList = Array(Set(players.map(\.nationality))).sorted()
+                countryList = Array(Set(gameState.leagues.map(\.tier.country).filter { $0.isWomen == women }))
+                    .sorted { $0.displayName < $1.displayName }
+            }
+            refresh()
+        }
+        .onChange(of: filters) { _, _ in page = 0; refresh() }
+        .onChange(of: sortMode) { _, _ in page = 0; refresh() }
     }
 
     // MARK: Players
 
     private var playersTab: some View {
-        let all = results
+        let all = cache
         let pages = max(1, (all.count + pageSize - 1) / pageSize)
         let current = min(page, pages - 1)
         let slice = Array(all.dropFirst(current * pageSize).prefix(pageSize))
         return VStack(spacing: 10) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(Preset.allCases) { preset in
+                        Button(preset.rawValue) { apply(preset) }
+                            .font(.gfLabel(13))
+                            .padding(.horizontal, 12).padding(.vertical, 7)
+                            .background(Capsule().fill(Color.white.opacity(0.1)))
+                            .overlay(Capsule().stroke(Color.white.opacity(0.25)))
+                            .foregroundStyle(.white)
+                            .accessibilityHint(preset.hint)
+                    }
+                }
+                .padding(.horizontal)
+            }
             HStack {
                 Button { page = max(0, current - 1) } label: { Image(systemName: "chevron.left") }
                     .disabled(current == 0)
@@ -2260,6 +2385,18 @@ public struct PlayerSearchView: View {
                     .font(.caption2.weight(mine ? .bold : .regular))
                     .foregroundStyle(mine ? Color.gfMint : Color.secondary)
                     .lineLimit(1)
+                Text(rowDetail(player))
+                    .font(.caption2.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            if !mine && player.overall > (weakestStarter[player.primaryPosition.category] ?? 99) {
+                Text("STARTER")
+                    .font(.gfLabel(10))
+                    .foregroundStyle(Color.gfNight)
+                    .padding(.horizontal, 5).padding(.vertical, 2)
+                    .background(Capsule().fill(Color.gfMint))
+                    .accessibilityHidden(true)
             }
             Spacer(minLength: 4)
             if player.transferStatus == .transferListed {
@@ -2280,16 +2417,25 @@ public struct PlayerSearchView: View {
         .background(mine ? Color.gfMint.opacity(0.15) : Color.clear)
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Number \(rank). \(player.primaryPosition.displayName), \(player.fullName), \(mine ? "your player" : (club?.name ?? "free agent")), age \(player.age), rated \(player.overall), value \(Player.spokenCurrency(player.value))\(player.transferStatus == .transferListed ? ", transfer listed" : "")")
+        .accessibilityLabel("Number \(rank). \(player.primaryPosition.displayName), \(player.fullName), \(mine ? "your player" : (club?.name ?? "free agent")), age \(player.age), rated \(player.overall)\(player.potential > player.overall + 3 ? ", potential \(player.potential)" : ""), value \(Player.spokenCurrency(player.value)), wage \(Player.spokenCurrency(player.wage)) a week\(player.contract.map { ", \($0.yearsRemaining) \($0.yearsRemaining == 1 ? "year" : "years") left" } ?? "")\(player.transferStatus == .transferListed ? ", transfer listed" : "")\(!mine && player.overall > (weakestStarter[player.primaryPosition.category] ?? 99) ? ", would start for you" : "")")
+    }
+
+    private var footAndHeight: String {
+        var parts: [String] = []
+        if let foot = filters.foot { parts.append(foot.displayName) }
+        if let h = filters.minHeight { parts.append("\(h) cm+") }
+        return parts.isEmpty ? "Any" : parts.joined(separator: ", ")
+    }
+
+    /// Value, wage, contract and (for young players) potential, in one line.
+    private func rowDetail(_ player: Player) -> String {
+        var parts = [Player.formatCurrency(player.value), "\(Player.formatCurrency(player.wage))/w"]
+        if let c = player.contract { parts.append(c.yearsRemaining <= 1 ? "final year" : "\(c.yearsRemaining) yrs") }
+        if player.age <= 23 && player.potential > player.overall + 3 { parts.append("pot \(player.potential)") }
+        return parts.joined(separator: " · ")
     }
 
     // MARK: Filters
-
-    private var nationalities: [String] {
-        let all = gameState.clubs.flatMap { $0.players.map(\.nationality) } + gameState.freeAgents.map(\.nationality)
-        let counts = Dictionary(all.map { ($0, 1) }, uniquingKeysWith: +)
-        return counts.keys.sorted()
-    }
 
     private var filtersTab: some View {
         ScrollView {
@@ -2316,7 +2462,7 @@ public struct PlayerSearchView: View {
                         }
                         filterCell("Nationality", filters.nationality ?? "All") {
                             Button("All") { filters.nationality = nil }
-                            ForEach(nationalities, id: \.self) { n in Button(n) { filters.nationality = n } }
+                            ForEach(nationalityList, id: \.self) { n in Button(n) { filters.nationality = n } }
                         }
                     }
                     GridRow {
@@ -2334,7 +2480,50 @@ public struct PlayerSearchView: View {
                             ForEach(StatusFilter.allCases, id: \.self) { st in Button(st.rawValue) { filters.status = st } }
                         }
                     }
+                    GridRow {
+                        filterCell("Potential", filters.minPotential == 0 ? "Any" : "\(filters.minPotential)+") {
+                            ForEach([0, 70, 75, 80, 85, 90], id: \.self) { v in Button(v == 0 ? "Any" : "\(v) or higher") { filters.minPotential = v } }
+                        }
+                        filterCell("Weekly wage", filters.maxWage.map { "Up to \(Player.formatCurrency($0))" } ?? "All") {
+                            Button("All") { filters.maxWage = nil }
+                            if let room = gameState.userClub?.finances.weeklyWageSurplus, room > 0 {
+                                Button("Within my wage room (\(Player.formatCurrency(room)))") { filters.maxWage = room }
+                            }
+                            ForEach([1_000, 5_000, 20_000, 50_000, 100_000, 200_000], id: \.self) { v in
+                                Button("Up to \(Player.formatCurrency(v))") { filters.maxWage = v }
+                            }
+                        }
+                    }
+                    GridRow {
+                        filterCell("Country", filters.country?.displayName ?? "Anywhere") {
+                            Button("Anywhere") { filters.country = nil; filters.level = nil }
+                            ForEach(countryList, id: \.self) { c in Button(c.displayName) { filters.country = c } }
+                        }
+                        filterCell("Division", filters.level.map { $0 == 1 ? "Top flights" : "Level \($0)" } ?? "Any") {
+                            Button("Any") { filters.level = nil }
+                            ForEach(1...4, id: \.self) { l in Button(l == 1 ? "Top flights" : "Level \(l)") { filters.level = l } }
+                        }
+                    }
+                    GridRow {
+                        filterCell("Contract", filters.contract.rawValue) {
+                            ForEach(ContractFilter.allCases, id: \.self) { c in Button(c.rawValue) { filters.contract = c } }
+                        }
+                        filterCell("Foot and height", footAndHeight) {
+                            Menu("Preferred foot") {
+                                Button("Any") { filters.foot = nil }
+                                ForEach(Foot.allCases, id: \.self) { f in Button(f.displayName) { filters.foot = f } }
+                            }
+                            Menu("Minimum height") {
+                                Button("Any") { filters.minHeight = nil }
+                                ForEach([170, 175, 180, 185, 190], id: \.self) { h in Button("\(h) cm") { filters.minHeight = h } }
+                            }
+                        }
+                    }
                 }
+                Toggle(isOn: $filters.wouldStart) {
+                    Text("Only players who would start for us").font(.gfLabel(14))
+                }
+                .accessibilityHint("Players better than your weakest starter in their line")
                 VStack(spacing: 6) {
                     Text("PLAYER NAME").font(.gfLabel(13)).foregroundStyle(.secondary)
                     TextField("Player", text: $filters.name)
@@ -2349,7 +2538,7 @@ public struct PlayerSearchView: View {
                 Button("Reset Filters") { filters = MarketFilters() }
                     .buttonStyle(.gfOutline)
                     .padding(.horizontal, 50)
-                Button("Show \(results.count) Players") { tab = .players }
+                Button("Show \(cache.count) Players") { tab = .players }
                     .buttonStyle(.gfSolid)
                     .padding(.horizontal, 30)
             }
@@ -3707,6 +3896,11 @@ public struct ContractRenewalView: View {
     }
 
     private func hisMessage(player: Player, demand: Int) -> String {
+        let text = hisMessageText(player: player, demand: demand)
+        return player.isFemale ? Pronouns.feminine(text) : text
+    }
+
+    private func hisMessageText(player: Player, demand: Int) -> String {
         if let answer = lastAnswer, !answer.accepted { return answer.message }
         let morale: String
         switch player.morale {
@@ -3964,6 +4158,14 @@ public struct SettingsView: View {
                     Label("Stop When a Player Is Hurt", systemImage: "cross.case")
                 }
                 .accessibilityHint("A live match stops when one of your players cannot carry on, so you choose his replacement")
+
+                Toggle(isOn: Binding(
+                    get: { gameState.matchSettings.quickSimulateOtherLeagues },
+                    set: { gameState.matchSettings.quickSimulateOtherLeagues = $0 }
+                )) {
+                    Label("Quick Results in Other Leagues", systemImage: "hare")
+                }
+                .accessibilityHint("Matches outside your own league are played in one quick step, so Continue is much faster. Your own league is always played in full.")
             }
 
             Section(header: Text("Assistant Manager")) {
@@ -4422,6 +4624,11 @@ public struct NegotiationView: View {
 
     /// What the other side is saying right now.
     private func theirMessage(player: Player, club: Club?) -> String {
+        let text = theirMessageText(player: player, club: club)
+        return player.isFemale ? Pronouns.feminine(text) : text
+    }
+
+    private func theirMessageText(player: Player, club: Club?) -> String {
         if let reply { return reply.message }
         if let offer = liveOffer {
             switch offer.status {
@@ -4533,6 +4740,8 @@ public struct NegotiationView: View {
                 Text("\(Player.formatCurrency(upfront)) now, then \(Player.formatCurrency(fee / installments)) a year. Clubs value money later a little less.")
                     .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
             }
+            Text("The player's agent takes about 8% on top: \(Player.formatCurrency(Int(bidFee) * 8 / 100)) at this fee.")
+                .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
             Text("SELL-ON CLAUSE").font(.gfLabel(14))
             valueStepper(value: Binding(get: { Double(sellOnPercent) }, set: { sellOnPercent = Int($0) }),
                          step: 5, range: 0...40, label: "Sell-on clause") {

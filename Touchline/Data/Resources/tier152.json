@@ -1,0 +1,151 @@
+{
+ "name": "Prva NL",
+ "season": "2026-27",
+ "tier": 152,
+ "clubs": [
+  {
+   "name": "Rudeš",
+   "shortName": "RUD",
+   "stadium": "Stadion Kranjčevićeva",
+   "stadiumCapacity": 5350,
+   "city": "Zagreb",
+   "primaryColor": "#F7D117",
+   "secondaryColor": "#000000",
+   "manager": "Alen Peternac",
+   "reputation": 35,
+   "players": []
+  },
+  {
+   "name": "Cibalia",
+   "shortName": "CIB",
+   "stadium": "Stadion HNK Cibalia",
+   "stadiumCapacity": 9920,
+   "city": "Vinkovci",
+   "primaryColor": "#0055A4",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Tomislav Čuljak",
+   "reputation": 33,
+   "players": []
+  },
+  {
+   "name": "Sesvete",
+   "shortName": "SES",
+   "stadium": "ŠRC Sesvete",
+   "stadiumCapacity": 3500,
+   "city": "Zagreb",
+   "primaryColor": "#0055A4",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Mario Rac",
+   "reputation": 31,
+   "players": []
+  },
+  {
+   "name": "Orijent 1919",
+   "shortName": "ORI",
+   "stadium": "Stadion Krimeja",
+   "stadiumCapacity": 3500,
+   "city": "Rijeka",
+   "primaryColor": "#E30613",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Alen Šušnić",
+   "reputation": 31,
+   "players": []
+  },
+  {
+   "name": "Dugopolje",
+   "shortName": "DUG",
+   "stadium": "Stadion Hrvatski vitezovi",
+   "stadiumCapacity": 5200,
+   "city": "Dugopolje",
+   "primaryColor": "#E30613",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Dino Skender",
+   "reputation": 30,
+   "players": []
+  },
+  {
+   "name": "Opatija",
+   "shortName": "OPA",
+   "stadium": "Stadion Opatija",
+   "stadiumCapacity": 2000,
+   "city": "Opatija",
+   "primaryColor": "#0055A4",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Zoran Bogolin",
+   "reputation": 30,
+   "players": []
+  },
+  {
+   "name": "BSK Bijelo Brdo",
+   "shortName": "BSK",
+   "stadium": "Stadion BSK",
+   "stadiumCapacity": 1500,
+   "city": "Bijelo Brdo",
+   "primaryColor": "#0033A0",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Igor Budiša",
+   "reputation": 29,
+   "players": []
+  },
+  {
+   "name": "Karlovac 1919",
+   "shortName": "KAR",
+   "stadium": "Stadion Branko Čavlović-Čavlek",
+   "stadiumCapacity": 12000,
+   "city": "Karlovac",
+   "primaryColor": "#FFFFFF",
+   "secondaryColor": "#E30613",
+   "manager": "Igor Pamić",
+   "reputation": 29,
+   "players": []
+  },
+  {
+   "name": "Dubrava",
+   "shortName": "DUB",
+   "stadium": "Stadion Dubrava",
+   "stadiumCapacity": 1500,
+   "city": "Zagreb",
+   "primaryColor": "#0033A0",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Head Coach",
+   "reputation": 28,
+   "players": []
+  },
+  {
+   "name": "Croatia Zmijavci",
+   "shortName": "CRZ",
+   "stadium": "Stadion Marijan Šuto Mrma",
+   "stadiumCapacity": 2000,
+   "city": "Zmijavci",
+   "primaryColor": "#E30613",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Head Coach",
+   "reputation": 27,
+   "players": []
+  },
+  {
+   "name": "Jarun",
+   "shortName": "JAR",
+   "stadium": "Stadion Jarun",
+   "stadiumCapacity": 1000,
+   "city": "Zagreb",
+   "primaryColor": "#0055A4",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Roy Ferenčina",
+   "reputation": 27,
+   "players": []
+  },
+  {
+   "name": "Hrvace",
+   "shortName": "HRV",
+   "stadium": "Stadion Hrvace",
+   "stadiumCapacity": 1000,
+   "city": "Hrvace",
+   "primaryColor": "#0033A0",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Grgica Kovač",
+   "reputation": 27,
+   "players": []
+  }
+ ]
+}

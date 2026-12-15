@@ -818,6 +818,14 @@ public enum LeagueTier: Int, Codable, CaseIterable, Identifiable, Comparable, Ha
     case ukr1 = 301, ukr2 = 302, ukr3 = 303, ukr4 = 304
     // United States
     case usa1 = 311, usa2 = 312, usa3 = 313, usa4 = 314
+    // Women's football: each women's pyramid is its own "country", so its
+    // cups, prize money and promotion never mix with the men's game.
+    case engW1 = 321, engW2 = 322
+    case espW1 = 331
+    case gerW1 = 341
+    case fraW1 = 351
+    case itaW1 = 361
+    case usaW1 = 371
 
     // MARK: Back-compat aliases
     public static let premierLeague = LeagueTier.eng1
@@ -890,11 +898,13 @@ public enum LeagueTier: Int, Codable, CaseIterable, Identifiable, Comparable, Ha
         // sizes stay constant in every country: three up in England, Spain,
         // Italy, Germany and France; two in Scotland.
         case 2: return max(0, country.topFlightRelegationCount - playoffPromotionCount)
-        case 3: return 2
-        // The National League and below: one automatic place and the
-        // play-off winner, matching the two relegated from the level above.
-        case 5, 6: return 1
-        default: return 3
+        // Below that, the same rule: as many go up (automatic places plus
+        // the play-off winner) as come down from the division above, so
+        // division sizes never drift. (England: two up from League One,
+        // three from League Two, one from the National League.)
+        default:
+            let above = LeagueTier(rawValue: rawValue - 1)?.relegationCount ?? 3
+            return max(0, above - playoffPromotionCount)
         }
     }
 
@@ -906,8 +916,9 @@ public enum LeagueTier: Int, Codable, CaseIterable, Identifiable, Comparable, Ha
     public var relegationCount: Int {
         switch level {
         case 1: return country.topFlightRelegationCount
-        case 2: return 3
-        case 3: return 4
+        // Scotland's ten-club divisions swap two clubs, not three or four.
+        case 2: return country == .scotland ? 2 : 3
+        case 3: return country == .scotland ? 2 : 4
         default: return 2
         }
     }
@@ -955,12 +966,48 @@ public enum LeagueCountry: String, Codable, CaseIterable, Identifiable, Hashable
     case switzerland
     case ukraine
     case unitedStates
+    // Women's leagues (indices 32-37).
+    case englandWomen
+    case spainWomen
+    case germanyWomen
+    case franceWomen
+    case italyWomen
+    case unitedStatesWomen
 
     public var id: String { rawValue }
 
+    /// A women's pyramid (its clubs and players are women's football).
+    public var isWomen: Bool {
+        switch self {
+        case .englandWomen, .spainWomen, .germanyWomen, .franceWomen, .italyWomen, .unitedStatesWomen: return true
+        default: return false
+        }
+    }
+
+    /// The nation a women's pyramid is in (England for the WSL); a men's
+    /// country is its own.
+    public var baseCountry: LeagueCountry {
+        switch self {
+        case .englandWomen: return .england
+        case .spainWomen: return .spain
+        case .germanyWomen: return .germany
+        case .franceWomen: return .france
+        case .italyWomen: return .italy
+        case .unitedStatesWomen: return .unitedStates
+        default: return self
+        }
+    }
+
     /// Stable index used to derive `LeagueTier.rawValue`.
     /// How many divisions deep the country's pyramid goes.
-    public var levelCount: Int { self == .england ? 6 : 4 }
+    public var levelCount: Int {
+        switch self {
+        case .england: return 6
+        case .englandWomen: return 2
+        case .spainWomen, .germanyWomen, .franceWomen, .italyWomen, .unitedStatesWomen: return 1
+        default: return 4
+        }
+    }
 
     public var index: Int {
         return (LeagueCountry.positions[self] ?? 0) + 1
@@ -1003,6 +1050,12 @@ public enum LeagueCountry: String, Codable, CaseIterable, Identifiable, Hashable
         case .switzerland: return "Switzerland"
         case .ukraine: return "Ukraine"
         case .unitedStates: return "United States"
+        case .englandWomen: return "England (Women)"
+        case .spainWomen: return "Spain (Women)"
+        case .germanyWomen: return "Germany (Women)"
+        case .franceWomen: return "France (Women)"
+        case .italyWomen: return "Italy (Women)"
+        case .unitedStatesWomen: return "United States (Women)"
         }
     }
 
@@ -1040,6 +1093,12 @@ public enum LeagueCountry: String, Codable, CaseIterable, Identifiable, Hashable
         case .switzerland: return "SUI"
         case .ukraine: return "UKR"
         case .unitedStates: return "USA"
+        case .englandWomen: return "ENGW"
+        case .spainWomen: return "ESPW"
+        case .germanyWomen: return "GERW"
+        case .franceWomen: return "FRAW"
+        case .italyWomen: return "ITAW"
+        case .unitedStatesWomen: return "USAW"
         }
     }
 
@@ -1093,6 +1152,36 @@ public enum LeagueCountry: String, Codable, CaseIterable, Identifiable, Hashable
         case (.belgium, 3): return "Eerste Nationale"
         case (.belgium, 4): return "Tweede Nationale"
         case (.argentina, 1): return "Liga Profesional"
+        case (.argentina, 2): return "Primera Nacional"
+        case (.austria, 2): return "2. Liga"
+        case (.brazil, 2): return "Brasileirão Série B"
+        case (.brazil, 3): return "Brasileirão Série C"
+        case (.croatia, 2): return "Prva NL"
+        case (.czechRepublic, 2): return "Chance Národní liga"
+        case (.denmark, 2): return "1st Division"
+        case (.greece, 2): return "Super League 2"
+        case (.japan, 2): return "J2 League"
+        case (.japan, 3): return "J3 League"
+        case (.southKorea, 2): return "K League 2"
+        case (.mexico, 2): return "Liga de Expansión MX"
+        case (.norway, 2): return "OBOS-ligaen"
+        case (.poland, 2): return "I liga"
+        case (.romania, 2): return "Liga II"
+        case (.russia, 2): return "First League"
+        case (.saudiArabia, 2): return "Saudi First Division League"
+        case (.serbia, 2): return "Prva Liga"
+        case (.sweden, 2): return "Superettan"
+        case (.switzerland, 2): return "Swiss Challenge League"
+        case (.ukraine, 2): return "Persha Liha"
+        case (.unitedStates, 2): return "USL Championship"
+        case (.unitedStates, 3): return "USL League One"
+        case (.englandWomen, 1): return "Women's Super League"
+        case (.englandWomen, 2): return "WSL 2"
+        case (.spainWomen, 1): return "Liga F"
+        case (.germanyWomen, 1): return "Frauen-Bundesliga"
+        case (.franceWomen, 1): return "Première Ligue"
+        case (.italyWomen, 1): return "Serie A Women"
+        case (.unitedStatesWomen, 1): return "NWSL"
         case (.australia, 1): return "A-League"
         case (.austria, 1): return "Austrian Bundesliga"
         case (.brazil, 1): return "Brasileirão Série A"
@@ -1197,6 +1286,9 @@ public enum LeagueCountry: String, Codable, CaseIterable, Identifiable, Hashable
         case .argentina, .australia, .brazil, .japan, .southKorea, .mexico,
              .saudiArabia, .unitedStates, .russia:
             return false
+        // The men's UEFA competitions; women's clubs are never in them.
+        case .englandWomen, .spainWomen, .germanyWomen, .franceWomen, .italyWomen, .unitedStatesWomen:
+            return false
         default:
             return true
         }
@@ -1217,6 +1309,7 @@ public enum LeagueCountry: String, Codable, CaseIterable, Identifiable, Hashable
 
     /// European qualification slots granted by this country's top flight.
     public var europeanSlots: Int {
+        if isWomen { return 0 }
         switch self {
         case .england, .spain, .italy, .germany: return 4
         case .france, .portugal, .netherlands: return 3

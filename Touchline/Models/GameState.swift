@@ -419,7 +419,7 @@ public final class GameState: Codable {
             }
         }
         for idx in state.clubs.indices {
-            state.applyWageInflation(clubIdx: idx, maximumRise: 3.0, targetShare: 0.55)
+            state.applyWageInflation(clubIdx: idx, maximumRise: 3.0, targetShare: 0.55, maximumShare: 0.8)
             state.clubs[idx].ensureWageHeadroom()
         }
         state.rivalries = DataLoader.loadRivalries(for: clubs)
@@ -750,12 +750,14 @@ public final class GameState: Codable {
     /// (nil for free agents). Used by the transfer search screen.
     public func transferSearchCandidates(includeOwnPlayers: Bool = false) -> [(player: Player, club: Club?)] {
         var results: [(Player, Club?)] = []
-        for club in clubs where includeOwnPlayers || !club.isUserClub {
+        // A women's club scouts women, a men's club men.
+        let women = userClub?.isWomen ?? false
+        for club in clubs where (includeOwnPlayers || !club.isUserClub) && club.isWomen == women {
             for player in club.players where !player.isOnLoan {
                 results.append((player, club))
             }
         }
-        for freeAgent in freeAgents {
+        for freeAgent in freeAgents where freeAgent.isFemale == women {
             results.append((freeAgent, nil))
         }
         return results
@@ -957,7 +959,13 @@ public final class GameState: Codable {
         for (i, c) in clubs.enumerated() { clubIndex[c.id] = i }
 
         typealias Prepared = (home: Club, away: Club, homeSuspensions: [UUID: Int], awaySuspensions: [UUID: Int], config: MatchEngine.SimulationConfig)
-        var jobs: [(fixtureId: UUID, homeIdx: Int, awayIdx: Int, prepared: Prepared)] = []
+        var jobs: [(fixtureId: UUID, homeIdx: Int, awayIdx: Int, prepared: Prepared, quick: Bool)] = []
+        // The manager's own league is played minute by minute; every other
+        // competition in the world is played in one step by the quick
+        // simulation, which is measured against the full engine (goals,
+        // results, ratings, cards and injuries match it) at a sixth of the
+        // cost.
+        let followed = currentLeague?.name
         var busy = Set<UUID>()
         var oneAtATime: [UUID] = []
         for id in ids {
@@ -972,8 +980,9 @@ public final class GameState: Codable {
             }
             busy.insert(f.homeClubId)
             busy.insert(f.awayClubId)
-            let prepared: Prepared = prepareMatch(f, homeIdx: hi, awayIdx: ai)
-            jobs.append((fixtureId: id, homeIdx: hi, awayIdx: ai, prepared: prepared))
+            let quick = matchSettings.quickSimulateOtherLeagues && f.competition != followed
+            let prepared: Prepared = prepareMatch(f, homeIdx: hi, awayIdx: ai, quick: quick)
+            jobs.append((fixtureId: id, homeIdx: hi, awayIdx: ai, prepared: prepared, quick: quick))
         }
 
         if !jobs.isEmpty {
@@ -986,13 +995,19 @@ public final class GameState: Codable {
                 DispatchQueue.concurrentPerform(iterations: jobs.count) { i in
                     var home = jobs[i].prepared.home
                     var away = jobs[i].prepared.away
-                    let result = MatchEngine.simulateFullMatch(home: &home, away: &away, config: jobs[i].prepared.config)
+                    let result = jobs[i].quick
+                        ? MatchEngine.simulateQuickMatch(home: &home, away: &away, config: jobs[i].prepared.config)
+                        : MatchEngine.simulateFullMatch(home: &home, away: &away, config: jobs[i].prepared.config)
                     out[i] = (home: home, away: away, result: result)
                 }
             }
             for (i, job) in jobs.enumerated() {
-                guard let output = outputs[i],
-                      let fi = season.fixtures.firstIndex(where: { $0.id == job.fixtureId }) else { continue }
+                // The index from before the matches, checked (a scan of every
+                // fixture for every match was quadratic).
+                guard let output = outputs[i], let known = fixtureIndex[job.fixtureId] else { continue }
+                let fi = known < season.fixtures.count && season.fixtures[known].id == job.fixtureId
+                    ? known : (season.fixtures.firstIndex(where: { $0.id == job.fixtureId }) ?? -1)
+                guard fi >= 0 else { continue }
                 var fixture = season.fixtures[fi]
                 guard !fixture.isPlayed else { continue }
                 finishPlayedMatch(fixture: &fixture, homeIdx: job.homeIdx, awayIdx: job.awayIdx,
@@ -2901,7 +2916,7 @@ public final class GameState: Codable {
     
     /// Everything decided before kick-off: rotated lineups, the bans that
     /// are being served, and the engine's settings for the fixture.
-    func prepareMatch(_ fixture: Fixture, homeIdx: Int, awayIdx: Int)
+    func prepareMatch(_ fixture: Fixture, homeIdx: Int, awayIdx: Int, quick: Bool = false)
         -> (home: Club, away: Club, homeSuspensions: [UUID: Int], awaySuspensions: [UUID: Int], config: MatchEngine.SimulationConfig) {
         var homeClub = clubs[homeIdx]
         var awayClub = clubs[awayIdx]
@@ -2912,8 +2927,15 @@ public final class GameState: Codable {
         if !userManages(homeClub) { homeClub.prepareAIMatchday() } else if assistantRotates && !matchSettings.autoSelectMatchdayLineup { homeClub.rotateTiredStarters() }
         if !userManages(awayClub) { awayClub.prepareAIMatchday() } else if assistantRotates && !matchSettings.autoSelectMatchdayLineup { awayClub.rotateTiredStarters() }
         // AI managers pick a way of playing for this opponent.
-        if !userManages(homeClub) { MatchEngine.chooseAIStyle(for: homeClub, against: awayClub, isHome: true).apply(to: &homeClub.tactics) }
-        if !userManages(awayClub) { MatchEngine.chooseAIStyle(for: awayClub, against: homeClub, isHome: false).apply(to: &awayClub.tactics) }
+        // (A match in another league, played by the quick simulation, takes
+        // the manager's usual way of playing rather than a full study of the
+        // opponent: that study was a fifth of the cost of a week.)
+        func style(_ club: Club, _ opponent: Club, home: Bool) -> PlayStyle {
+            quick ? MatchEngine.quickAIStyle(for: club, against: opponent)
+                  : MatchEngine.chooseAIStyle(for: club, against: opponent, isHome: home)
+        }
+        if !userManages(homeClub) { style(homeClub, awayClub, home: true).apply(to: &homeClub.tactics) }
+        if !userManages(awayClub) { style(awayClub, homeClub, home: false).apply(to: &awayClub.tactics) }
         
         // Snapshot pre-match bans. Players who were already suspended when the
         // fixture kicked off have now served one match of that ban.
@@ -2942,7 +2964,8 @@ public final class GameState: Codable {
             homeCoachingMultiplier: coachingMultiplier(for: fixture.homeClubId) * cupStature(fixture, home: true),
             awayCoachingMultiplier: coachingMultiplier(for: fixture.awayClubId) * cupStature(fixture, home: false)
         )
-        config.weather = MatchWeather.forMatch(date: fixture.date, country: homeClub.leagueTier.country, fixtureId: fixture.id)
+        config.weather = MatchWeather.forMatch(date: fixture.date, country: homeClub.leagueTier.country.baseCountry, fixtureId: fixture.id)
+        config.isWomen = homeClub.isWomen
         // Only the user's own matches are read; the rest just need a score.
         config.narrate = userClubId.map { fixture.involves(clubId: $0) } ?? true
         if let carry {
@@ -3323,6 +3346,8 @@ public final class GameState: Codable {
         }
 
         guard let player = targetPlayer, !player.isOnLoan else { return nil }
+        // Men's clubs sign men and women's clubs women.
+        guard player.isFemale == clubs[buyerIdx].isWomen else { return nil }
         guard offeredWage > 0, contractYears > 0 else { return nil }
         // Players under contract can only move while a window is open.
         guard isFreeAgent || isTransferWindowOpen else { return nil }
@@ -4092,6 +4117,7 @@ public final class GameState: Codable {
         let wage = max(target.wage, Int(Double(bid) / 250))
         let candidates = clubs.filter { club in
             !club.isUserClub
+                && club.isWomen == userClub.isWomen
                 && club.finances.transferBudget >= bid
                 && club.totalWeeklyWageBill + wage <= club.finances.wageBudget
                 && club.players.count < 30
@@ -4239,10 +4265,21 @@ public final class GameState: Codable {
         }
         
         // A free agent's fee is always zero; a signing-on bonus goes to the player.
-        let paidNow = (sellerIdx == nil ? 0 : upfront) + signingBonus
+        // The player's agent is paid too, as in every real deal: about 8% of
+        // the fee, or eight weeks' wages when he joins on a free.
+        let agentFee = sellerIdx == nil ? signed.wage * 8 : fee * 8 / 100
+        let paidNow = (sellerIdx == nil ? 0 : upfront) + signingBonus + agentFee
         clubs[buyerIdx].finances.transferBudget -= paidNow
         clubs[buyerIdx].finances.balance -= paidNow
-        if clubs[buyerIdx].isUserClub { seasonLedger?.transfers += paidNow; checkTransferAchievements(fee: fee, userBought: true) }
+        if clubs[buyerIdx].isUserClub {
+            seasonLedger?.transfers += paidNow
+            checkTransferAchievements(fee: fee, userBought: true)
+            if agentFee > 0 {
+                addNews(headline: "Agent's Fee: \(Player.formatCurrency(agentFee))",
+                        body: "\(signed.fullName)'s agent takes \(Player.formatCurrency(agentFee)) for completing the move\(sellerIdx == nil ? " (eight weeks of his wages, as he joins on a free)" : ", 8% of the fee")).",
+                        category: .transfer, sender: "Director of Football")
+            }
+        }
         if let sellerIdx, clubs[sellerIdx].isUserClub { checkTransferAchievements(fee: fee, userBought: false) }
         clubs[buyerIdx].addPlayer(signed)
         clubs[buyerIdx].finances.currentWageBill = clubs[buyerIdx].totalWeeklyWageBill
@@ -4317,6 +4354,25 @@ public final class GameState: Codable {
             )
             freeAgents.append(player)
         }
+        // Unattached women for the women's clubs, a quarter as many.
+        if leagues.contains(where: { $0.tier.country.isWomen }) {
+            for _ in 0..<max(6, count / 4) {
+                let position = Position.allCases.randomElement() ?? .CM
+                let overall = Int.random(in: 0...100) < 15 ? Int.random(in: 66...74) : Int.random(in: 50...65)
+                let age = Int.random(in: 18...33)
+                let identity = NamePools.randomIdentity(for: [LeagueCountry.englandWomen, .spainWomen, .unitedStatesWomen,
+                                                               .franceWomen, .germanyWomen].randomElement() ?? .englandWomen)
+                let build = Player.randomBuild(position: position, female: true)
+                freeAgents.append(Player(
+                    firstName: identity.first, lastName: identity.last, nationality: identity.nationality,
+                    age: age, height: build.height, weight: build.weight,
+                    preferredFoot: Double.random(in: 0...1) < 0.25 ? .left : .right,
+                    positions: [position], attributes: DataLoader.generateAttributes(overall: overall, position: position),
+                    overall: overall,
+                    potential: min(95, overall + (age <= 23 ? Int.random(in: 3...12) : Int.random(in: 0...3))),
+                    female: true))
+            }
+        }
     }
     
     // MARK: - AI Manager Transfer Engine
@@ -4332,10 +4388,13 @@ public final class GameState: Codable {
             // under 20 emptied the whole market in the first week of a career.
             let squadSize = clubs[clubIdx].players.count
             let needsCover = squadSize < 16 || (squadSize < 20 && Double.random(in: 0..<1) < 0.08)
-            if needsCover && !freeAgents.isEmpty {
-                let candidateIdx = Int.random(in: 0..<freeAgents.count)
+            let women = clubs[clubIdx].isWomen
+            let suitable = freeAgents.indices.filter { freeAgents[$0].isFemale == women }
+            if needsCover, let candidateIdx = suitable.randomElement() {
                 let candidate = freeAgents[candidateIdx]
-                let weeklyWage = max(500, candidate.overall * 35)
+                let weeklyWage = women
+                    ? Player.calculateWage(overall: candidate.overall, age: candidate.age, tier: clubs[clubIdx].leagueTier)
+                    : max(500, candidate.overall * 35)
                 // Respect the board's wage ceiling before committing to a deal.
                 guard clubs[clubIdx].totalWeeklyWageBill + weeklyWage <= clubs[clubIdx].finances.wageBudget else { continue }
                 var signedPlayer = freeAgents.remove(at: candidateIdx)
@@ -4391,7 +4450,7 @@ public final class GameState: Codable {
             let scouted = Set(eliteClubs + Array(clubs.indices.shuffled().prefix(80)))
             for idx in scouted {
                 let club = clubs[idx]
-                if club.isUserClub || club.players.count >= 28 { continue }
+                if club.isUserClub || club.players.count >= 28 || club.isWomen != agent.isFemale { continue }
                 let starters = club.startingXIPlayers.filter { $0.primaryPosition.category == category }
                 guard let weakest = starters.min(by: { $0.overall < $1.overall }),
                       agent.overall >= weakest.overall + 2 else { continue }
@@ -4477,6 +4536,7 @@ public final class GameState: Codable {
             for sellerIdx in Set(scouted) where sellerIdx != buyerIdx {
                 let seller = clubs[sellerIdx]
                 if seller.isUserClub && userManages { continue }
+                if seller.isWomen != buyer.isWomen { continue }
                 guard seller.players.count > 19 else { continue }
                 if seller.leagueTier.country != buyer.leagueTier.country && Double.random(in: 0..<1) < 0.5 { continue }
                 let sellerXI = Set(seller.tactics.startingXI)
@@ -5508,6 +5568,15 @@ public final class GameState: Codable {
             let turnover = OwnerBusiness.annualRevenue(clubs[idx].finances)
             let surplus = clubs[idx].finances.balance - turnover
             if surplus > 0 { clubs[idx].finances.balance -= surplus / 3 }
+            // Most clubs below the very top lose money (wages and running
+            // costs come to about turnover) and their owners cover it, as
+            // real owners do; a few owners will not, and those clubs carry
+            // their debt into the summer sales below. Without this, more than
+            // half of all second-tier clubs were in the red within two seasons.
+            if clubs[idx].finances.balance < 0 && Double.random(in: 0..<1) < 0.75 {
+                let cover = min(-clubs[idx].finances.balance, max(turnover / 2, 250_000))
+                clubs[idx].finances.balance += cover
+            }
 
             var sales = 0
             while clubs[idx].finances.balance < -(turnover / 10), sales < 2, clubs[idx].players.count > 18 {
@@ -5677,19 +5746,22 @@ public final class GameState: Codable {
         let potential = min(wonderkid ? 95 : 92, overall + (wonderkid ? Int.random(in: 15...24) : Int.random(in: 3...12)))
         let identity = NamePools.randomIdentity(for: club.leagueTier.country)
         let wage = Player.calculateWage(overall: overall, age: age, tier: club.leagueTier)
+        let female = club.leagueTier.country.isWomen
+        let build = Player.randomBuild(position: position, female: female)
         return Player(
             firstName: identity.first,
             lastName: identity.last,
             nationality: identity.nationality,
             age: age,
-            height: position == .GK ? Int.random(in: 185...196) : Int.random(in: 170...190),
-            weight: position == .GK ? Int.random(in: 78...90) : Int.random(in: 64...84),
+            height: build.height,
+            weight: build.weight,
             preferredFoot: Double.random(in: 0...1) < 0.25 ? .left : .right,
             positions: [position],
             attributes: DataLoader.generateAttributes(overall: overall, position: position),
             overall: overall,
             potential: potential,
-            contract: Contract(wage: wage, yearsRemaining: 3, signingDate: season.currentDate)
+            contract: Contract(wage: wage, yearsRemaining: 3, signingDate: season.currentDate),
+            female: female
         )
     }
 
@@ -5763,18 +5835,21 @@ public final class GameState: Codable {
             }
             
             // Automatic promotion from the top of the table (never a top flight).
+            // Reserve sides (B teams, Jong, II, Castilla) can never go up into
+            // their parent's division, so the places pass to the next club.
             if !tier.isTopFlight {
-                let autoCount = min(tier.autoPromotionCount, n)
+                let eligible = table.filter { row in !(club(withId: row.clubId)?.isReserveSide ?? false) }
+                let autoCount = min(tier.autoPromotionCount, eligible.count)
                 if autoCount > 0 {
-                    promotions[tier] = table.prefix(autoCount).map { $0.clubId }
+                    promotions[tier] = eligible.prefix(autoCount).map { $0.clubId }
                 }
                 
                 // Playoff promotion decided among the clubs immediately below the auto slots.
                 if tier.playoffPromotionCount > 0 {
                     let lower = autoCount
-                    let upper = min(autoCount + 4, n)
+                    let upper = min(autoCount + 4, eligible.count)
                     if lower < upper {
-                        let playOffClubs = Array(table[lower..<upper])
+                        let playOffClubs = Array(eligible[lower..<upper])
                         let winner = playedPlayOffWinner(for: tier, contenders: playOffClubs)
                             ?? simulatePlayOffFinal(for: tier, contenders: playOffClubs)
                         playOffPromotions[tier] = [winner.clubId]
@@ -6137,19 +6212,39 @@ public final class GameState: Codable {
     /// toward about 58% of turnover, the real-world norm. Without this, AI
     /// wage bills stayed near 40% of income and clubs banked ever-growing
     /// surpluses.
-    private func applyWageInflation(clubIdx cIdx: Int, maximumRise: Double = 1.15, targetShare: Double = 0.58) {
+    /// Brings a club's wage bill towards a share of its turnover: up to
+    /// `targetShare` when it pays below the market, down to `maximumShare`
+    /// when it pays more than it earns. (Wages come from the league's pay
+    /// scale, but income from the club: small clubs in good leagues started
+    /// with wage bills two to five times their revenue and sank into debt.)
+    private func applyWageInflation(clubIdx cIdx: Int, maximumRise: Double = 1.15, targetShare: Double = 0.58,
+                                    maximumShare: Double = 0.9) {
         let turnover = OwnerBusiness.annualRevenue(clubs[cIdx].finances)
         let targetWeekly = Double(turnover) * targetShare / 52.0
+        let ceilingWeekly = Double(turnover) * maximumShare / 52.0
         let currentPlayerBill = Double(clubs[cIdx].totalPlayerWageBill)
-        guard currentPlayerBill > 0, currentPlayerBill < targetWeekly else { return }
-        let factor = min(maximumRise, targetWeekly / currentPlayerBill)
+        guard currentPlayerBill > 0, turnover > 0 else { return }
+        let factor: Double
+        if currentPlayerBill < targetWeekly {
+            factor = min(maximumRise, targetWeekly / currentPlayerBill)
+        } else if currentPlayerBill > ceilingWeekly {
+            factor = ceilingWeekly / currentPlayerBill
+        } else {
+            return
+        }
+        let floor = clubs[cIdx].isWomen ? 60 : 150
         for p in clubs[cIdx].players.indices {
             if var contract = clubs[cIdx].players[p].contract {
-                contract.wage = Int(Double(contract.wage) * factor)
+                contract.wage = max(min(contract.wage, floor), Int(Double(contract.wage) * factor))
                 clubs[cIdx].players[p].contract = contract
             }
         }
         clubs[cIdx].finances.currentWageBill = clubs[cIdx].totalWeeklyWageBill
+        // A board's wage budget never runs far past what the club earns.
+        if factor < 1 {
+            clubs[cIdx].finances.wageBudget = min(clubs[cIdx].finances.wageBudget,
+                                                  max(Int(ceilingWeekly * 1.1), clubs[cIdx].totalWeeklyWageBill))
+        }
     }
 
     /// Summarises the user's season for the review card (both modes).
@@ -6347,7 +6442,8 @@ public final class GameState: Codable {
             guard season.fixtures.contains(where: { $0.competition == league.name }) else { continue }
             let name = league.name + Self.playOffSuffix
             let playOffs = season.fixtures.filter { $0.competition == name }
-            let order = standings(for: league).map { $0.clubId }
+            // Reserve sides cannot go up, so they take no play-off place.
+            let order = standings(for: league).map { $0.clubId }.filter { !(club(withId: $0)?.isReserveSide ?? false) }
 
             if playOffs.isEmpty {
                 let automatic = min(tier.autoPromotionCount, order.count)
@@ -6878,9 +6974,11 @@ public final class GameState: Codable {
     }
 
     public func addNews(headline: String, body: String, category: NewsCategory, sender: String = "Club News Desk", transferOfferId: UUID? = nil) {
+        // A manager in the women's game reads about women.
+        let women = userClub?.isWomen ?? false
         let item = NewsItem(
-            headline: headline,
-            body: body,
+            headline: women ? Pronouns.feminine(headline) : headline,
+            body: women ? Pronouns.feminine(body) : body,
             date: season.currentDate,
             category: category,
             sender: sender,

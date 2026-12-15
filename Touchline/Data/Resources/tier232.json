@@ -1,0 +1,236 @@
+{
+ "name": "I liga",
+ "season": "2026-27",
+ "tier": 232,
+ "clubs": [
+  {
+   "name": "Wisła Kraków",
+   "shortName": "WIS",
+   "stadium": "Stadion Miejski im. Henryka Reymana",
+   "stadiumCapacity": 33130,
+   "city": "Kraków",
+   "primaryColor": "#DA020E",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Mariusz Jop",
+   "reputation": 44,
+   "players": [
+    {
+     "firstName": "Ángel",
+     "lastName": "Rodado",
+     "nationality": "Spain",
+     "age": 28,
+     "positions": [
+      "ST"
+     ],
+     "overall": 66,
+     "potential": 66,
+     "preferredFoot": "right"
+    }
+   ]
+  },
+  {
+   "name": "Śląsk Wrocław",
+   "shortName": "SLA",
+   "stadium": "Tarczyński Arena Wrocław",
+   "stadiumCapacity": 42771,
+   "city": "Wrocław",
+   "primaryColor": "#00843D",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Head Coach",
+   "reputation": 42,
+   "players": []
+  },
+  {
+   "name": "ŁKS Łódź",
+   "shortName": "LKS",
+   "stadium": "Stadion Miejski im. Władysława Króla",
+   "stadiumCapacity": 18029,
+   "city": "Łódź",
+   "primaryColor": "#FFFFFF",
+   "secondaryColor": "#E30613",
+   "manager": "Grzegorz Szoka",
+   "reputation": 38,
+   "players": []
+  },
+  {
+   "name": "Ruch Chorzów",
+   "shortName": "RUC",
+   "stadium": "Stadion Miejski w Chorzowie",
+   "stadiumCapacity": 9300,
+   "city": "Chorzów",
+   "primaryColor": "#0033A0",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Waldemar Fornalik",
+   "reputation": 37,
+   "players": []
+  },
+  {
+   "name": "Stal Mielec",
+   "shortName": "STM",
+   "stadium": "Stadion Miejski w Mielcu",
+   "stadiumCapacity": 6849,
+   "city": "Mielec",
+   "primaryColor": "#0033A0",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Ireneusz Mamrot",
+   "reputation": 36,
+   "players": []
+  },
+  {
+   "name": "Miedź Legnica",
+   "shortName": "MIE",
+   "stadium": "Stadion Orła Białego",
+   "stadiumCapacity": 6244,
+   "city": "Legnica",
+   "primaryColor": "#006747",
+   "secondaryColor": "#E30613",
+   "manager": "Janusz Niedźwiedź",
+   "reputation": 35,
+   "players": []
+  },
+  {
+   "name": "Puszcza Niepołomice",
+   "shortName": "PUS",
+   "stadium": "Stadion Miejski w Niepołomicach",
+   "stadiumCapacity": 2118,
+   "city": "Niepołomice",
+   "primaryColor": "#00843D",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Head Coach",
+   "reputation": 33,
+   "players": []
+  },
+  {
+   "name": "Wieczysta Kraków",
+   "shortName": "WIE",
+   "stadium": "Stadion Wieczystej",
+   "stadiumCapacity": 1500,
+   "city": "Kraków",
+   "primaryColor": "#FFD100",
+   "secondaryColor": "#000000",
+   "manager": "Kazimierz Moskal",
+   "reputation": 33,
+   "players": []
+  },
+  {
+   "name": "Polonia Warszawa",
+   "shortName": "POW",
+   "stadium": "Stadion Polonii Warszawa",
+   "stadiumCapacity": 7150,
+   "city": "Warsaw",
+   "primaryColor": "#000000",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Head Coach",
+   "reputation": 33,
+   "players": []
+  },
+  {
+   "name": "Odra Opole",
+   "shortName": "ODR",
+   "stadium": "Stadion Opolski",
+   "stadiumCapacity": 11600,
+   "city": "Opole",
+   "primaryColor": "#0033A0",
+   "secondaryColor": "#E30613",
+   "manager": "Head Coach",
+   "reputation": 32,
+   "players": []
+  },
+  {
+   "name": "GKS Tychy",
+   "shortName": "TYC",
+   "stadium": "Stadion Miejski w Tychach",
+   "stadiumCapacity": 15300,
+   "city": "Tychy",
+   "primaryColor": "#00843D",
+   "secondaryColor": "#000000",
+   "manager": "Head Coach",
+   "reputation": 32,
+   "players": []
+  },
+  {
+   "name": "Polonia Bytom",
+   "shortName": "POB",
+   "stadium": "Stadion Polonii Bytom",
+   "stadiumCapacity": 5500,
+   "city": "Bytom",
+   "primaryColor": "#0033A0",
+   "secondaryColor": "#E30613",
+   "manager": "Wojciech Mróz",
+   "reputation": 32,
+   "players": []
+  },
+  {
+   "name": "Stal Rzeszów",
+   "shortName": "STR",
+   "stadium": "Stadion Miejski Stal",
+   "stadiumCapacity": 11547,
+   "city": "Rzeszów",
+   "primaryColor": "#0033A0",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Head Coach",
+   "reputation": 31,
+   "players": []
+  },
+  {
+   "name": "Górnik Łęczna",
+   "shortName": "GLE",
+   "stadium": "Stadion Górnika Łęczna",
+   "stadiumCapacity": 7464,
+   "city": "Łęczna",
+   "primaryColor": "#00843D",
+   "secondaryColor": "#000000",
+   "manager": "Daniel Rusek",
+   "reputation": 31,
+   "players": []
+  },
+  {
+   "name": "Chrobry Głogów",
+   "shortName": "CHG",
+   "stadium": "Stadion GOS",
+   "stadiumCapacity": 2817,
+   "city": "Głogów",
+   "primaryColor": "#FF8200",
+   "secondaryColor": "#000000",
+   "manager": "Łukasz Becella",
+   "reputation": 30,
+   "players": []
+  },
+  {
+   "name": "Pogoń Siedlce",
+   "shortName": "POS",
+   "stadium": "Stadion ROSRRiT",
+   "stadiumCapacity": 2901,
+   "city": "Siedlce",
+   "primaryColor": "#0033A0",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Head Coach",
+   "reputation": 29,
+   "players": []
+  },
+  {
+   "name": "Pogoń Grodzisk Mazowiecki",
+   "shortName": "PGM",
+   "stadium": "Stadion Miejski w Grodzisku Mazowieckim",
+   "stadiumCapacity": 2000,
+   "city": "Grodzisk Mazowiecki",
+   "primaryColor": "#FFD100",
+   "secondaryColor": "#0033A0",
+   "manager": "Piotr Stokowiec",
+   "reputation": 29,
+   "players": []
+  },
+  {
+   "name": "Znicz Pruszków",
+   "shortName": "ZNI",
+   "stadium": "Stadion Znicza",
+   "stadiumCapacity": 1977,
+   "city": "Pruszków",
+   "primaryColor": "#E30613",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Peter Struhár",
+   "reputation": 29,
+   "players": []
+  }
+ ]
+}

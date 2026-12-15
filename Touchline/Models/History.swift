@@ -209,8 +209,11 @@ extension GameState {
         // the strength of the league (see seasonScore), so a big season in a
         // small league does not outrank one in the Premier League.
         let champions = Set(finalTables.values.compactMap { $0.first?.clubId })
-        let pool = clubs.flatMap { club in club.players.map { (player: $0, club: club) } }
+        // The men's and the women's game have their own awards.
+        let pool = clubs.filter { !$0.isWomen }.flatMap { club in club.players.map { (player: $0, club: club) } }
             .filter { $0.player.seasonStats.appearances >= 20 }
+        let womensPool = clubs.filter { $0.isWomen }.flatMap { club in club.players.map { (player: $0, club: club) } }
+            .filter { $0.player.seasonStats.appearances >= 14 }
         guard !pool.isEmpty else { return }
 
         func give(_ award: String, _ entry: (player: Player, club: Club)?, _ detail: (Player) -> String) {
@@ -237,6 +240,20 @@ extension GameState {
         }
         give("European Golden Shoe", pool.max { shoePoints($0) < shoePoints($1) }) {
             "\($0.seasonStats.goals) goals in \($0.seasonStats.appearances) games"
+        }
+        // The women's game: the best player of the season (rating, goals and
+        // a title, as the men's) and its top scorer.
+        if !womensPool.isEmpty {
+            func womensScore(_ e: (player: Player, club: Club)) -> Double {
+                e.player.seasonStats.averageRating * 10 + Double(e.player.seasonStats.goals + e.player.seasonStats.assists) * 0.4
+                    + (champions.contains(e.club.id) ? 4 : 0) + Double(e.club.reputation) * 0.1
+            }
+            give("Women's Player of the Year", womensPool.max { womensScore($0) < womensScore($1) }) {
+                "\($0.seasonStats.goals) goals, \($0.seasonStats.assists) assists, \(String(format: "%.2f", $0.seasonStats.averageRating)) average"
+            }
+            give("Women's Golden Boot", womensPool.max { $0.player.seasonStats.goals < $1.player.seasonStats.goals }) {
+                "\($0.seasonStats.goals) goals in \($0.seasonStats.appearances) games"
+            }
         }
         // The Ballon d'Or and the Team of the Year are decided now but
         // presented later, in October and January. Lifting the Champions

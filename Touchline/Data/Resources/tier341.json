@@ -1,0 +1,617 @@
+{
+ "name": "Frauen-Bundesliga",
+ "season": "2026-27",
+ "tier": 341,
+ "clubs": [
+  {
+   "name": "FC Bayern Munich Women",
+   "shortName": "FCB",
+   "stadium": "FC Bayern Campus",
+   "stadiumCapacity": 2500,
+   "city": "Munich",
+   "primaryColor": "#DC052D",
+   "secondaryColor": "#FFFFFF",
+   "manager": "José Barcala",
+   "reputation": 86,
+   "players": [
+    {
+     "firstName": "Mala",
+     "lastName": "Grohs",
+     "nationality": "Germany",
+     "age": 24,
+     "positions": [
+      "GK"
+     ],
+     "overall": 81,
+     "potential": 84
+    },
+    {
+     "firstName": "Ena",
+     "lastName": "Mahmutovic",
+     "nationality": "Germany",
+     "age": 21,
+     "positions": [
+      "GK"
+     ],
+     "overall": 76,
+     "potential": 83
+    },
+    {
+     "firstName": "Giulia",
+     "lastName": "Gwinn",
+     "nationality": "Germany",
+     "age": 26,
+     "positions": [
+      "RB"
+     ],
+     "overall": 86,
+     "potential": 86,
+     "preferredFoot": "right",
+     "height": 170
+    },
+    {
+     "firstName": "Glódís Perla",
+     "lastName": "Viggósdóttir",
+     "nationality": "Iceland",
+     "age": 30,
+     "positions": [
+      "CB"
+     ],
+     "overall": 85,
+     "potential": 85,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Magdalena",
+     "lastName": "Eriksson",
+     "nationality": "Sweden",
+     "age": 31,
+     "positions": [
+      "CB"
+     ],
+     "overall": 84,
+     "potential": 84,
+     "preferredFoot": "left"
+    },
+    {
+     "firstName": "Tuva",
+     "lastName": "Hansen",
+     "nationality": "Norway",
+     "age": 27,
+     "positions": [
+      "RB",
+      "CB"
+     ],
+     "overall": 80,
+     "potential": 80
+    },
+    {
+     "firstName": "Katharina",
+     "lastName": "Naschenweng",
+     "nationality": "Austria",
+     "age": 27,
+     "positions": [
+      "LB"
+     ],
+     "overall": 79,
+     "potential": 79,
+     "preferredFoot": "left"
+    },
+    {
+     "firstName": "Franziska",
+     "lastName": "Kett",
+     "nationality": "Germany",
+     "age": 20,
+     "positions": [
+      "LB"
+     ],
+     "overall": 75,
+     "potential": 84
+    },
+    {
+     "firstName": "Lena",
+     "lastName": "Oberdorf",
+     "nationality": "Germany",
+     "age": 23,
+     "positions": [
+      "CDM"
+     ],
+     "overall": 86,
+     "potential": 89,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Georgia",
+     "lastName": "Stanway",
+     "nationality": "England",
+     "age": 26,
+     "positions": [
+      "CM"
+     ],
+     "overall": 86,
+     "potential": 86,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Sarah",
+     "lastName": "Zadrazil",
+     "nationality": "Austria",
+     "age": 32,
+     "positions": [
+      "CM"
+     ],
+     "overall": 82,
+     "potential": 82
+    },
+    {
+     "firstName": "Arianna",
+     "lastName": "Caruso",
+     "nationality": "Italy",
+     "age": 25,
+     "positions": [
+      "CM"
+     ],
+     "overall": 79,
+     "potential": 79
+    },
+    {
+     "firstName": "Linda",
+     "lastName": "Dallmann",
+     "nationality": "Germany",
+     "age": 30,
+     "positions": [
+      "CAM"
+     ],
+     "overall": 81,
+     "potential": 81
+    },
+    {
+     "firstName": "Momoko",
+     "lastName": "Tanikawa",
+     "nationality": "Japan",
+     "age": 20,
+     "positions": [
+      "CAM"
+     ],
+     "overall": 76,
+     "potential": 86
+    },
+    {
+     "firstName": "Klara",
+     "lastName": "Bühl",
+     "nationality": "Germany",
+     "age": 24,
+     "positions": [
+      "LW"
+     ],
+     "overall": 87,
+     "potential": 88
+    },
+    {
+     "firstName": "Alara",
+     "lastName": "Şehitler",
+     "nationality": "Germany",
+     "age": 18,
+     "positions": [
+      "RW"
+     ],
+     "overall": 72,
+     "potential": 85
+    },
+    {
+     "firstName": "Pernille",
+     "lastName": "Harder",
+     "nationality": "Denmark",
+     "age": 32,
+     "positions": [
+      "CAM",
+      "ST"
+     ],
+     "overall": 85,
+     "potential": 85,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Lea",
+     "lastName": "Schüller",
+     "nationality": "Germany",
+     "age": 27,
+     "positions": [
+      "ST"
+     ],
+     "overall": 84,
+     "potential": 84
+    },
+    {
+     "firstName": "Jovana",
+     "lastName": "Damnjanović",
+     "nationality": "Serbia",
+     "age": 30,
+     "positions": [
+      "ST"
+     ],
+     "overall": 80,
+     "potential": 80
+    }
+   ]
+  },
+  {
+   "name": "VfL Wolfsburg Women",
+   "shortName": "WOB",
+   "stadium": "AOK Stadion",
+   "stadiumCapacity": 5200,
+   "city": "Wolfsburg",
+   "primaryColor": "#65B32E",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Stephan Lerch",
+   "reputation": 84,
+   "players": [
+    {
+     "firstName": "Stina",
+     "lastName": "Johannes",
+     "nationality": "Germany",
+     "age": 25,
+     "positions": [
+      "GK"
+     ],
+     "overall": 79,
+     "potential": 81
+    },
+    {
+     "firstName": "Kathrin",
+     "lastName": "Hendrich",
+     "nationality": "Germany",
+     "age": 33,
+     "positions": [
+      "CB"
+     ],
+     "overall": 81,
+     "potential": 81
+    },
+    {
+     "firstName": "Joelle",
+     "lastName": "Wedemeyer",
+     "nationality": "Germany",
+     "age": 28,
+     "positions": [
+      "RB"
+     ],
+     "overall": 79,
+     "potential": 79
+    },
+    {
+     "firstName": "Sarai",
+     "lastName": "Linder",
+     "nationality": "Germany",
+     "age": 25,
+     "positions": [
+      "LB"
+     ],
+     "overall": 80,
+     "potential": 81,
+     "preferredFoot": "left"
+    },
+    {
+     "firstName": "Janina",
+     "lastName": "Minge",
+     "nationality": "Germany",
+     "age": 26,
+     "positions": [
+      "CDM"
+     ],
+     "overall": 82,
+     "potential": 82
+    },
+    {
+     "firstName": "Lena",
+     "lastName": "Lattwein",
+     "nationality": "Germany",
+     "age": 25,
+     "positions": [
+      "CM"
+     ],
+     "overall": 81,
+     "potential": 82
+    },
+    {
+     "firstName": "Chantal",
+     "lastName": "Hagel",
+     "nationality": "Germany",
+     "age": 30,
+     "positions": [
+      "CM"
+     ],
+     "overall": 78,
+     "potential": 78
+    },
+    {
+     "firstName": "Svenja",
+     "lastName": "Huth",
+     "nationality": "Germany",
+     "age": 34,
+     "positions": [
+      "RW",
+      "RB"
+     ],
+     "overall": 82,
+     "potential": 82,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Vivien",
+     "lastName": "Endemann",
+     "nationality": "Germany",
+     "age": 23,
+     "positions": [
+      "LW"
+     ],
+     "overall": 79,
+     "potential": 82
+    },
+    {
+     "firstName": "Lineth",
+     "lastName": "Beerensteyn",
+     "nationality": "Netherlands",
+     "age": 28,
+     "positions": [
+      "ST",
+      "RW"
+     ],
+     "overall": 83,
+     "potential": 83
+    },
+    {
+     "firstName": "Alexandra",
+     "lastName": "Popp",
+     "nationality": "Germany",
+     "age": 34,
+     "positions": [
+      "ST"
+     ],
+     "overall": 84,
+     "potential": 84,
+     "preferredFoot": "right",
+     "height": 174
+    }
+   ]
+  },
+  {
+   "name": "Eintracht Frankfurt Women",
+   "shortName": "SGE",
+   "stadium": "Stadion am Brentanobad",
+   "stadiumCapacity": 5000,
+   "city": "Frankfurt",
+   "primaryColor": "#E1000F",
+   "secondaryColor": "#000000",
+   "manager": "Niko Arnautis",
+   "reputation": 72,
+   "players": [
+    {
+     "firstName": "Sophia",
+     "lastName": "Kleinherne",
+     "nationality": "Germany",
+     "age": 25,
+     "positions": [
+      "CB"
+     ],
+     "overall": 80,
+     "potential": 81
+    },
+    {
+     "firstName": "Elisa",
+     "lastName": "Senß",
+     "nationality": "Germany",
+     "age": 27,
+     "positions": [
+      "CDM"
+     ],
+     "overall": 81,
+     "potential": 81
+    },
+    {
+     "firstName": "Géraldine",
+     "lastName": "Reuteler",
+     "nationality": "Switzerland",
+     "age": 26,
+     "positions": [
+      "CAM",
+      "CM"
+     ],
+     "overall": 82,
+     "potential": 82
+    },
+    {
+     "firstName": "Barbara",
+     "lastName": "Dunst",
+     "nationality": "Austria",
+     "age": 27,
+     "positions": [
+      "LW",
+      "CM"
+     ],
+     "overall": 80,
+     "potential": 80
+    },
+    {
+     "firstName": "Nicole",
+     "lastName": "Anyomi",
+     "nationality": "Germany",
+     "age": 25,
+     "positions": [
+      "RW"
+     ],
+     "overall": 81,
+     "potential": 82
+    },
+    {
+     "firstName": "Lara",
+     "lastName": "Prašnikar",
+     "nationality": "Slovenia",
+     "age": 26,
+     "positions": [
+      "RW",
+      "ST"
+     ],
+     "overall": 79,
+     "potential": 79
+    },
+    {
+     "firstName": "Laura",
+     "lastName": "Freigang",
+     "nationality": "Germany",
+     "age": 27,
+     "positions": [
+      "ST",
+      "CAM"
+     ],
+     "overall": 82,
+     "potential": 82
+    }
+   ]
+  },
+  {
+   "name": "TSG Hoffenheim Women",
+   "shortName": "TSG",
+   "stadium": "Dietmar-Hopp-Stadion",
+   "stadiumCapacity": 6350,
+   "city": "Sinsheim",
+   "primaryColor": "#1961B5",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Eva-Maria Virsinger",
+   "reputation": 62,
+   "players": []
+  },
+  {
+   "name": "Bayer 04 Leverkusen Women",
+   "shortName": "LEV",
+   "stadium": "Ulrich-Haberland-Stadion",
+   "stadiumCapacity": 3200,
+   "city": "Leverkusen",
+   "primaryColor": "#E32221",
+   "secondaryColor": "#000000",
+   "manager": "Roberto Pätzold",
+   "reputation": 58,
+   "players": []
+  },
+  {
+   "name": "SC Freiburg Women",
+   "shortName": "SCF",
+   "stadium": "Dreisamstadion",
+   "stadiumCapacity": 24000,
+   "city": "Freiburg im Breisgau",
+   "primaryColor": "#E2001A",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Edmond Kapllani",
+   "reputation": 55,
+   "players": [
+    {
+     "firstName": "Cora",
+     "lastName": "Zicai",
+     "nationality": "Germany",
+     "age": 20,
+     "positions": [
+      "RW"
+     ],
+     "overall": 74,
+     "potential": 83
+    }
+   ]
+  },
+  {
+   "name": "Werder Bremen Women",
+   "shortName": "SVW",
+   "stadium": "Weserstadion Platz 11",
+   "stadiumCapacity": 5500,
+   "city": "Bremen",
+   "primaryColor": "#1D9053",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Friederike Kromp",
+   "reputation": 50,
+   "players": []
+  },
+  {
+   "name": "RB Leipzig Women",
+   "shortName": "RBL",
+   "stadium": "Stadion am Cottaweg",
+   "stadiumCapacity": 4999,
+   "city": "Leipzig",
+   "primaryColor": "#DD0741",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Jonas Stephan",
+   "reputation": 52,
+   "players": []
+  },
+  {
+   "name": "1. FC Köln Women",
+   "shortName": "KOE",
+   "stadium": "Franz-Kremer-Stadion",
+   "stadiumCapacity": 5457,
+   "city": "Cologne",
+   "primaryColor": "#ED1C24",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Britta Carlson",
+   "reputation": 50,
+   "players": []
+  },
+  {
+   "name": "SGS Essen",
+   "shortName": "SGS",
+   "stadium": "Stadion an der Hafenstraße",
+   "stadiumCapacity": 20650,
+   "city": "Essen",
+   "primaryColor": "#0A3D91",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Markus Högner",
+   "reputation": 44,
+   "players": []
+  },
+  {
+   "name": "FC Carl Zeiss Jena Women",
+   "shortName": "FCC",
+   "stadium": "Ernst-Abbe-Sportfeld",
+   "stadiumCapacity": 10800,
+   "city": "Jena",
+   "primaryColor": "#0057A3",
+   "secondaryColor": "#FFD700",
+   "manager": "Florian Kästner",
+   "reputation": 40,
+   "players": []
+  },
+  {
+   "name": "1. FC Union Berlin Women",
+   "shortName": "FCU",
+   "stadium": "Stadion An der Alten Försterei",
+   "stadiumCapacity": 22012,
+   "city": "Berlin",
+   "primaryColor": "#D4011D",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Ailien Poese",
+   "reputation": 50,
+   "players": []
+  },
+  {
+   "name": "Hamburger SV Women",
+   "shortName": "HSV",
+   "stadium": "Wolfgang-Meyer-Sportanlage",
+   "stadiumCapacity": 1500,
+   "city": "Hamburg",
+   "primaryColor": "#0A3E8D",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Liése Brancão",
+   "reputation": 48,
+   "players": []
+  },
+  {
+   "name": "1. FC Nürnberg Women",
+   "shortName": "FCN",
+   "stadium": "Sportpark Valznerweiher",
+   "stadiumCapacity": 1500,
+   "city": "Nuremberg",
+   "primaryColor": "#A6192E",
+   "secondaryColor": "#000000",
+   "manager": "Thomas Oostendorp",
+   "reputation": 44,
+   "players": []
+  }
+ ]
+}

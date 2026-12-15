@@ -1,0 +1,127 @@
+{
+ "name": "Scottish League Two",
+ "season": "2026-27",
+ "tier": 94,
+ "clubs": [
+  {
+   "name": "Annan Athletic",
+   "shortName": "ANN",
+   "stadium": "Galabank",
+   "stadiumCapacity": 2504,
+   "city": "Annan",
+   "primaryColor": "#000000",
+   "secondaryColor": "#FFD100",
+   "manager": "Wullie Gibson",
+   "reputation": 22,
+   "players": []
+  },
+  {
+   "name": "Clyde",
+   "shortName": "CLY",
+   "stadium": "New Douglas Park",
+   "stadiumCapacity": 6018,
+   "city": "Hamilton",
+   "primaryColor": "#FFFFFF",
+   "secondaryColor": "#DA020E",
+   "manager": "Darren Young",
+   "reputation": 23,
+   "players": []
+  },
+  {
+   "name": "Dumbarton",
+   "shortName": "DUM",
+   "stadium": "Dumbarton Football Stadium",
+   "stadiumCapacity": 2020,
+   "city": "Dumbarton",
+   "primaryColor": "#FFD100",
+   "secondaryColor": "#000000",
+   "manager": "Frank McKeown",
+   "reputation": 23,
+   "players": []
+  },
+  {
+   "name": "East Kilbride",
+   "shortName": "EKB",
+   "stadium": "K-Park",
+   "stadiumCapacity": 700,
+   "city": "East Kilbride",
+   "primaryColor": "#000000",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Mick Kennedy",
+   "reputation": 21,
+   "players": []
+  },
+  {
+   "name": "Edinburgh City",
+   "shortName": "EDC",
+   "stadium": "Meadowbank Stadium",
+   "stadiumCapacity": 1280,
+   "city": "Edinburgh",
+   "primaryColor": "#FFFFFF",
+   "secondaryColor": "#000000",
+   "manager": "Michael McIndoe",
+   "reputation": 20,
+   "players": []
+  },
+  {
+   "name": "Elgin City",
+   "shortName": "ELG",
+   "stadium": "Borough Briggs",
+   "stadiumCapacity": 4520,
+   "city": "Elgin",
+   "primaryColor": "#000000",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Stefan Laird",
+   "reputation": 21,
+   "players": []
+  },
+  {
+   "name": "Forfar Athletic",
+   "shortName": "FOR",
+   "stadium": "Station Park",
+   "stadiumCapacity": 6777,
+   "city": "Forfar",
+   "primaryColor": "#1E1E5A",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Jim Weir",
+   "reputation": 22,
+   "players": []
+  },
+  {
+   "name": "Stirling Albion",
+   "shortName": "STI",
+   "stadium": "Forthbank Stadium",
+   "stadiumCapacity": 3808,
+   "city": "Stirling",
+   "primaryColor": "#E30613",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Alan Maybury",
+   "reputation": 23,
+   "players": []
+  },
+  {
+   "name": "Stranraer",
+   "shortName": "STR",
+   "stadium": "Stair Park",
+   "stadiumCapacity": 4178,
+   "city": "Stranraer",
+   "primaryColor": "#0052A5",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Chris Aitken",
+   "reputation": 21,
+   "players": []
+  },
+  {
+   "name": "The Spartans",
+   "shortName": "SPA",
+   "stadium": "Ainslie Park",
+   "stadiumCapacity": 3612,
+   "city": "Edinburgh",
+   "primaryColor": "#FFFFFF",
+   "secondaryColor": "#000000",
+   "manager": "Dougie Samuel",
+   "reputation": 20,
+   "players": []
+  }
+ ]
+}

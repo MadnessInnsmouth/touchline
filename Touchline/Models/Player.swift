@@ -56,6 +56,12 @@ public struct Player: Codable, Identifiable, Hashable {
 
     // Season-by-season record (newest last); kept for notable players.
     public var careerLog: [PlayerSeasonLine]?
+
+    /// Set for women's football (optional so saves from before it load as
+    /// men's players). Women and men never play for, or move to, the same
+    /// clubs.
+    public var female: Bool?
+    public var isFemale: Bool { female ?? false }
     
     // MARK: - Initializer
     
@@ -82,9 +88,11 @@ public struct Player: Codable, Identifiable, Hashable {
         yellowCards: Int = 0,
         seasonStats: SeasonStats = SeasonStats(),
         contract: Contract? = nil,
-        value: Int? = nil
+        value: Int? = nil,
+        female: Bool = false
     ) {
         self.id = id
+        self.female = female ? true : nil
         self.firstName = firstName
         self.lastName = lastName
         self.nationality = nationality
@@ -114,12 +122,18 @@ public struct Player: Codable, Identifiable, Hashable {
         if let explicitValue = value {
             self.value = explicitValue
         } else {
-            self.value = Player.calculateMarketValue(overall: calculatedOverall, potential: potential, age: age, position: primaryPos)
+            self.value = Player.calculateMarketValue(overall: calculatedOverall, potential: potential, age: age,
+                                                     position: primaryPos, female: female)
         }
     }
     
     // MARK: - Computed Properties
     
+    /// Height on the men's scale, for what height does on the pitch: women
+    /// footballers average about 13 cm shorter, so a 168 cm woman is as
+    /// tall among her opponents as a 181 cm man among his.
+    public var pitchHeight: Int { isFemale ? height + 13 : height }
+
     public var displayName: String {
         guard let firstChar = firstName.first else { return lastName }
         return "\(firstChar). \(lastName)"
@@ -386,6 +400,15 @@ public struct Player: Codable, Identifiable, Hashable {
     }
         // MARK: - Valuation Calculation
     
+    /// Women's football's fees run at about one and a half per cent of the
+    /// men's game for the same rating: the record is about £1m (Naomi Girma,
+    /// Olivia Smith), where a men's star of that level costs £70m or more.
+    public static func calculateMarketValue(overall: Int, potential: Int, age: Int, position: Position,
+                                            female: Bool) -> Int {
+        let men = calculateMarketValue(overall: overall, potential: potential, age: age, position: position)
+        return female ? max(2_000, Int(Double(men) * 0.015)) : men
+    }
+
     public static func calculateMarketValue(overall: Int, potential: Int, age: Int, position: Position) -> Int {
         var baseValue: Double
         
@@ -466,6 +489,18 @@ public struct Player: Codable, Identifiable, Hashable {
     /// run close to turnover); the Saudi Pro League pays more; most second
     /// tiers abroad pay well under half.
     public static func wageLevel(for tier: LeagueTier) -> Double {
+        // Women's football pays a small fraction of the men's game for the
+        // same rating: WSL minimum £40k a year (about £770 a week) and stars
+        // on £300-500k; NWSL clubs work to a $3.3m salary cap.
+        switch tier {
+        case .engW1: return 0.04
+        case .engW2: return 0.012
+        case .usaW1: return 0.045
+        case .espW1, .fraW1: return 0.025
+        case .gerW1: return 0.02
+        case .itaW1: return 0.012
+        default: break
+        }
         let country: Double
         switch tier.country {
         case .england: country = 1.0
@@ -1070,10 +1105,12 @@ extension Player {
         // (most for young players), a poor one lowers it.
         if played {
             var shift = 0
+            // Past 29 a player's ceiling is where he is: a great season at 32
+            // keeps him there, it does not make him better.
             if great {
-                shift = age <= 24 ? Int.random(in: 2...5) : age <= 29 ? Int.random(in: 1...3) : Int.random(in: 1...2)
+                shift = age <= 24 ? Int.random(in: 2...5) : age <= 29 ? Int.random(in: 1...2) : 0
             } else if good {
-                shift = age <= 24 ? Int.random(in: 1...3) : age <= 29 ? Int.random(in: 1...2) : Int.random(in: 0...1)
+                shift = age <= 24 ? Int.random(in: 1...3) : age <= 29 ? Int.random(in: 0...1) : 0
             } else if performance >= 6.9 {
                 shift = age <= 24 ? Int.random(in: 0...1) : 0
             } else if performance < 6.0 {
@@ -1092,8 +1129,11 @@ extension Player {
         }
         let headroom = Swift.max(0, potential - overall)
 
-        // Ability only falls for a poor season, or with age from 35 to 39;
-        // at 40 and over a player has settled where he is.
+        // The real ageing curve: growth to the mid-twenties, a peak from
+        // about 26 to 29, then a decline that starts gently at 30 and
+        // steepens after 33 (a good season slows it). Players only used to
+        // decline from 35, so the stars of 28-34 kept improving and the
+        // number of 90-rated players quintupled in three seasons.
         var delta: Int
         switch age {
         // (Some of a young player's growth now comes month by month on the
@@ -1101,9 +1141,12 @@ extension Player {
         case ..<20: delta = Int.random(in: 0...3)
         case 20...22: delta = Int.random(in: 0...2)
         case 23...25: delta = poor ? 0 : Int.random(in: 0...2)
-        case 26...29: delta = poor ? Int.random(in: -1...0) : (good ? Int.random(in: 1...2) : Int.random(in: 0...1))
-        case 30...34: delta = poor ? Int.random(in: -1...0) : (good ? Int.random(in: 0...1) : 0)
-        case 35...39: delta = Int.random(in: -3...(-1)) - (poor ? 1 : 0)
+        case 26...27: delta = poor ? Int.random(in: -1...0) : (good ? Int.random(in: 0...1) : 0)
+        case 28...29: delta = poor ? -1 : (good ? Int.random(in: 0...1) : Int.random(in: -1...0))
+        case 30...31: delta = good ? Int.random(in: -1...0) : Int.random(in: -2...(-1)) + (poor ? 0 : 1)
+        case 32...33: delta = good ? -1 : Int.random(in: -2...(-1)) - (poor ? 1 : 0)
+        case 34...35: delta = Int.random(in: -3...(-1)) - (poor ? 1 : 0)
+        case 36...39: delta = Int.random(in: -4...(-2))
         default: delta = 0
         }
         // Regular first-team football accelerates development of young players;
@@ -1126,8 +1169,11 @@ extension Player {
         // 83 and is at most one point a season above 87. (Without this the
         // number of 85+ players grew by two-thirds in two seasons.)
         // A great season can still be worth two points at the very top.
-        if delta > 0 && overall >= 83 && !great { delta = (delta + 1) / 2 }
-        if delta > 0 && overall >= 87 { delta = Swift.min(delta, great ? 2 : 1) }
+        // From 82 a point a season at most (two after a great one): the
+        // 85-89 band doubled in three seasons when growth only slowed at 83.
+        if delta > 0 && overall >= 82 { delta = Swift.min(delta, great ? 2 : 1) }
+        // Above 87 only an outstanding season moves a player up, and by one.
+        if delta > 0 && overall >= 87 { delta = great ? 1 : 0 }
         // Growth can never exceed the player's ceiling.
         if delta > 0 { delta = Swift.min(delta, headroom) }
 
@@ -1142,7 +1188,8 @@ extension Player {
             overall: overall,
             potential: potential,
             age: age,
-            position: primaryPosition
+            position: primaryPosition,
+            female: isFemale
         )
     }
 
@@ -1158,16 +1205,19 @@ extension Player {
         let formFactor = recent >= 7.3 ? 1.6 : recent >= 6.8 ? 1.1 : recent >= 6.3 ? 0.85 : 0.6
         let base: Double
         switch age {
+        // The training ground develops young players; by the late twenties
+        // a player is what he is (monthly gains at 24-31 were worth two
+        // points a season to an in-form star at an elite club).
         case ..<21: base = 0.22
         case 21...23: base = 0.15
-        case 24...27: base = 0.07
-        case 28...31: base = 0.03
+        case 24...26: base = 0.04
         default: base = 0
         }
         var change = 0
         // More gains, fewer losses: training rewards work more than it punishes.
-        if potential > overall && Double.random(in: 0..<1) < base * 1.4 * facilities * formFactor {
-            change = overall >= 85 && Double.random(in: 0..<1) < 0.35 ? 0 : 1
+        // (From 82 up, improvement comes only in the summer review.)
+        if potential > overall && overall < 82 && Double.random(in: 0..<1) < base * 1.4 * facilities * formFactor {
+            change = 1
         } else if !form.isEmpty && recent < 5.8 && age >= 30 && Double.random(in: 0..<1) < 0.04 {
             change = -1
         }
@@ -1176,7 +1226,8 @@ extension Player {
         // (An age of 30 applies the shift alone, with no ageing effects.)
         attributes.applySeasonalChange(delta: change, age: 30)
         potential = Swift.max(potential, overall)
-        value = Player.calculateMarketValue(overall: overall, potential: potential, age: age, position: primaryPosition)
+        value = Player.calculateMarketValue(overall: overall, potential: potential, age: age, position: primaryPosition,
+                                            female: isFemale)
         return change
     }
 

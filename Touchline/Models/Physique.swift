@@ -21,13 +21,13 @@ extension Player {
     /// Extra share of aerial ability from height: about +10% at 190 cm,
     /// −10% at 170 cm.
     var aerialBonus: Double {
-        max(-0.15, min(0.18, Double(height - 180) / 100))
+        max(-0.15, min(0.18, Double(pitchHeight - 180) / 100))
     }
 
     /// Strength from build: a solid, heavy frame wins more physical duels.
     var physicalPresence: Double {
         let bulk = (bodyMassIndex - 23) * 0.025
-        let frame = Double(height - 180) * 0.002
+        let frame = Double(pitchHeight - 180) * 0.002
         return max(-0.08, min(0.10, bulk + frame))
     }
 
@@ -36,14 +36,14 @@ extension Player {
     var paceFromBuild: Double {
         var factor = 1.0
         factor -= max(0, bodyMassIndex - 24.5) * 0.02
-        factor -= max(0, Double(height - 190)) * 0.004
-        factor += max(0, Double(176 - height)) * 0.002
+        factor -= max(0, Double(pitchHeight - 190)) * 0.004
+        factor += max(0, Double(176 - pitchHeight)) * 0.002
         return max(0.9, min(1.04, factor))
     }
 
     /// A goalkeeper's reach: tall keepers save more, short ones fewer.
     var keeperReach: Double {
-        max(-0.08, min(0.06, Double(height - 188) * 0.006))
+        max(-0.08, min(0.06, Double(pitchHeight - 188) * 0.006))
     }
 
     /// A few words on what his build means in a match.
@@ -69,5 +69,20 @@ extension Player {
         if bmi > 27 { return 1.0 + min(0.25, (bmi - 27) * 0.06) }
         if bmi < 20 { return 1.0 + min(0.2, (20 - bmi) * 0.06) }
         return 1.0
+    }
+}
+
+
+extension Player {
+    /// A believable height (cm) and weight (kg) for a generated player:
+    /// keepers tallest; women footballers about 13 cm shorter on average.
+    public static func randomBuild(position: Position, female: Bool) -> (height: Int, weight: Int) {
+        let keeper = position == .GK
+        if female {
+            return keeper ? (Int.random(in: 172...185), Int.random(in: 63...76))
+                          : (Int.random(in: 157...178), Int.random(in: 52...68))
+        }
+        return keeper ? (Int.random(in: 185...196), Int.random(in: 78...92))
+                      : (Int.random(in: 170...190), Int.random(in: 64...84))
     }
 }

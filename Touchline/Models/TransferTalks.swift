@@ -129,6 +129,9 @@ extension GameState {
             return NegotiationReply(.walkedAway, "That player is not at another club.")
         }
         let seller = clubs[sellerIdx]
+        if player.isFemale != clubs[buyerIdx].isWomen {
+            return NegotiationReply(.walkedAway, "\(player.fullName) plays in the \(player.isFemale ? "women's" : "men's") game; your club cannot sign this player.")
+        }
         if player.isOnLoan {
             return NegotiationReply(.walkedAway, "\(player.fullName) is on loan and cannot be sold until it ends.")
         }
@@ -271,6 +274,9 @@ extension GameState {
             return NegotiationReply(.walkedAway, "That player is no longer available.")
         }
         let player = lookup.player
+        if player.isFemale != clubs[buyerIdx].isWomen {
+            return NegotiationReply(.walkedAway, "\(player.fullName) plays in the \(player.isFemale ? "women's" : "men's") game; your club cannot sign this player.")
+        }
         let sellerIdx = lookup.club.flatMap { c in clubs.firstIndex(where: { $0.id == c.id }) }
         if sellerIdx == buyerIdx {
             return NegotiationReply(.walkedAway, "\(player.fullName) already plays for you.")

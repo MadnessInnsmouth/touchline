@@ -1,0 +1,151 @@
+{
+ "name": "WSL 2",
+ "season": "2026-27",
+ "tier": 322,
+ "clubs": [
+  {
+   "name": "Birmingham City Women",
+   "shortName": "BIR",
+   "stadium": "St Andrew's",
+   "stadiumCapacity": 29409,
+   "city": "Birmingham",
+   "primaryColor": "#0000FF",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Amy Merricks",
+   "reputation": 46,
+   "players": []
+  },
+  {
+   "name": "Bristol City Women",
+   "shortName": "BRC",
+   "stadium": "Ashton Gate",
+   "stadiumCapacity": 27000,
+   "city": "Bristol",
+   "primaryColor": "#E21B3C",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Charlotte Healy",
+   "reputation": 46,
+   "players": []
+  },
+  {
+   "name": "Charlton Athletic Women",
+   "shortName": "CHA",
+   "stadium": "The Valley",
+   "stadiumCapacity": 27111,
+   "city": "London",
+   "primaryColor": "#D4021D",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Karen Hills",
+   "reputation": 42,
+   "players": []
+  },
+  {
+   "name": "Crystal Palace Women",
+   "shortName": "CRY",
+   "stadium": "VBS Community Stadium",
+   "stadiumCapacity": 5013,
+   "city": "Sutton",
+   "primaryColor": "#1B458F",
+   "secondaryColor": "#C4122E",
+   "manager": "Head Coach",
+   "reputation": 48,
+   "players": []
+  },
+  {
+   "name": "Durham Women",
+   "shortName": "DUR",
+   "stadium": "Maiden Castle",
+   "stadiumCapacity": 1800,
+   "city": "Durham",
+   "primaryColor": "#4B2E83",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Head Coach",
+   "reputation": 40,
+   "players": []
+  },
+  {
+   "name": "Ipswich Town Women",
+   "shortName": "IPS",
+   "stadium": "Portman Road",
+   "stadiumCapacity": 29673,
+   "city": "Ipswich",
+   "primaryColor": "#0033A0",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Joe Sheehan",
+   "reputation": 38,
+   "players": []
+  },
+  {
+   "name": "Newcastle United Women",
+   "shortName": "NEW",
+   "stadium": "Kingston Park",
+   "stadiumCapacity": 10200,
+   "city": "Newcastle upon Tyne",
+   "primaryColor": "#000000",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Becky Langley",
+   "reputation": 50,
+   "players": []
+  },
+  {
+   "name": "Nottingham Forest Women",
+   "shortName": "NFO",
+   "stadium": "Meadow Lane",
+   "stadiumCapacity": 19841,
+   "city": "Nottingham",
+   "primaryColor": "#DD0000",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Carly Davies",
+   "reputation": 40,
+   "players": []
+  },
+  {
+   "name": "Portsmouth Women",
+   "shortName": "POR",
+   "stadium": "Westleigh Park",
+   "stadiumCapacity": 5300,
+   "city": "Havant",
+   "primaryColor": "#001489",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Jay Sadler",
+   "reputation": 38,
+   "players": []
+  },
+  {
+   "name": "Sheffield United Women",
+   "shortName": "SHU",
+   "stadium": "Technique Stadium",
+   "stadiumCapacity": 10500,
+   "city": "Chesterfield",
+   "primaryColor": "#EE2737",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Jonathan Morgan",
+   "reputation": 40,
+   "players": []
+  },
+  {
+   "name": "Southampton Women",
+   "shortName": "SOU",
+   "stadium": "Silverlake Stadium",
+   "stadiumCapacity": 5192,
+   "city": "Eastleigh",
+   "primaryColor": "#D71920",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Simon Parker",
+   "reputation": 44,
+   "players": []
+  },
+  {
+   "name": "Sunderland Women",
+   "shortName": "SUN",
+   "stadium": "Eppleton CW Ground",
+   "stadiumCapacity": 2500,
+   "city": "Hetton-le-Hole",
+   "primaryColor": "#EB172B",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Mel Reay",
+   "reputation": 40,
+   "players": []
+  }
+ ]
+}

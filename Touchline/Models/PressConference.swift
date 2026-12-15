@@ -496,7 +496,14 @@ extension GameState {
         let ordered = questions.map { ($0.priority, UInt64.random(in: 0...UInt64.max, using: &rng), $0.item) }
             .sorted { $0.0 != $1.0 ? $0.0 > $1.0 : $0.1 < $1.1 }
             .map(\.2)
-        return [opener] + ordered.prefix(5)
+        let conference = [opener] + ordered.prefix(5)
+        // A women's club's press conference is about women.
+        guard club.isWomen else { return conference }
+        return conference.map { q in
+            PressQuestionItem(id: q.id, text: Pronouns.feminine(q.text), answers: q.answers.map { a in
+                PressAnswer(id: a.id, tone: a.tone, says: Pronouns.feminine(a.says), reaction: Pronouns.feminine(a.reaction), effects: a.effects)
+            })
+        }
     }
 
     /// The reporter asking question `number` (from 1) at this conference.

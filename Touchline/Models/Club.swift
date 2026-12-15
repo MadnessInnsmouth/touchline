@@ -12,6 +12,19 @@ import Foundation
 // MARK: - Club Model
 
 public struct Club: Codable, Identifiable, Hashable {
+    /// A reserve or second team (Benfica B, Jong Genk, Rapid Wien II, Real
+    /// Madrid Castilla): it plays in the pyramid but can never be promoted
+    /// into the division its parent club plays in.
+    /// A women's club (its players are women; it signs only women).
+    public var isWomen: Bool { leagueTier.country.isWomen }
+
+    public var isReserveSide: Bool {
+        if name.hasSuffix(" II") || name.hasSuffix(" B") || name.hasPrefix("Jong ") { return true }
+        for marker in ["Castilla", "Atlético Madrileño", "Futures", "Club NXT", "Young Violets", "Liefering", " U21", " U23"]
+            where name.contains(marker) { return true }
+        return false
+    }
+
     public let id: UUID
     public var name: String
     public var shortName: String          // Standard 3-letter abbreviation (e.g., "ARS", "MUN")
@@ -492,9 +505,11 @@ public struct Club: Codable, Identifiable, Hashable {
         // selects the best available player for that role.  The old behaviour
         // selected the first player in the data file, which made an auto-picked
         // side depend on import order rather than football ability.
-        var pool = availablePlayers.sorted { lhs, rhs in
-            if lhs.overall != rhs.overall { return lhs.overall > rhs.overall }
-            return lhs.id.uuidString < rhs.id.uuidString
+        // Sort keys worked out once (building the id strings inside the
+        // comparison made this sort a large share of a whole week's work).
+        let available = availablePlayers
+        var pool = available.sorted { a, b in
+            a.overall != b.overall ? a.overall > b.overall : a.id.precedes(b.id)
         }
         
         let requiredPositions = tactics.formation.defaultPositions
@@ -529,13 +544,19 @@ public struct Club: Codable, Identifiable, Hashable {
         // where someone else would do just as well. Only the top few
         // candidates for each position are considered (this runs for every
         // club every week).
+        // Each player is valued once per position, not once per comparison:
+        // this runs before every match in the world, and rating a player in
+        // a position is the costly part.
+        var valuesBySlot: [Position: [Double]] = [:]
+        for slot in Set(requiredPositions) { valuesBySlot[slot] = pool.map { value($0, slot) } }
         var candidateSet = Set<Int>()
         for slot in requiredPositions {
-            let ranked = pool.indices.sorted { value(pool[$0], slot) > value(pool[$1], slot) }
+            let values = valuesBySlot[slot] ?? []
+            let ranked = pool.indices.sorted { values[$0] > values[$1] }
             candidateSet.formUnion(ranked.prefix(4))
         }
         let candidates = candidateSet.sorted()
-        let scores: [[Double]] = candidates.map { i in requiredPositions.map { value(pool[i], $0) } }
+        let scores: [[Double]] = candidates.map { i in requiredPositions.map { valuesBySlot[$0]?[i] ?? -1000 } }
         let assignment = Self.bestAssignment(scores)   // slot -> candidate row
         var slots = [UUID?](repeating: nil, count: requiredPositions.count)
         var usedPlayers = Set<Int>()
@@ -1259,5 +1280,19 @@ public struct Tactics: Codable, Hashable {
             width: .normal,
             passingStyle: .mixed
         )
+    }
+}
+
+
+extension UUID {
+    /// The order of the ids' strings, from their bytes (building the strings
+    /// to compare them was a tenth of the cost of a week).
+    func precedes(_ other: UUID) -> Bool {
+        withUnsafeBytes(of: uuid) { a in
+            withUnsafeBytes(of: other.uuid) { b in
+                for i in 0..<16 where a[i] != b[i] { return a[i] < b[i] }
+                return false
+            }
+        }
     }
 }

@@ -52,6 +52,8 @@ public struct MatchEngine {
         public var weather: MatchWeather = .clear
         /// Write commentary (off for matches between two other clubs).
         public var narrate: Bool = true
+        /// A women's match: the commentary says "she" and "her".
+        public var isWomen: Bool = false
         /// The second leg of a two-legged knockout tie: extra time and
         /// penalties follow if the sides are level on aggregate. The carries
         /// are the goals each side (as home and away tonight) scored in the
@@ -145,11 +147,23 @@ public struct MatchEngine {
             case .parkTheBus: return -0.062
             }
         }
+        /// Quick simulation (`simulateQuickMatch`), measured against the full
+        /// engine: open-play goals per unit of projected threat, goals from
+        /// set pieces and penalties, bookings, red cards and ratings.
+        static let quickOpenPlayScale = 0.087
+        static let quickSetPieceGoals = 0.30
+        static let quickYellowsPerSide = 2.0
+        static let quickRedCardChance = 0.022
+        static let quickBaseRating = 6.0
+        static let quickRatingSpread = 0.35
         static let xgMedian = 0.066
         static let xgSpread = 0.95
         static let blockRate = 0.23
         /// Chance per player per minute of something going wrong physically.
-        static let injuryHazard = 0.00009
+        /// About two time-loss match injuries in five games per club, nearer
+        /// the elite game's rate (0.00009 left barely 2% of players injured
+        /// at any time, against the eight to ten per cent of real squads).
+        static let injuryHazard = 0.00022
         static let maxSubs = 5
         static let maxWindows = 3
     }
@@ -263,22 +277,39 @@ public struct MatchEngine {
     /// used to build 24 sets per call and was the single biggest cost of
     /// simulating a matchweek.
     private static let adjacencyTable: [Bool] = {
-        let all = Position.allCases
-        var table = [Bool](repeating: false, count: all.count * all.count)
+        var table = [Bool](repeating: false, count: 15 * 15)
         for (a, b) in adjacentPairs {
-            guard let i = all.firstIndex(of: a), let j = all.firstIndex(of: b) else { continue }
-            table[i * all.count + j] = true
-            table[j * all.count + i] = true
+            let i = positionIndex(a), j = positionIndex(b)
+            table[i * 15 + j] = true
+            table[j * 15 + i] = true
         }
         return table
     }()
 
-    private static let positionIndex: [Position: Int] = Dictionary(
-        uniqueKeysWithValues: Position.allCases.enumerated().map { ($1, $0) })
+    /// A position's place in `Position.allCases`, by switch: a dictionary
+    /// keyed by position hashed its name string on every lookup.
+    private static func positionIndex(_ p: Position) -> Int {
+        switch p {
+        case .GK: return 0
+        case .CB: return 1
+        case .LB: return 2
+        case .RB: return 3
+        case .LWB: return 4
+        case .RWB: return 5
+        case .CDM: return 6
+        case .CM: return 7
+        case .CAM: return 8
+        case .LM: return 9
+        case .RM: return 10
+        case .LW: return 11
+        case .RW: return 12
+        case .ST: return 13
+        case .CF: return 14
+        }
+    }
 
     private static func adjacent(_ a: Position, _ b: Position) -> Bool {
-        guard let i = positionIndex[a], let j = positionIndex[b] else { return false }
-        return adjacencyTable[i * Position.allCases.count + j]
+        adjacencyTable[positionIndex(a) * 15 + positionIndex(b)]
     }
 
     // MARK: - Side State
@@ -682,7 +713,8 @@ public struct MatchEngine {
         return MatchResult(
             homeClubId: homeClub.id, awayClubId: awayClub.id,
             homeGoals: state.home.goals, awayGoals: state.away.goals,
-            events: state.events, matchWeek: config.matchWeek, competition: config.competition, date: config.date,
+            events: config.isWomen ? state.events.map(Pronouns.feminine) : state.events,
+            matchWeek: config.matchWeek, competition: config.competition, date: config.date,
             attendance: homeClub.finances.expectedAttendance(opponentReputation: awayClub.reputation),
             homeStats: stats(state.home, homeClub, possession: homePoss),
             awayStats: stats(state.away, awayClub, possession: ((100.0 - homePoss) * 10).rounded() / 10),
@@ -1039,6 +1071,16 @@ public struct MatchEngine {
             let sa = score(a), sb = score(b)
             return sa < sb
         } ?? favourite
+    }
+
+    /// The manager's usual way of playing, for a match nobody is following:
+    /// his philosophy, a counter-attack or a deep block when the opponent is
+    /// far bigger, and now and then the balanced approach.
+    public static func quickAIStyle(for club: Club, against opponent: Club) -> PlayStyle {
+        let gap = opponent.reputation - club.reputation
+        if gap >= 18 { return Double.random(in: 0..<1) < 0.5 ? .parkTheBus : .counterAttack }
+        if gap >= 10 && Double.random(in: 0..<1) < 0.4 { return .counterAttack }
+        return Double.random(in: 0..<1) < 0.2 ? .balanced : PlayStyle.philosophy(of: club)
     }
 
     private static func mentalityIndex(_ m: Mentality) -> Int {
@@ -1440,26 +1482,30 @@ public struct MatchEngine {
 
     /// Weighted by position and finishing: strikers take most of the shots,
     /// midfielders some, defenders few, the goalkeeper none.
+    /// How likely a player is to be the one taking a shot: strikers take
+    /// most, midfielders some, defenders few, the goalkeeper none.
+    static func shooterWeight(_ p: ActiveMatchPlayer, header: Bool = false) -> Double {
+        let positionWeight: Double
+        switch p.slot {
+        case .ST, .CF: positionWeight = 4.5
+        case .LW, .RW, .CAM: positionWeight = 3
+        case .LM, .RM, .CM: positionWeight = 1.5
+        case .CDM: positionWeight = 0.7
+        case .LWB, .RWB: positionWeight = 0.6
+        case .CB: positionWeight = header ? 2.5 : 0.35
+        case .LB, .RB: positionWeight = 0.4
+        case .GK: positionWeight = 0
+        }
+        let skill = header
+            ? Double(p.player.attributes.heading + p.player.attributes.jumping) / 140.0 * (1 + p.player.aerialBonus)
+            : Double(p.player.attributes.shooting + p.player.attributes.offTheBall) / 140.0
+        return positionWeight * pow(max(0.3, skill), 2) * (1 - p.currentFatigue / 250)
+    }
+
     private static func pickShooter(_ side: SideState, header: Bool = false, excluding excluded: Int? = nil) -> Int? {
         let candidates = side.active.indices.filter { $0 != excluded && side.active[$0].isOnPitch && side.active[$0].slot != .GK }
         guard !candidates.isEmpty else { return nil }
-        func weight(_ p: ActiveMatchPlayer) -> Double {
-            let positionWeight: Double
-            switch p.slot {
-            case .ST, .CF: positionWeight = 4.5
-            case .LW, .RW, .CAM: positionWeight = 3
-            case .LM, .RM, .CM: positionWeight = 1.5
-            case .CDM: positionWeight = 0.7
-            case .LWB, .RWB: positionWeight = 0.6
-            case .CB: positionWeight = header ? 2.5 : 0.35
-            case .LB, .RB: positionWeight = 0.4
-            case .GK: positionWeight = 0
-            }
-            let skill = header
-                ? Double(p.player.attributes.heading + p.player.attributes.jumping) / 140.0 * (1 + p.player.aerialBonus)
-                : Double(p.player.attributes.shooting + p.player.attributes.offTheBall) / 140.0
-            return positionWeight * pow(max(0.3, skill), 2) * (1 - p.currentFatigue / 250)
-        }
+        func weight(_ p: ActiveMatchPlayer) -> Double { shooterWeight(p, header: header) }
         let weights = candidates.map { weight(side.active[$0]) }
         let total = weights.reduce(0, +)
         guard total > 0 else { return candidates.randomElement() }
@@ -1471,24 +1517,27 @@ public struct MatchEngine {
         return candidates.last
     }
 
+    /// How likely a player is to set a chance up.
+    static func creatorWeight(_ p: ActiveMatchPlayer) -> Double {
+        let positionWeight: Double
+        switch p.slot {
+        case .CAM, .LW, .RW: positionWeight = 3
+        case .LM, .RM, .CM, .LWB, .RWB: positionWeight = 2
+        // Strikers lay goals off for each other too: a 30-goal forward
+        // usually has eight or ten assists, not one.
+        case .ST, .CF: positionWeight = 2.6
+        case .LB, .RB, .CDM: positionWeight = 1
+        case .CB: positionWeight = 0.3
+        case .GK: positionWeight = 0
+        }
+        let skill = Double(p.player.attributes.passing + p.player.attributes.vision + p.player.attributes.crossing) / 210.0
+        return positionWeight * pow(max(0.3, skill), 2)
+    }
+
     private static func pickCreator(_ side: SideState, excluding shooter: Int) -> Int? {
         let candidates = side.active.indices.filter { $0 != shooter && side.active[$0].isOnPitch && side.active[$0].slot != .GK }
         guard !candidates.isEmpty else { return nil }
-        func weight(_ p: ActiveMatchPlayer) -> Double {
-            let positionWeight: Double
-            switch p.slot {
-            case .CAM, .LW, .RW: positionWeight = 3
-            case .LM, .RM, .CM, .LWB, .RWB: positionWeight = 2
-            // Strikers lay goals off for each other too: a 30-goal forward
-            // usually has eight or ten assists, not one.
-            case .ST, .CF: positionWeight = 2.6
-            case .LB, .RB, .CDM: positionWeight = 1
-            case .CB: positionWeight = 0.3
-            case .GK: positionWeight = 0
-            }
-            let skill = Double(p.player.attributes.passing + p.player.attributes.vision + p.player.attributes.crossing) / 210.0
-            return positionWeight * pow(max(0.3, skill), 2)
-        }
+        func weight(_ p: ActiveMatchPlayer) -> Double { creatorWeight(p) }
         let weights = candidates.map { weight(side.active[$0]) }
         let total = weights.reduce(0, +)
         guard total > 0 else { return candidates.randomElement() }
@@ -2307,5 +2356,342 @@ public struct MatchEngine {
             }
             club.updatePlayer(p)
         }
+    }
+}
+
+// MARK: - Quick simulation
+
+extension MatchEngine {
+    /// A whole match in one step, for fixtures the manager is not following
+    /// (other countries' leagues and cups). The expected goals come from the
+    /// engine's own model of the two elevens (strength, tactics, fit, legs
+    /// tiring, home advantage); goals then arrive through the ninety minutes
+    /// with the same easing-off when a side is well ahead. Scorers, assists,
+    /// cards, injuries, substitutions, fatigue and ratings are dealt out as
+    /// the full engine deals them, so tables, scoring charts and awards look
+    /// the same, at a fraction of the cost (the full engine plays every
+    /// minute of every match).
+    public static func simulateQuickMatch(home homeClub: inout Club, away awayClub: inout Club,
+                                          config: SimulationConfig) -> MatchResult {
+        homeClub.ensureTacticalIntegrity()
+        awayClub.ensureTacticalIntegrity()
+        var home = SideState(club: homeClub)
+        var away = SideState(club: awayClub)
+
+        // Expected goals: the engine's threat model at three moments, with
+        // legs tiring between them (as in `styleOutlook`).
+        let homeRates = home.active.map { fatiguePerMinute($0, drain: fatigueDrain(homeClub.tactics, weather: config.weather)) }
+        let awayRates = away.active.map { fatiguePerMinute($0, drain: fatigueDrain(awayClub.tactics, weather: config.weather)) }
+        var homeThreat = 0.0, awayThreat = 0.0, homeShare = 0.0
+        var middle: (home: Setup, away: Setup)?
+        let checkpoints = [10, 45, 78]
+        for minute in checkpoints {
+            var h = home, a = away
+            for i in h.active.indices { h.active[i].currentFatigue = min(100, homeRates[i] * Double(minute - 1)) }
+            for i in a.active.indices { a.active[i].currentFatigue = min(100, awayRates[i] * Double(minute - 1)) }
+            let hs = setup(h, club: homeClub, isHome: true, config: config, minute: minute, goalDiff: 0, isUserSide: true)
+            let aw = setup(a, club: awayClub, isHome: false, config: config, minute: minute, goalDiff: 0, isUserSide: true)
+            let share = possessionShare(hs, aw)
+            homeShare += share
+            homeThreat += projectedThreat(hs, against: aw, possession: share)
+            awayThreat += projectedThreat(aw, against: hs, possession: 1 - share)
+            if minute == 45 { middle = (hs, aw) }
+        }
+        let count = Double(checkpoints.count)
+        homeThreat /= count; awayThreat /= count; homeShare /= count
+        // Finishing: the threat model counts chances, the full engine also
+        // asks whether the players taking them can finish (as every shot
+        // does there: shooting and composure against a 65 average).
+        func finishing(_ side: SideState) -> Double {
+            var weighted = 0.0, total = 0.0
+            for p in side.active where p.slot != .GK {
+                let w = shooterWeight(p)
+                let f = Double(p.player.attributes.shooting) * 0.6 + Double(p.player.attributes.composure) * 0.4
+                weighted += w * min(1.3, max(0.7, 1.0 + (f - 65.0) * 0.01)); total += w
+            }
+            return total > 0 ? weighted / total : 1
+        }
+        let shotFactor = config.weather.shotFactor
+        let homeRate = (homeThreat * 90 * Tuning.quickOpenPlayScale * shotFactor * finishing(home) + Tuning.quickSetPieceGoals) / 90
+        let awayRate = (awayThreat * 90 * Tuning.quickOpenPlayScale * shotFactor * finishing(away) + Tuning.quickSetPieceGoals) / 90
+
+        // Substitutions: three to five changes from the hour, tired legs first.
+        let stoppage = Int.random(in: 2...6)
+        let fullTime = 90 + stoppage
+        func plan(_ side: SideState, rates: [Double]) -> [(out: Int, minute: Int, player: Player)] {
+            var bench = side.bench.filter { $0.injury == nil && $0.suspendedMatches == 0 }
+            let changes = min(bench.count, Int.random(in: 3...5))
+            var outfield = side.active.indices.filter { side.active[$0].slot != .GK }
+            outfield.sort { rates[$0] * Double.random(in: 0.7...1.3) > rates[$1] * Double.random(in: 0.7...1.3) }
+            var subs: [(out: Int, minute: Int, player: Player)] = []
+            for k in 0..<changes where k < outfield.count {
+                let idx = outfield[k]
+                let category = side.active[idx].slot.category
+                let pick = bench.firstIndex { $0.primaryPosition.category == category && $0.primaryPosition != .GK }
+                    ?? bench.firstIndex { $0.primaryPosition != .GK }
+                guard let b = pick else { break }
+                subs.append((idx, Int.random(in: 55...86), bench.remove(at: b)))
+            }
+            return subs.sorted { $0.minute < $1.minute }
+        }
+        let homeSubs = plan(home, rates: homeRates)
+        let awaySubs = plan(away, rates: awayRates)
+        // Red cards change the game: the side down to ten makes less and
+        // concedes more from then on.
+        func redCardMinute() -> Int? {
+            Double.random(in: 0..<1) < Tuning.quickRedCardChance ? Int.random(in: 20...88) : nil
+        }
+        let homeRed = redCardMinute(), awayRed = redCardMinute()
+
+        // Goals through the match, five minutes at a time, easing off with
+        // a big lead as the full engine does.
+        let gulf: (Double, Double) = {
+            guard let m = middle else { return (0, 0) }
+            func g(_ att: Setup, _ def: Setup) -> Double {
+                log(max(1, att.attack * 0.6 + att.midfield * 0.4) / max(1, def.defence * 0.7 + def.midfield * 0.3))
+            }
+            return (g(m.home, m.away), g(m.away, m.home))
+        }()
+        func easing(lead: Int, gulf: Double) -> Double {
+            guard lead >= 2 else { return 1 }
+            let base: Double = lead >= 4 ? 0.5 : lead == 3 ? 0.62 : 0.8
+            let relief = min(1.0, max(0.0, (gulf - 0.1) / 0.3))
+            return base + (1.0 - base) * relief * 0.6
+        }
+        func poisson(_ mean: Double) -> Int {
+            guard mean > 0 else { return 0 }
+            let limit = exp(-mean)
+            var k = 0, p = Double.random(in: 0..<1)
+            while p > limit && k < 8 { k += 1; p *= Double.random(in: 0..<1) }
+            return k
+        }
+        var homeGoalMinutes: [Int] = [], awayGoalMinutes: [Int] = []
+        func play(from start: Int, to end: Int, rateScale: Double) {
+            var minute = start
+            while minute <= end {
+                let span = min(5, end - minute + 1)
+                let lead = homeGoalMinutes.count - awayGoalMinutes.count
+                var hr = homeRate * rateScale * easing(lead: lead, gulf: gulf.0)
+                var ar = awayRate * rateScale * easing(lead: -lead, gulf: gulf.1)
+                // Late on, the side in front protects what it has and the
+                // other chases the game.
+                if minute >= 65 && lead != 0 {
+                    if lead > 0 { hr *= 0.85; ar *= 1.15 } else { ar *= 0.85; hr *= 1.15 }
+                }
+                if let r = homeRed, minute >= r { hr *= 0.72; ar *= 1.22 }
+                if let r = awayRed, minute >= r { ar *= 0.72; hr *= 1.22 }
+                for _ in 0..<poisson(hr * Double(span)) { homeGoalMinutes.append(minute + Int.random(in: 0..<span)) }
+                for _ in 0..<poisson(ar * Double(span)) { awayGoalMinutes.append(minute + Int.random(in: 0..<span)) }
+                minute += span
+            }
+        }
+        play(from: 1, to: fullTime, rateScale: 1)
+        var maxMinute = fullTime
+        var shootout: PenaltyShootout?
+        func level() -> Bool {
+            homeGoalMinutes.count + config.homeAggregateCarry == awayGoalMinutes.count + config.awayAggregateCarry
+        }
+        if config.isKnockout && level() {
+            // Extra time, on tired legs.
+            play(from: fullTime + 1, to: fullTime + 30, rateScale: 0.8)
+            maxMinute = fullTime + 30
+            if level() {
+                var h = 0, a = 0, kicks = 0
+                while kicks < 5 || h == a {
+                    if Double.random(in: 0..<1) < 0.76 { h += 1 }
+                    if Double.random(in: 0..<1) < 0.76 { a += 1 }
+                    kicks += 1
+                    if kicks >= 5 && h != a { break }
+                    if kicks > 20 { if Bool.random() { h += 1 } else { a += 1 }; break }
+                }
+                shootout = PenaltyShootout(home: h, away: a)
+            }
+        }
+        homeGoalMinutes.sort(); awayGoalMinutes.sort()
+
+        // Build the players' matches: minutes, goals, assists, cards,
+        // injuries, legs and ratings.
+        var events: [MatchEvent] = []
+        func finish(_ side: inout SideState, subs: [(out: Int, minute: Int, player: Player)], rates: [Double],
+                    drain: Double, goals: [Int], red: Int?, club: Club, isHome: Bool) {
+            // Everyone who played, in one list: starters then substitutes.
+            var players = side.active
+            for i in players.indices { players[i].minutesPlayed = maxMinute; players[i].currentFatigue = min(100, rates[i] * Double(maxMinute)) }
+            for s in subs {
+                players[s.out].minutesPlayed = s.minute
+                players[s.out].isSubstitutedOut = true
+                players[s.out].currentFatigue = min(100, rates[s.out] * Double(s.minute))
+                var on = ActiveMatchPlayer(player: s.player, slot: players[s.out].slot)
+                on.minutesPlayed = maxMinute - s.minute
+                on.currentFatigue = min(100, fatiguePerMinute(on, drain: drain) * Double(on.minutesPlayed))
+                players.append(on)
+            }
+            func present(at minute: Int) -> [Int] {
+                players.indices.filter { i in
+                    if i < side.active.count {
+                        if let s = subs.first(where: { $0.out == i }), s.minute <= minute { return false }
+                        return true
+                    }
+                    let s = subs[i - side.active.count]
+                    return s.minute <= minute
+                }
+            }
+            func weighted(_ candidates: [Int], _ weight: (ActiveMatchPlayer) -> Double) -> Int? {
+                let weights = candidates.map { weight(players[$0]) }
+                let total = weights.reduce(0, +)
+                guard total > 0 else { return candidates.randomElement() }
+                var roll = Double.random(in: 0..<total)
+                for (i, w) in zip(candidates, weights) { roll -= w; if roll < 0 { return i } }
+                return candidates.last
+            }
+            for minute in goals {
+                let here = present(at: minute).filter { players[$0].slot != .GK }
+                guard let scorer = weighted(here, { shooterWeight($0) }) else { continue }
+                players[scorer].goals += 1
+                players[scorer].currentRating += 1.0
+                var assister: Int?
+                if Double.random(in: 0..<1) < 0.74 {
+                    assister = weighted(here.filter { $0 != scorer }, { creatorWeight($0) })
+                    if let a = assister { players[a].assists += 1; players[a].currentRating += 0.6 }
+                }
+                events.append(MatchEvent(minute: minute, type: .goal, clubId: club.id, playerId: players[scorer].player.id,
+                                         assistPlayerId: assister.map { players[$0].player.id },
+                                         shortText: "Goal: \(players[scorer].player.displayName) \(minute)'", isHomeTeam: isHome))
+            }
+            // Bookings, by temperament.
+            for _ in 0..<poisson(Tuning.quickYellowsPerSide) {
+                let minute = Int.random(in: 5...maxMinute)
+                let here = present(at: minute).filter { !players[$0].isSentOff }
+                guard let booked = weighted(here, { Double($0.player.attributes.aggression) * ($0.slot == .GK ? 0.2 : 1) }) else { continue }
+                // A booked man is careful: most second bookings never come.
+                if players[booked].yellowCards == 1 && Double.random(in: 0..<1) > 0.3 { continue }
+                players[booked].yellowCards += 1
+                if players[booked].yellowCards >= 2 {
+                    players[booked].isSentOff = true
+                    players[booked].redCardBan = 1
+                    events.append(MatchEvent(minute: minute, type: .secondYellow, clubId: club.id, playerId: players[booked].player.id,
+                                             shortText: "Second yellow: \(players[booked].player.displayName) \(minute)'", isHomeTeam: isHome))
+                } else {
+                    events.append(MatchEvent(minute: minute, type: .yellowCard, clubId: club.id, playerId: players[booked].player.id,
+                                             shortText: "Booked: \(players[booked].player.displayName) \(minute)'", isHomeTeam: isHome))
+                }
+            }
+            if let minute = red {
+                let here = present(at: minute).filter { !players[$0].isSentOff && players[$0].slot != .GK }
+                if let off = weighted(here, { Double($0.player.attributes.aggression) }) {
+                    players[off].isSentOff = true
+                    players[off].redCardBan = Double.random(in: 0..<1) < 0.6 ? 3 : 1
+                    events.append(MatchEvent(minute: minute, type: .redCard, clubId: club.id, playerId: players[off].player.id,
+                                             shortText: "Sent off: \(players[off].player.displayName) \(minute)'", isHomeTeam: isHome))
+                }
+            }
+            // Knocks and strains, at the engine's rate per minute played.
+            for i in players.indices where players[i].minutesPlayed > 0 {
+                let base = players[i].injuryProneness
+                    ?? InjuryEngine.baseMatchRisk(player: players[i].player, proneness: InjuryEngine.proneness(of: players[i].player))
+                let risk = 1.3 * InjuryEngine.matchInjuryRisk(base: base, fatigue: players[i].currentFatigue, minute: 70,
+                                                        pressing: club.tactics.pressing, carryingKnock: false)
+                let chance = 1 - pow(1 - min(0.5, Tuning.injuryHazard * risk), Double(players[i].minutesPlayed))
+                guard Double.random(in: 0..<1) < chance else { continue }
+                switch InjuryEngine.matchInjury(player: players[i].player, contact: Bool.random()) {
+                case .knock: break
+                case .playsOn(let injury), .forcedOff(let injury):
+                    players[i].player.injury = injury
+                    events.append(MatchEvent(minute: Int.random(in: 1...maxMinute), type: .injury, clubId: club.id,
+                                             playerId: players[i].player.id,
+                                             shortText: "Injury: \(players[i].player.displayName)", isHomeTeam: isHome))
+                }
+            }
+            // A base rating with a little individual variation, before the
+            // result adjustments every match gets.
+            for i in players.indices where players[i].minutesPlayed > 0 {
+                players[i].currentRating += Tuning.quickBaseRating - 6.0 + gaussian() * Tuning.quickRatingSpread
+                if players[i].slot == .GK { players[i].currentRating += 0.1 }
+            }
+            side.active = Array(players.prefix(side.active.count))
+            side.departed = Array(players.dropFirst(side.active.count))
+            side.goals = goals.count
+        }
+        let homeDrain = fatigueDrain(homeClub.tactics, weather: config.weather)
+        let awayDrain = fatigueDrain(awayClub.tactics, weather: config.weather)
+        finish(&home, subs: homeSubs, rates: homeRates, drain: homeDrain, goals: homeGoalMinutes, red: homeRed,
+               club: homeClub, isHome: true)
+        finish(&away, subs: awaySubs, rates: awayRates, drain: awayDrain, goals: awayGoalMinutes, red: awayRed,
+               club: awayClub, isHome: false)
+        finaliseRatings(&home, goalsFor: home.goals, goalsAgainst: away.goals)
+        finaliseRatings(&away, goalsFor: away.goals, goalsAgainst: home.goals)
+        events.sort { $0.minute < $1.minute }
+
+        // The numbers, consistent with the score.
+        func stats(_ side: SideState, _ club: Club, rate: Double, possession: Double, conceded: Int, opponentOnTarget: Int) -> MatchStats {
+            let xg = rate * Double(maxMinute)
+            let shots = max(side.goals, poisson(xg * 8.6 / 3) + poisson(xg * 8.6 / 3) + poisson(xg * 8.6 / 3))
+            var onTarget = side.goals
+            for _ in 0..<max(0, shots - side.goals) where Double.random(in: 0..<1) < 0.29 { onTarget += 1 }
+            return MatchStats(possession: possession, shots: shots, shotsOnTarget: onTarget,
+                              corners: poisson(5.0), fouls: poisson(10.5), offsides: poisson(1.9),
+                              passAccuracy: passAccuracy(side, tactics: club.tactics, possession: possession),
+                              tacklesWon: poisson(16), saves: max(0, opponentOnTarget - conceded),
+                              xG: (xg * 100).rounded() / 100)
+        }
+        let homePossession = ((homeShare * 100 + gaussian() * 2.5) * 10).rounded() / 10
+        var homeStats = stats(home, homeClub, rate: homeRate, possession: homePossession, conceded: away.goals, opponentOnTarget: 0)
+        var awayStats = stats(away, awayClub, rate: awayRate, possession: ((100 - homePossession) * 10).rounded() / 10,
+                              conceded: home.goals, opponentOnTarget: homeStats.shotsOnTarget)
+        homeStats.saves = max(0, awayStats.shotsOnTarget - away.goals)
+        awayStats.saves = max(0, homeStats.shotsOnTarget - home.goals)
+
+        let everyone = home.allPlayers + away.allPlayers
+        let motm = everyone.filter { $0.minutesPlayed >= 20 || $0.goals > 0 }.max { $0.currentRating < $1.currentRating }
+        var ratings: [UUID: Double] = [:]
+        for p in everyone where p.minutesPlayed > 0 { ratings[p.player.id] = (min(10, max(3, p.currentRating)) * 10).rounded() / 10 }
+        var result = MatchResult(
+            homeClubId: homeClub.id, awayClubId: awayClub.id,
+            homeGoals: home.goals, awayGoals: away.goals,
+            events: events, matchWeek: config.matchWeek, competition: config.competition, date: config.date,
+            attendance: homeClub.finances.expectedAttendance(opponentReputation: awayClub.reputation),
+            homeStats: homeStats, awayStats: awayStats,
+            playerRatings: ratings, manOfTheMatch: motm?.player.id
+        )
+        result.shootout = shootout
+        applyMatchToClub(club: &homeClub, players: home.allPlayers, opponentGoals: away.goals, motmId: motm?.player.id)
+        applyMatchToClub(club: &awayClub, players: away.allPlayers, opponentGoals: home.goals, motmId: motm?.player.id)
+        homeClub.seasonResults.append(result)
+        awayClub.seasonResults.append(result)
+        return result
+    }
+}
+
+
+// MARK: - Pronouns
+
+/// The commentary and the news are written about men ("he", "his"); for
+/// women's football they are rewritten word by word.
+public enum Pronouns {
+    private static let swaps: [(String, String)] = [
+        ("himself", "herself"), ("Himself", "Herself"), ("he's", "she's"), ("He's", "She's"),
+        ("he'll", "she'll"), ("He'll", "She'll"), ("he'd", "she'd"), ("He'd", "She'd"),
+        ("he", "she"), ("He", "She"), ("him", "her"), ("Him", "Her"), ("his", "her"), ("His", "Her"),
+        ("sportsman", "sportswoman"), ("Sportsman", "Sportswoman"), ("lads", "players"), ("Lads", "Players")
+    ]
+    private static let patterns: [(NSRegularExpression, String)] = swaps.compactMap { from, to in
+        (try? NSRegularExpression(pattern: "\\b" + NSRegularExpression.escapedPattern(for: from) + "\\b")).map { ($0, to) }
+    }
+
+    public static func feminine(_ text: String) -> String {
+        guard !text.isEmpty else { return text }
+        var out = text
+        for (regex, replacement) in patterns {
+            let range = NSRange(out.startIndex..., in: out)
+            out = regex.stringByReplacingMatches(in: out, range: range, withTemplate: replacement)
+        }
+        return out
+    }
+
+    public static func feminine(_ event: MatchEvent) -> MatchEvent {
+        var e = event
+        e.shortText = feminine(e.shortText)
+        e.detailText = feminine(e.detailText)
+        return e
     }
 }

@@ -77,9 +77,49 @@ public enum NamePools {
         firstNames: ["Samuel", "Emmanuel", "Moussa", "Ibrahim", "Kwame", "Yusuf", "Ismaïla", "Victor", "Christian", "Joseph"],
         lastNames: ["Mensah", "Okafor", "Diallo", "Traoré", "Koné", "Adeyemi", "Boateng", "Ndiaye", "Sarr", "Osei"])
 
+    // Women's football: first names for generated players at women's clubs
+    // (surnames are shared with the men's pools).
+    public static let englandWomen = NamePool(nationality: "England",
+        firstNames: ["Ella", "Lauren", "Chloe", "Jess", "Hannah", "Lucy", "Grace", "Sophie", "Katie", "Megan",
+                     "Amy", "Beth", "Freya", "Millie", "Niamh", "Leah", "Keira", "Aggie", "Esme", "Jorja"],
+        lastNames: england.lastNames)
+    public static let spainWomen = NamePool(nationality: "Spain",
+        firstNames: ["Lucía", "Paula", "Laia", "Irene", "Marta", "Claudia", "Alba", "Nerea", "Ainhoa", "Olga",
+                     "Leire", "Maite", "Andrea", "Carla", "Sara", "Eva", "Silvia", "Patri"],
+        lastNames: spain.lastNames)
+    public static let italyWomen = NamePool(nationality: "Italy",
+        firstNames: ["Giulia", "Martina", "Sara", "Chiara", "Valentina", "Elena", "Federica", "Alice", "Arianna",
+                     "Benedetta", "Cristiana", "Lisa", "Manuela", "Sofia"],
+        lastNames: italy.lastNames)
+    public static let germanyWomen = NamePool(nationality: "Germany",
+        firstNames: ["Lena", "Laura", "Lea", "Giulia", "Klara", "Sjoeke", "Marina", "Sara", "Jule", "Linda",
+                     "Kathrin", "Felicitas", "Selina", "Vivien", "Janina", "Nicole"],
+        lastNames: germany.lastNames)
+    public static let franceWomen = NamePool(nationality: "France",
+        firstNames: ["Wendie", "Kadidiatou", "Sakina", "Grace", "Marie", "Léa", "Clara", "Delphine", "Eugénie",
+                     "Selma", "Amel", "Laurina", "Elisa", "Manon", "Inès", "Chloé"],
+        lastNames: france.lastNames)
+    public static let unitedStatesWomen = NamePool(nationality: "United States",
+        firstNames: ["Sophia", "Emily", "Alyssa", "Trinity", "Naomi", "Rose", "Lindsey", "Ashley", "Jaedyn",
+                     "Mallory", "Crystal", "Casey", "Savannah", "Olivia", "Kelley", "Tierna"],
+        lastNames: ["Smith", "Johnson", "Williams", "Davis", "Miller", "Wilson", "Moore", "Taylor", "Anderson",
+                    "Thomas", "Jackson", "White", "Harris", "Martin", "Thompson", "Rodriguez", "Lewis", "Walker"])
+    public static let brazilWomen = NamePool(nationality: "Brazil",
+        firstNames: ["Marta", "Debinha", "Adriana", "Kerolin", "Gabi", "Ludmila", "Bia", "Duda", "Tamires", "Lorena"],
+        lastNames: brazil.lastNames)
+    public static let internationalWomen = NamePool(nationality: "Nigeria",
+        firstNames: ["Asisat", "Rasheedat", "Chiamaka", "Ifeoma", "Tabitha", "Esther", "Michelle", "Halimatu", "Ashleigh"],
+        lastNames: international.lastNames)
+
     /// The home pool for a league country.
     public static func pool(for country: LeagueCountry) -> NamePool {
         switch country {
+        case .englandWomen: return englandWomen
+        case .spainWomen: return spainWomen
+        case .italyWomen: return italyWomen
+        case .germanyWomen: return germanyWomen
+        case .franceWomen: return franceWomen
+        case .unitedStatesWomen: return unitedStatesWomen
         case .england: return england
         case .scotland: return scotland
         case .spain: return spain
@@ -98,7 +138,9 @@ public enum NamePools {
     /// mostly home-grown, with a share of foreign players as in real squads.
     public static func randomIdentity(for country: LeagueCountry) -> (first: String, last: String, nationality: String) {
         let home = pool(for: country)
-        let foreignPools = [england, spain, france, portugal, brazil, argentina, netherlands, germany, italy, international]
+        let foreignPools = (country.isWomen
+            ? [englandWomen, spainWomen, franceWomen, germanyWomen, italyWomen, unitedStatesWomen, brazilWomen, internationalWomen]
+            : [england, spain, france, portugal, brazil, argentina, netherlands, germany, italy, international])
             .filter { $0.nationality != home.nationality }
         let chosen = Double.random(in: 0..<1) < 0.75 ? home : (foreignPools.randomElement() ?? home)
         let name = chosen.randomName()

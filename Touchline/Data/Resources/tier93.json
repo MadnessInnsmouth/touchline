@@ -1,0 +1,127 @@
+{
+ "name": "Scottish League One",
+ "season": "2026-27",
+ "tier": 93,
+ "clubs": [
+  {
+   "name": "Inverness Caledonian Thistle",
+   "shortName": "ICT",
+   "stadium": "Caledonian Stadium",
+   "stadiumCapacity": 7512,
+   "city": "Inverness",
+   "primaryColor": "#0050A0",
+   "secondaryColor": "#D21034",
+   "manager": "Scott Kellacher",
+   "reputation": 31,
+   "players": []
+  },
+  {
+   "name": "Hamilton Academical",
+   "shortName": "HAM",
+   "stadium": "Broadwood Stadium",
+   "stadiumCapacity": 8086,
+   "city": "Cumbernauld",
+   "primaryColor": "#E2001A",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Darian MacKinnon",
+   "reputation": 31,
+   "players": []
+  },
+  {
+   "name": "Queen of the South",
+   "shortName": "QOS",
+   "stadium": "Palmerston Park",
+   "stadiumCapacity": 8690,
+   "city": "Dumfries",
+   "primaryColor": "#003087",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Peter Murphy",
+   "reputation": 29,
+   "players": []
+  },
+  {
+   "name": "Alloa Athletic",
+   "shortName": "ALL",
+   "stadium": "Recreation Park",
+   "stadiumCapacity": 3100,
+   "city": "Alloa",
+   "primaryColor": "#000000",
+   "secondaryColor": "#FFC20E",
+   "manager": "Andy Graham",
+   "reputation": 27,
+   "players": []
+  },
+  {
+   "name": "Cove Rangers",
+   "shortName": "COV",
+   "stadium": "Balmoral Stadium",
+   "stadiumCapacity": 2602,
+   "city": "Aberdeen",
+   "primaryColor": "#002F6C",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Paul Hartley",
+   "reputation": 27,
+   "players": []
+  },
+  {
+   "name": "East Fife",
+   "shortName": "EFI",
+   "stadium": "Bayview Stadium",
+   "stadiumCapacity": 1980,
+   "city": "Methil",
+   "primaryColor": "#000000",
+   "secondaryColor": "#FFD700",
+   "manager": "Dick Campbell",
+   "reputation": 26,
+   "players": []
+  },
+  {
+   "name": "Kelty Hearts",
+   "shortName": "KEL",
+   "stadium": "New Central Park",
+   "stadiumCapacity": 2181,
+   "city": "Kelty",
+   "primaryColor": "#800000",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Thomas O'Ware",
+   "reputation": 25,
+   "players": []
+  },
+  {
+   "name": "Montrose",
+   "shortName": "MON",
+   "stadium": "Links Park",
+   "stadiumCapacity": 4936,
+   "city": "Montrose",
+   "primaryColor": "#0033A0",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Stewart Petrie",
+   "reputation": 25,
+   "players": []
+  },
+  {
+   "name": "Peterhead",
+   "shortName": "PET",
+   "stadium": "Balmoor Stadium",
+   "stadiumCapacity": 3150,
+   "city": "Peterhead",
+   "primaryColor": "#0055A4",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Jordan Brown",
+   "reputation": 25,
+   "players": []
+  },
+  {
+   "name": "Stenhousemuir",
+   "shortName": "STE",
+   "stadium": "Ochilview Park",
+   "stadiumCapacity": 3746,
+   "city": "Stenhousemuir",
+   "primaryColor": "#800000",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Gary Naysmith",
+   "reputation": 25,
+   "players": []
+  }
+ ]
+}

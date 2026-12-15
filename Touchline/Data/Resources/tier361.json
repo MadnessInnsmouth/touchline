@@ -1,0 +1,388 @@
+{
+ "name": "Serie A Women",
+ "season": "2026-27",
+ "tier": 361,
+ "clubs": [
+  {
+   "name": "Juventus Women",
+   "shortName": "JUV",
+   "stadium": "Stadio Vittorio Pozzo-La Marmora",
+   "stadiumCapacity": 5000,
+   "city": "Biella",
+   "primaryColor": "#000000",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Massimiliano Canzi",
+   "reputation": 72,
+   "players": [
+    {
+     "firstName": "Pauline",
+     "lastName": "Peyraud-Magnin",
+     "nationality": "France",
+     "age": 33,
+     "positions": [
+      "GK"
+     ],
+     "overall": 83,
+     "potential": 83
+    },
+    {
+     "firstName": "Cecilia",
+     "lastName": "Salvai",
+     "nationality": "Italy",
+     "age": 31,
+     "positions": [
+      "CB"
+     ],
+     "overall": 80,
+     "potential": 80
+    },
+    {
+     "firstName": "Estelle",
+     "lastName": "Cascarino",
+     "nationality": "France",
+     "age": 28,
+     "positions": [
+      "CB"
+     ],
+     "overall": 79,
+     "potential": 79
+    },
+    {
+     "firstName": "Martina",
+     "lastName": "Lenzini",
+     "nationality": "Italy",
+     "age": 27,
+     "positions": [
+      "CB"
+     ],
+     "overall": 76,
+     "potential": 76
+    },
+    {
+     "firstName": "Lisa",
+     "lastName": "Boattin",
+     "nationality": "Italy",
+     "age": 28,
+     "positions": [
+      "LB"
+     ],
+     "overall": 82,
+     "potential": 82,
+     "preferredFoot": "left"
+    },
+    {
+     "firstName": "Lia",
+     "lastName": "Wälti",
+     "nationality": "Switzerland",
+     "age": 32,
+     "positions": [
+      "CDM"
+     ],
+     "overall": 82,
+     "potential": 82
+    },
+    {
+     "firstName": "Sofie",
+     "lastName": "Junge Pedersen",
+     "nationality": "Denmark",
+     "age": 33,
+     "positions": [
+      "CDM"
+     ],
+     "overall": 80,
+     "potential": 80
+    },
+    {
+     "firstName": "Barbara",
+     "lastName": "Bonansea",
+     "nationality": "Italy",
+     "age": 34,
+     "positions": [
+      "LW"
+     ],
+     "overall": 79,
+     "potential": 79
+    },
+    {
+     "firstName": "Chiara",
+     "lastName": "Beccari",
+     "nationality": "Italy",
+     "age": 21,
+     "positions": [
+      "RW"
+     ],
+     "overall": 74,
+     "potential": 80
+    },
+    {
+     "firstName": "Cristiana",
+     "lastName": "Girelli",
+     "nationality": "Italy",
+     "age": 35,
+     "positions": [
+      "ST"
+     ],
+     "overall": 82,
+     "potential": 82
+    }
+   ]
+  },
+  {
+   "name": "AS Roma Women",
+   "shortName": "ROM",
+   "stadium": "Stadio Tre Fontane",
+   "stadiumCapacity": 3000,
+   "city": "Rome",
+   "primaryColor": "#8E1F2F",
+   "secondaryColor": "#F0BC42",
+   "manager": "Luca Rossettini",
+   "reputation": 70,
+   "players": [
+    {
+     "firstName": "Camelia",
+     "lastName": "Ceasar",
+     "nationality": "Romania",
+     "age": 28,
+     "positions": [
+      "GK"
+     ],
+     "overall": 78,
+     "potential": 78
+    },
+    {
+     "firstName": "Lucia",
+     "lastName": "Di Guglielmo",
+     "nationality": "Italy",
+     "age": 28,
+     "positions": [
+      "RB"
+     ],
+     "overall": 77,
+     "potential": 77
+    },
+    {
+     "firstName": "Giada",
+     "lastName": "Greggi",
+     "nationality": "Italy",
+     "age": 25,
+     "positions": [
+      "CM"
+     ],
+     "overall": 80,
+     "potential": 81
+    },
+    {
+     "firstName": "Manuela",
+     "lastName": "Giugliano",
+     "nationality": "Italy",
+     "age": 27,
+     "positions": [
+      "CAM"
+     ],
+     "overall": 85,
+     "potential": 85,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Benedetta",
+     "lastName": "Glionna",
+     "nationality": "Italy",
+     "age": 26,
+     "positions": [
+      "RW"
+     ],
+     "overall": 77,
+     "potential": 77
+    },
+    {
+     "firstName": "Emilie",
+     "lastName": "Haavi",
+     "nationality": "Norway",
+     "age": 33,
+     "positions": [
+      "LW"
+     ],
+     "overall": 77,
+     "potential": 77
+    },
+    {
+     "firstName": "Valentina",
+     "lastName": "Giacinti",
+     "nationality": "Italy",
+     "age": 31,
+     "positions": [
+      "ST"
+     ],
+     "overall": 81,
+     "potential": 81
+    },
+    {
+     "firstName": "Evelyne",
+     "lastName": "Viens",
+     "nationality": "Canada",
+     "age": 28,
+     "positions": [
+      "ST"
+     ],
+     "overall": 78,
+     "potential": 78
+    }
+   ]
+  },
+  {
+   "name": "Inter Women",
+   "shortName": "INT",
+   "stadium": "Arena Civica Gianni Brera",
+   "stadiumCapacity": 10000,
+   "city": "Milan",
+   "primaryColor": "#0068A8",
+   "secondaryColor": "#000000",
+   "manager": "Gianpiero Piovani",
+   "reputation": 62,
+   "players": [
+    {
+     "firstName": "Lina",
+     "lastName": "Magull",
+     "nationality": "Germany",
+     "age": 30,
+     "positions": [
+      "CAM"
+     ],
+     "overall": 80,
+     "potential": 80
+    },
+    {
+     "firstName": "Tessa",
+     "lastName": "Wullaert",
+     "nationality": "Belgium",
+     "age": 32,
+     "positions": [
+      "ST"
+     ],
+     "overall": 82,
+     "potential": 82
+    }
+   ]
+  },
+  {
+   "name": "Fiorentina Women",
+   "shortName": "FIO",
+   "stadium": "Viola Park",
+   "stadiumCapacity": 3000,
+   "city": "Bagno a Ripoli",
+   "primaryColor": "#482E92",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Pablo Piñones-Arce",
+   "reputation": 58,
+   "players": []
+  },
+  {
+   "name": "AC Milan Women",
+   "shortName": "MIL",
+   "stadium": "Centro Sportivo Vismara",
+   "stadiumCapacity": 1000,
+   "city": "Milan",
+   "primaryColor": "#FB090B",
+   "secondaryColor": "#000000",
+   "manager": "Suzanne Bakker",
+   "reputation": 56,
+   "players": [
+    {
+     "firstName": "Laura",
+     "lastName": "Giuliani",
+     "nationality": "Italy",
+     "age": 32,
+     "positions": [
+      "GK"
+     ],
+     "overall": 80,
+     "potential": 80
+    }
+   ]
+  },
+  {
+   "name": "Sassuolo Women",
+   "shortName": "SAS",
+   "stadium": "Stadio Enzo Ricci",
+   "stadiumCapacity": 4000,
+   "city": "Sassuolo",
+   "primaryColor": "#00A752",
+   "secondaryColor": "#000000",
+   "manager": "Alessandro Spugna",
+   "reputation": 46,
+   "players": []
+  },
+  {
+   "name": "Como Women",
+   "shortName": "COM",
+   "stadium": "Stadio Ferruccio",
+   "stadiumCapacity": 2000,
+   "city": "Seregno",
+   "primaryColor": "#0051A0",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Stefano Sottili",
+   "reputation": 46,
+   "players": []
+  },
+  {
+   "name": "Lazio Women",
+   "shortName": "LAZ",
+   "stadium": "Stadio Mirko Fersini",
+   "stadiumCapacity": 1000,
+   "city": "Formello",
+   "primaryColor": "#87D8F7",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Gianluca Grassadonia",
+   "reputation": 50,
+   "players": []
+  },
+  {
+   "name": "Napoli Women",
+   "shortName": "NAP",
+   "stadium": "Stadio Giuseppe Piccolo",
+   "stadiumCapacity": 3947,
+   "city": "Cercola",
+   "primaryColor": "#12A0D7",
+   "secondaryColor": "#FFFFFF",
+   "manager": "David Sassarini",
+   "reputation": 42,
+   "players": []
+  },
+  {
+   "name": "Parma Women",
+   "shortName": "PAR",
+   "stadium": "Stadio Ennio Tardini",
+   "stadiumCapacity": 22352,
+   "city": "Parma",
+   "primaryColor": "#FFD200",
+   "secondaryColor": "#0033A0",
+   "manager": "Giovanni Valenti",
+   "reputation": 40,
+   "players": []
+  },
+  {
+   "name": "Genoa Women",
+   "shortName": "GEN",
+   "stadium": "Stadio Luigi Ferraris",
+   "stadiumCapacity": 33205,
+   "city": "Genoa",
+   "primaryColor": "#A51E36",
+   "secondaryColor": "#002D62",
+   "manager": "Head Coach",
+   "reputation": 38,
+   "players": []
+  },
+  {
+   "name": "Ternana Women",
+   "shortName": "TER",
+   "stadium": "Stadio Libero Liberati",
+   "stadiumCapacity": 17460,
+   "city": "Terni",
+   "primaryColor": "#00A651",
+   "secondaryColor": "#E2001A",
+   "manager": "Antonio Cincotta",
+   "reputation": 38,
+   "players": []
+  }
+ ]
+}

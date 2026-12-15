@@ -1,0 +1,1433 @@
+{
+ "name": "NWSL",
+ "season": "2026-27",
+ "tier": 371,
+ "clubs": [
+  {
+   "name": "Orlando Pride",
+   "shortName": "ORL",
+   "stadium": "Inter&Co Stadium",
+   "stadiumCapacity": 25500,
+   "city": "Orlando",
+   "primaryColor": "#633492",
+   "secondaryColor": "#FFFFFF",
+   "manager": "Seb Hines",
+   "reputation": 82,
+   "players": [
+    {
+     "firstName": "Anna",
+     "lastName": "Moorhouse",
+     "nationality": "England",
+     "age": 30,
+     "positions": [
+      "GK"
+     ],
+     "overall": 80,
+     "potential": 80
+    },
+    {
+     "firstName": "Kylie",
+     "lastName": "Strom",
+     "nationality": "United States",
+     "age": 32,
+     "positions": [
+      "LB",
+      "RB"
+     ],
+     "overall": 76,
+     "potential": 76
+    },
+    {
+     "firstName": "Emily",
+     "lastName": "Sams",
+     "nationality": "United States",
+     "age": 26,
+     "positions": [
+      "CB"
+     ],
+     "overall": 79,
+     "potential": 80
+    },
+    {
+     "firstName": "Rafaelle",
+     "lastName": "Souza",
+     "nationality": "Brazil",
+     "age": 34,
+     "positions": [
+      "CB"
+     ],
+     "overall": 79,
+     "potential": 79
+    },
+    {
+     "firstName": "Kerry",
+     "lastName": "Abello",
+     "nationality": "United States",
+     "age": 26,
+     "positions": [
+      "LB"
+     ],
+     "overall": 76,
+     "potential": 77
+    },
+    {
+     "firstName": "Haley",
+     "lastName": "McCutcheon",
+     "nationality": "United States",
+     "age": 29,
+     "positions": [
+      "CM",
+      "RB"
+     ],
+     "overall": 76,
+     "potential": 76
+    },
+    {
+     "firstName": "Morgan",
+     "lastName": "Gautrat",
+     "nationality": "United States",
+     "age": 32,
+     "positions": [
+      "CDM"
+     ],
+     "overall": 78,
+     "potential": 78
+    },
+    {
+     "firstName": "Angelina",
+     "lastName": "Alonso",
+     "nationality": "Brazil",
+     "age": 25,
+     "positions": [
+      "CM"
+     ],
+     "overall": 79,
+     "potential": 80
+    },
+    {
+     "firstName": "Marta",
+     "lastName": "Vieira da Silva",
+     "nationality": "Brazil",
+     "age": 39,
+     "positions": [
+      "CAM",
+      "ST"
+     ],
+     "overall": 82,
+     "potential": 82,
+     "preferredFoot": "left"
+    },
+    {
+     "firstName": "Summer",
+     "lastName": "Yates",
+     "nationality": "United States",
+     "age": 25,
+     "positions": [
+      "CAM",
+      "CM"
+     ],
+     "overall": 76,
+     "potential": 77
+    },
+    {
+     "firstName": "Julie",
+     "lastName": "Doyle",
+     "nationality": "United States",
+     "age": 27,
+     "positions": [
+      "RW"
+     ],
+     "overall": 75,
+     "potential": 75
+    },
+    {
+     "firstName": "Barbra",
+     "lastName": "Banda",
+     "nationality": "Zambia",
+     "age": 25,
+     "positions": [
+      "ST"
+     ],
+     "overall": 86,
+     "potential": 87,
+     "preferredFoot": "right"
+    }
+   ]
+  },
+  {
+   "name": "Washington Spirit",
+   "shortName": "WAS",
+   "stadium": "Audi Field",
+   "stadiumCapacity": 20000,
+   "city": "Washington, D.C.",
+   "primaryColor": "#0A1F44",
+   "secondaryColor": "#E21D38",
+   "manager": "Adrián González",
+   "reputation": 82,
+   "players": [
+    {
+     "firstName": "Aubrey",
+     "lastName": "Kingsbury",
+     "nationality": "United States",
+     "age": 33,
+     "positions": [
+      "GK"
+     ],
+     "overall": 80,
+     "potential": 80
+    },
+    {
+     "firstName": "Esme",
+     "lastName": "Morgan",
+     "nationality": "England",
+     "age": 24,
+     "positions": [
+      "CB"
+     ],
+     "overall": 79,
+     "potential": 82
+    },
+    {
+     "firstName": "Tara",
+     "lastName": "McKeown",
+     "nationality": "United States",
+     "age": 26,
+     "positions": [
+      "CB"
+     ],
+     "overall": 78,
+     "potential": 79
+    },
+    {
+     "firstName": "Rebeca",
+     "lastName": "Bernal",
+     "nationality": "Mexico",
+     "age": 27,
+     "positions": [
+      "CB"
+     ],
+     "overall": 76,
+     "potential": 76
+    },
+    {
+     "firstName": "Gabrielle",
+     "lastName": "Carle",
+     "nationality": "Canada",
+     "age": 26,
+     "positions": [
+      "LB"
+     ],
+     "overall": 77,
+     "potential": 78
+    },
+    {
+     "firstName": "Casey",
+     "lastName": "Krueger",
+     "nationality": "United States",
+     "age": 34,
+     "positions": [
+      "RB"
+     ],
+     "overall": 76,
+     "potential": 76
+    },
+    {
+     "firstName": "Andi",
+     "lastName": "Sullivan",
+     "nationality": "United States",
+     "age": 29,
+     "positions": [
+      "CDM"
+     ],
+     "overall": 79,
+     "potential": 79
+    },
+    {
+     "firstName": "Hal",
+     "lastName": "Hershfelt",
+     "nationality": "United States",
+     "age": 23,
+     "positions": [
+      "CM"
+     ],
+     "overall": 77,
+     "potential": 80
+    },
+    {
+     "firstName": "Croix",
+     "lastName": "Bethune",
+     "nationality": "United States",
+     "age": 24,
+     "positions": [
+      "CAM"
+     ],
+     "overall": 80,
+     "potential": 84
+    },
+    {
+     "firstName": "Leicy",
+     "lastName": "Santos",
+     "nationality": "Colombia",
+     "age": 29,
+     "positions": [
+      "CAM",
+      "CM"
+     ],
+     "overall": 80,
+     "potential": 80
+    },
+    {
+     "firstName": "Trinity",
+     "lastName": "Rodman",
+     "nationality": "United States",
+     "age": 23,
+     "positions": [
+      "RW"
+     ],
+     "overall": 86,
+     "potential": 89,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Ouleymata",
+     "lastName": "Sarr",
+     "nationality": "France",
+     "age": 29,
+     "positions": [
+      "ST",
+      "LW"
+     ],
+     "overall": 78,
+     "potential": 78
+    },
+    {
+     "firstName": "Gift",
+     "lastName": "Monday",
+     "nationality": "Nigeria",
+     "age": 24,
+     "positions": [
+      "ST"
+     ],
+     "overall": 77,
+     "potential": 79
+    },
+    {
+     "firstName": "Ashley",
+     "lastName": "Hatch",
+     "nationality": "United States",
+     "age": 30,
+     "positions": [
+      "ST"
+     ],
+     "overall": 79,
+     "potential": 79
+    }
+   ]
+  },
+  {
+   "name": "Kansas City Current",
+   "shortName": "KCC",
+   "stadium": "CPKC Stadium",
+   "stadiumCapacity": 11500,
+   "city": "Kansas City",
+   "primaryColor": "#CF3339",
+   "secondaryColor": "#62CBC9",
+   "manager": "Vlatko Andonovski",
+   "reputation": 80,
+   "players": [
+    {
+     "firstName": "Lorena",
+     "lastName": "Benites",
+     "nationality": "Brazil",
+     "age": 28,
+     "positions": [
+      "GK"
+     ],
+     "overall": 79,
+     "potential": 80
+    },
+    {
+     "firstName": "Adrianna",
+     "lastName": "Franch",
+     "nationality": "United States",
+     "age": 34,
+     "positions": [
+      "GK"
+     ],
+     "overall": 76,
+     "potential": 76
+    },
+    {
+     "firstName": "Alana",
+     "lastName": "Cook",
+     "nationality": "United States",
+     "age": 28,
+     "positions": [
+      "CB"
+     ],
+     "overall": 79,
+     "potential": 79
+    },
+    {
+     "firstName": "Elizabeth",
+     "lastName": "Ball",
+     "nationality": "United States",
+     "age": 30,
+     "positions": [
+      "CB"
+     ],
+     "overall": 76,
+     "potential": 76
+    },
+    {
+     "firstName": "Izzy",
+     "lastName": "Rodriguez",
+     "nationality": "United States",
+     "age": 26,
+     "positions": [
+      "LB"
+     ],
+     "overall": 75,
+     "potential": 76
+    },
+    {
+     "firstName": "Claire",
+     "lastName": "Hutton",
+     "nationality": "United States",
+     "age": 19,
+     "positions": [
+      "CDM"
+     ],
+     "overall": 74,
+     "potential": 84
+    },
+    {
+     "firstName": "Lo'eau",
+     "lastName": "LaBonta",
+     "nationality": "United States",
+     "age": 32,
+     "positions": [
+      "CM"
+     ],
+     "overall": 79,
+     "potential": 79
+    },
+    {
+     "firstName": "Vanessa",
+     "lastName": "DiBernardo",
+     "nationality": "United States",
+     "age": 33,
+     "positions": [
+      "CM"
+     ],
+     "overall": 76,
+     "potential": 76
+    },
+    {
+     "firstName": "Debinha",
+     "lastName": "Oliveira",
+     "nationality": "Brazil",
+     "age": 33,
+     "positions": [
+      "CAM"
+     ],
+     "overall": 83,
+     "potential": 83
+    },
+    {
+     "firstName": "Bia",
+     "lastName": "Zaneratto",
+     "nationality": "Brazil",
+     "age": 31,
+     "positions": [
+      "CAM",
+      "ST"
+     ],
+     "overall": 80,
+     "potential": 80
+    },
+    {
+     "firstName": "Ally",
+     "lastName": "Sentnor",
+     "nationality": "United States",
+     "age": 21,
+     "positions": [
+      "CAM",
+      "ST"
+     ],
+     "overall": 78,
+     "potential": 85
+    },
+    {
+     "firstName": "Michelle",
+     "lastName": "Cooper",
+     "nationality": "United States",
+     "age": 22,
+     "positions": [
+      "RW"
+     ],
+     "overall": 77,
+     "potential": 81
+    },
+    {
+     "firstName": "Temwa",
+     "lastName": "Chawinga",
+     "nationality": "Malawi",
+     "age": 26,
+     "positions": [
+      "ST",
+      "LW"
+     ],
+     "overall": 87,
+     "potential": 88,
+     "preferredFoot": "right"
+    }
+   ]
+  },
+  {
+   "name": "Portland Thorns",
+   "shortName": "POR",
+   "stadium": "Providence Park",
+   "stadiumCapacity": 25218,
+   "city": "Portland",
+   "primaryColor": "#9E1B32",
+   "secondaryColor": "#000000",
+   "manager": "Rob Gale",
+   "reputation": 82,
+   "players": [
+    {
+     "firstName": "Mackenzie",
+     "lastName": "Arnold",
+     "nationality": "Australia",
+     "age": 31,
+     "positions": [
+      "GK"
+     ],
+     "overall": 81,
+     "potential": 81
+    },
+    {
+     "firstName": "Bella",
+     "lastName": "Bixby",
+     "nationality": "United States",
+     "age": 30,
+     "positions": [
+      "GK"
+     ],
+     "overall": 75,
+     "potential": 75
+    },
+    {
+     "firstName": "Sam",
+     "lastName": "Hiatt",
+     "nationality": "United States",
+     "age": 27,
+     "positions": [
+      "CB"
+     ],
+     "overall": 75,
+     "potential": 76
+    },
+    {
+     "firstName": "Isabella",
+     "lastName": "Obaze",
+     "nationality": "Canada",
+     "age": 22,
+     "positions": [
+      "CB"
+     ],
+     "overall": 74,
+     "potential": 79
+    },
+    {
+     "firstName": "Reyna",
+     "lastName": "Reyes",
+     "nationality": "United States",
+     "age": 24,
+     "positions": [
+      "LB"
+     ],
+     "overall": 74,
+     "potential": 77
+    },
+    {
+     "firstName": "Sam",
+     "lastName": "Coffey",
+     "nationality": "United States",
+     "age": 26,
+     "positions": [
+      "CDM"
+     ],
+     "overall": 85,
+     "potential": 86,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Hina",
+     "lastName": "Sugita",
+     "nationality": "Japan",
+     "age": 28,
+     "positions": [
+      "CM"
+     ],
+     "overall": 80,
+     "potential": 80
+    },
+    {
+     "firstName": "Jessie",
+     "lastName": "Fleming",
+     "nationality": "Canada",
+     "age": 27,
+     "positions": [
+      "CM",
+      "CAM"
+     ],
+     "overall": 81,
+     "potential": 81
+    },
+    {
+     "firstName": "Olivia",
+     "lastName": "Moultrie",
+     "nationality": "United States",
+     "age": 19,
+     "positions": [
+      "CAM"
+     ],
+     "overall": 77,
+     "potential": 86
+    },
+    {
+     "firstName": "Sophia",
+     "lastName": "Wilson",
+     "nationality": "United States",
+     "age": 24,
+     "positions": [
+      "ST"
+     ],
+     "overall": 87,
+     "potential": 89,
+     "preferredFoot": "right"
+    }
+   ]
+  },
+  {
+   "name": "NJ/NY Gotham FC",
+   "shortName": "GOT",
+   "stadium": "Sports Illustrated Stadium",
+   "stadiumCapacity": 25000,
+   "city": "Harrison",
+   "primaryColor": "#000000",
+   "secondaryColor": "#A4D4F4",
+   "manager": "Juan Carlos Amorós",
+   "reputation": 80,
+   "players": [
+    {
+     "firstName": "Ann-Katrin",
+     "lastName": "Berger",
+     "nationality": "Germany",
+     "age": 34,
+     "positions": [
+      "GK"
+     ],
+     "overall": 83,
+     "potential": 83
+    },
+    {
+     "firstName": "Emily",
+     "lastName": "Sonnett",
+     "nationality": "United States",
+     "age": 31,
+     "positions": [
+      "CB",
+      "CDM"
+     ],
+     "overall": 79,
+     "potential": 79
+    },
+    {
+     "firstName": "Tierna",
+     "lastName": "Davidson",
+     "nationality": "United States",
+     "age": 26,
+     "positions": [
+      "CB"
+     ],
+     "overall": 80,
+     "potential": 81
+    },
+    {
+     "firstName": "Jess",
+     "lastName": "Carter",
+     "nationality": "England",
+     "age": 27,
+     "positions": [
+      "CB"
+     ],
+     "overall": 82,
+     "potential": 82
+    },
+    {
+     "firstName": "Bruna",
+     "lastName": "Calderan",
+     "nationality": "Brazil",
+     "age": 23,
+     "positions": [
+      "RB"
+     ],
+     "overall": 74,
+     "potential": 78
+    },
+    {
+     "firstName": "Jaelin",
+     "lastName": "Howell",
+     "nationality": "United States",
+     "age": 25,
+     "positions": [
+      "CDM"
+     ],
+     "overall": 77,
+     "potential": 78
+    },
+    {
+     "firstName": "Rose",
+     "lastName": "Lavelle",
+     "nationality": "United States",
+     "age": 30,
+     "positions": [
+      "CAM"
+     ],
+     "overall": 84,
+     "potential": 84,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Midge",
+     "lastName": "Purce",
+     "nationality": "United States",
+     "age": 29,
+     "positions": [
+      "RW"
+     ],
+     "overall": 77,
+     "potential": 77
+    },
+    {
+     "firstName": "Katie",
+     "lastName": "Stengel",
+     "nationality": "United States",
+     "age": 32,
+     "positions": [
+      "ST"
+     ],
+     "overall": 77,
+     "potential": 77
+    },
+    {
+     "firstName": "Esther",
+     "lastName": "González",
+     "nationality": "Spain",
+     "age": 32,
+     "positions": [
+      "ST"
+     ],
+     "overall": 84,
+     "potential": 84,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Sarah",
+     "lastName": "Schupansky",
+     "nationality": "United States",
+     "age": 23,
+     "positions": [
+      "LW"
+     ],
+     "overall": 72,
+     "potential": 78
+    }
+   ]
+  },
+  {
+   "name": "North Carolina Courage",
+   "shortName": "NCC",
+   "stadium": "WakeMed Soccer Park",
+   "stadiumCapacity": 10000,
+   "city": "Cary",
+   "primaryColor": "#00416B",
+   "secondaryColor": "#AB0033",
+   "manager": "Sean Nahas",
+   "reputation": 72,
+   "players": [
+    {
+     "firstName": "Casey",
+     "lastName": "Murphy",
+     "nationality": "United States",
+     "age": 29,
+     "positions": [
+      "GK"
+     ],
+     "overall": 81,
+     "potential": 81
+    },
+    {
+     "firstName": "Kaleigh",
+     "lastName": "Kurtz",
+     "nationality": "United States",
+     "age": 31,
+     "positions": [
+      "CB"
+     ],
+     "overall": 76,
+     "potential": 76
+    },
+    {
+     "firstName": "Denise",
+     "lastName": "O'Sullivan",
+     "nationality": "Republic of Ireland",
+     "age": 31,
+     "positions": [
+      "CDM",
+      "CM"
+     ],
+     "overall": 80,
+     "potential": 80
+    },
+    {
+     "firstName": "Manaka",
+     "lastName": "Matsukubo",
+     "nationality": "Japan",
+     "age": 21,
+     "positions": [
+      "CM"
+     ],
+     "overall": 77,
+     "potential": 83
+    },
+    {
+     "firstName": "Ashley",
+     "lastName": "Sanchez",
+     "nationality": "United States",
+     "age": 26,
+     "positions": [
+      "CAM"
+     ],
+     "overall": 80,
+     "potential": 81
+    },
+    {
+     "firstName": "Jaedyn",
+     "lastName": "Shaw",
+     "nationality": "United States",
+     "age": 20,
+     "positions": [
+      "CAM",
+      "ST"
+     ],
+     "overall": 81,
+     "potential": 87
+    }
+   ]
+  },
+  {
+   "name": "San Diego Wave",
+   "shortName": "SDW",
+   "stadium": "Snapdragon Stadium",
+   "stadiumCapacity": 32000,
+   "city": "San Diego",
+   "primaryColor": "#002F65",
+   "secondaryColor": "#00B2BE",
+   "manager": "Jonas Eidevall",
+   "reputation": 72,
+   "players": [
+    {
+     "firstName": "Kailen",
+     "lastName": "Sheridan",
+     "nationality": "Canada",
+     "age": 30,
+     "positions": [
+      "GK"
+     ],
+     "overall": 80,
+     "potential": 80
+    },
+    {
+     "firstName": "Kennedy",
+     "lastName": "Wesley",
+     "nationality": "United States",
+     "age": 24,
+     "positions": [
+      "CB"
+     ],
+     "overall": 75,
+     "potential": 78
+    },
+    {
+     "firstName": "Hanna",
+     "lastName": "Lundkvist",
+     "nationality": "Sweden",
+     "age": 23,
+     "positions": [
+      "RB"
+     ],
+     "overall": 75,
+     "potential": 79
+    },
+    {
+     "firstName": "María",
+     "lastName": "Sánchez",
+     "nationality": "Mexico",
+     "age": 29,
+     "positions": [
+      "LW",
+      "CAM"
+     ],
+     "overall": 78,
+     "potential": 78
+    },
+    {
+     "firstName": "Delphine",
+     "lastName": "Cascarino",
+     "nationality": "France",
+     "age": 28,
+     "positions": [
+      "RW"
+     ],
+     "overall": 84,
+     "potential": 84,
+     "preferredFoot": "right"
+    }
+   ]
+  },
+  {
+   "name": "Seattle Reign",
+   "shortName": "SEA",
+   "stadium": "Lumen Field",
+   "stadiumCapacity": 37722,
+   "city": "Seattle",
+   "primaryColor": "#0D2240",
+   "secondaryColor": "#C6A15B",
+   "manager": "Laura Harvey",
+   "reputation": 70,
+   "players": [
+    {
+     "firstName": "Claudia",
+     "lastName": "Dickey",
+     "nationality": "United States",
+     "age": 25,
+     "positions": [
+      "GK"
+     ],
+     "overall": 79,
+     "potential": 81
+    },
+    {
+     "firstName": "Phoebe",
+     "lastName": "McClernon",
+     "nationality": "United States",
+     "age": 28,
+     "positions": [
+      "CB"
+     ],
+     "overall": 75,
+     "potential": 75
+    },
+    {
+     "firstName": "Sofia",
+     "lastName": "Huerta",
+     "nationality": "United States",
+     "age": 32,
+     "positions": [
+      "RB"
+     ],
+     "overall": 78,
+     "potential": 78
+    },
+    {
+     "firstName": "Jess",
+     "lastName": "Fishlock",
+     "nationality": "Wales",
+     "age": 38,
+     "positions": [
+      "CM"
+     ],
+     "overall": 76,
+     "potential": 76
+    },
+    {
+     "firstName": "Ji",
+     "lastName": "So-yun",
+     "nationality": "South Korea",
+     "age": 34,
+     "positions": [
+      "CAM"
+     ],
+     "overall": 79,
+     "potential": 79
+    },
+    {
+     "firstName": "Emeri",
+     "lastName": "Adames",
+     "nationality": "United States",
+     "age": 19,
+     "positions": [
+      "LW",
+      "ST"
+     ],
+     "overall": 72,
+     "potential": 82
+    },
+    {
+     "firstName": "Lynn",
+     "lastName": "Biyendolo",
+     "nationality": "United States",
+     "age": 32,
+     "positions": [
+      "LW",
+      "ST"
+     ],
+     "overall": 77,
+     "potential": 77
+    },
+    {
+     "firstName": "Jordyn",
+     "lastName": "Huitema",
+     "nationality": "Canada",
+     "age": 24,
+     "positions": [
+      "ST"
+     ],
+     "overall": 77,
+     "potential": 79
+    }
+   ]
+  },
+  {
+   "name": "Angel City FC",
+   "shortName": "ACF",
+   "stadium": "BMO Stadium",
+   "stadiumCapacity": 22000,
+   "city": "Los Angeles",
+   "primaryColor": "#000000",
+   "secondaryColor": "#F19FA2",
+   "manager": "Alexander Straus",
+   "reputation": 74,
+   "players": [
+    {
+     "firstName": "Angelina",
+     "lastName": "Anderson",
+     "nationality": "United States",
+     "age": 24,
+     "positions": [
+      "GK"
+     ],
+     "overall": 76,
+     "potential": 80
+    },
+    {
+     "firstName": "Gisele",
+     "lastName": "Thompson",
+     "nationality": "United States",
+     "age": 19,
+     "positions": [
+      "RB"
+     ],
+     "overall": 74,
+     "potential": 84
+    },
+    {
+     "firstName": "Sarah",
+     "lastName": "Gorden",
+     "nationality": "United States",
+     "age": 32,
+     "positions": [
+      "CB"
+     ],
+     "overall": 78,
+     "potential": 78
+    },
+    {
+     "firstName": "Ali",
+     "lastName": "Riley",
+     "nationality": "New Zealand",
+     "age": 37,
+     "positions": [
+      "LB"
+     ],
+     "overall": 74,
+     "potential": 74
+    },
+    {
+     "firstName": "Claire",
+     "lastName": "Emslie",
+     "nationality": "Scotland",
+     "age": 31,
+     "positions": [
+      "LW"
+     ],
+     "overall": 77,
+     "potential": 77
+    },
+    {
+     "firstName": "Jun",
+     "lastName": "Endo",
+     "nationality": "Japan",
+     "age": 25,
+     "positions": [
+      "LW"
+     ],
+     "overall": 78,
+     "potential": 79
+    },
+    {
+     "firstName": "Sveindís Jane",
+     "lastName": "Jónsdóttir",
+     "nationality": "Iceland",
+     "age": 24,
+     "positions": [
+      "RW"
+     ],
+     "overall": 80,
+     "potential": 81
+    },
+    {
+     "firstName": "Christen",
+     "lastName": "Press",
+     "nationality": "United States",
+     "age": 36,
+     "positions": [
+      "ST"
+     ],
+     "overall": 74,
+     "potential": 74
+    },
+    {
+     "firstName": "Riley",
+     "lastName": "Tiernan",
+     "nationality": "United States",
+     "age": 22,
+     "positions": [
+      "ST"
+     ],
+     "overall": 74,
+     "potential": 82
+    }
+   ]
+  },
+  {
+   "name": "Bay FC",
+   "shortName": "BAY",
+   "stadium": "PayPal Park",
+   "stadiumCapacity": 18000,
+   "city": "San Jose",
+   "primaryColor": "#0A1F44",
+   "secondaryColor": "#E8513B",
+   "manager": "Albertin Montoya",
+   "reputation": 66,
+   "players": [
+    {
+     "firstName": "Abby",
+     "lastName": "Dahlkemper",
+     "nationality": "United States",
+     "age": 32,
+     "positions": [
+      "CB"
+     ],
+     "overall": 76,
+     "potential": 76
+    },
+    {
+     "firstName": "Caprice",
+     "lastName": "Dydasco",
+     "nationality": "United States",
+     "age": 32,
+     "positions": [
+      "RB"
+     ],
+     "overall": 74,
+     "potential": 74
+    },
+    {
+     "firstName": "Racheal",
+     "lastName": "Kundananji",
+     "nationality": "Zambia",
+     "age": 25,
+     "positions": [
+      "ST"
+     ],
+     "overall": 82,
+     "potential": 83,
+     "preferredFoot": "right"
+    }
+   ]
+  },
+  {
+   "name": "Houston Dash",
+   "shortName": "HOU",
+   "stadium": "Shell Energy Stadium",
+   "stadiumCapacity": 22039,
+   "city": "Houston",
+   "primaryColor": "#FF6B00",
+   "secondaryColor": "#8DC8E8",
+   "manager": "Fabrice Gautrat",
+   "reputation": 60,
+   "players": [
+    {
+     "firstName": "Jane",
+     "lastName": "Campbell",
+     "nationality": "United States",
+     "age": 30,
+     "positions": [
+      "GK"
+     ],
+     "overall": 79,
+     "potential": 79
+    },
+    {
+     "firstName": "Michelle",
+     "lastName": "Alozie",
+     "nationality": "Nigeria",
+     "age": 28,
+     "positions": [
+      "RB"
+     ],
+     "overall": 75,
+     "potential": 75
+    },
+    {
+     "firstName": "Avery",
+     "lastName": "Patterson",
+     "nationality": "United States",
+     "age": 23,
+     "positions": [
+      "RB",
+      "RW"
+     ],
+     "overall": 73,
+     "potential": 77
+    },
+    {
+     "firstName": "Yazmeen",
+     "lastName": "Ryan",
+     "nationality": "United States",
+     "age": 26,
+     "positions": [
+      "CAM",
+      "RW"
+     ],
+     "overall": 77,
+     "potential": 78
+    },
+    {
+     "firstName": "Diana",
+     "lastName": "Ordóñez",
+     "nationality": "Mexico",
+     "age": 23,
+     "positions": [
+      "ST"
+     ],
+     "overall": 77,
+     "potential": 80
+    }
+   ]
+  },
+  {
+   "name": "Chicago Stars FC",
+   "shortName": "CHI",
+   "stadium": "Northwestern Medicine Field at Martin Stadium",
+   "stadiumCapacity": 12023,
+   "city": "Evanston",
+   "primaryColor": "#41B6E6",
+   "secondaryColor": "#C8102E",
+   "manager": "Anders Jacobson",
+   "reputation": 56,
+   "players": [
+    {
+     "firstName": "Alyssa",
+     "lastName": "Naeher",
+     "nationality": "United States",
+     "age": 37,
+     "positions": [
+      "GK"
+     ],
+     "overall": 82,
+     "potential": 82
+    },
+    {
+     "firstName": "Sam",
+     "lastName": "Staab",
+     "nationality": "United States",
+     "age": 28,
+     "positions": [
+      "CB"
+     ],
+     "overall": 75,
+     "potential": 75
+    },
+    {
+     "firstName": "Julia",
+     "lastName": "Grosso",
+     "nationality": "Canada",
+     "age": 24,
+     "positions": [
+      "CM"
+     ],
+     "overall": 78,
+     "potential": 80
+    },
+    {
+     "firstName": "Ludmila",
+     "lastName": "da Silva",
+     "nationality": "Brazil",
+     "age": 30,
+     "positions": [
+      "ST",
+      "LW"
+     ],
+     "overall": 78,
+     "potential": 78
+    },
+    {
+     "firstName": "Mallory",
+     "lastName": "Swanson",
+     "nationality": "United States",
+     "age": 27,
+     "positions": [
+      "RW",
+      "LW"
+     ],
+     "overall": 86,
+     "potential": 86,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Ally",
+     "lastName": "Schlegel",
+     "nationality": "United States",
+     "age": 25,
+     "positions": [
+      "ST"
+     ],
+     "overall": 74,
+     "potential": 75
+    },
+    {
+     "firstName": "Jameese",
+     "lastName": "Joseph",
+     "nationality": "United States",
+     "age": 23,
+     "positions": [
+      "RW"
+     ],
+     "overall": 73,
+     "potential": 77
+    }
+   ]
+  },
+  {
+   "name": "Racing Louisville FC",
+   "shortName": "LOU",
+   "stadium": "Lynn Family Stadium",
+   "stadiumCapacity": 15304,
+   "city": "Louisville",
+   "primaryColor": "#C5B5E7",
+   "secondaryColor": "#2B1A4E",
+   "manager": "Bev Yanez",
+   "reputation": 56,
+   "players": [
+    {
+     "firstName": "Taylor",
+     "lastName": "Flint",
+     "nationality": "United States",
+     "age": 27,
+     "positions": [
+      "CDM"
+     ],
+     "overall": 77,
+     "potential": 77
+    },
+    {
+     "firstName": "Savannah",
+     "lastName": "DeMelo",
+     "nationality": "United States",
+     "age": 27,
+     "positions": [
+      "CM",
+      "CAM"
+     ],
+     "overall": 77,
+     "potential": 78
+    },
+    {
+     "firstName": "Emma",
+     "lastName": "Sears",
+     "nationality": "United States",
+     "age": 24,
+     "positions": [
+      "RW",
+      "ST"
+     ],
+     "overall": 75,
+     "potential": 78
+    }
+   ]
+  },
+  {
+   "name": "Utah Royals FC",
+   "shortName": "UTA",
+   "stadium": "America First Field",
+   "stadiumCapacity": 20213,
+   "city": "Sandy",
+   "primaryColor": "#FDB71A",
+   "secondaryColor": "#002B5C",
+   "manager": "Jimmy Coenraets",
+   "reputation": 52,
+   "players": [
+    {
+     "firstName": "Mandy",
+     "lastName": "Haught",
+     "nationality": "United States",
+     "age": 27,
+     "positions": [
+      "GK"
+     ],
+     "overall": 76,
+     "potential": 77
+    },
+    {
+     "firstName": "Kate",
+     "lastName": "Del Fava",
+     "nationality": "United States",
+     "age": 27,
+     "positions": [
+      "CB"
+     ],
+     "overall": 74,
+     "potential": 74
+    },
+    {
+     "firstName": "Mina",
+     "lastName": "Tanaka",
+     "nationality": "Japan",
+     "age": 31,
+     "positions": [
+      "ST",
+      "CAM"
+     ],
+     "overall": 79,
+     "potential": 79
+    },
+    {
+     "firstName": "Ifeoma",
+     "lastName": "Onumonu",
+     "nationality": "Nigeria",
+     "age": 31,
+     "positions": [
+      "ST"
+     ],
+     "overall": 74,
+     "potential": 74
+    }
+   ]
+  }
+ ]
+}

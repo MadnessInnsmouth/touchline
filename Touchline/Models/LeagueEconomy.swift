@@ -177,6 +177,40 @@ public struct LeagueEconomy {
         case .bra1: return make(equal: 10, star: 30, merit: (10, 1), revenue: [(46, 16), (63, 60), (77, 285)])
         case .bra2: return make(equal: 2, star: 1, revenue: [(54, 5), (56, 10), (59, 20)])
         case .arg1: return make(equal: 1.8, star: 4, merit: (0.5, 0), revenue: [(36, 6), (51, 25), (71, 140)])
+        // Second and third tiers added with their own figures. Sourced:
+        // Série B pays R$14.9m (about £2m) a club in 2026, Série C about
+        // R$1.5m; Russia's First League clubs turn over about RUB 830m
+        // (£7.8m) on average with next to no TV money; Poland's I liga about
+        // £4m a club; the Superettan's TV deal about £0.6m a club. The rest
+        // are estimates of typical turnover below each top flight.
+        case .bra3: return make(equal: 0.2, revenue: [(40, 0.8), (46, 2), (52, 5)])
+        // Women's football. WSL clubs turned over £90m between them in
+        // 2024-25, the top four 71% of it; the league body's revenue was
+        // £17.4m. Liga F's DAZN deal is €7m a year (half equal, a quarter by
+        // position, a quarter by audience); the Frauen-Bundesliga shares
+        // €4.7m of TV money equally. NWSL clubs share a media deal of about
+        // $60m a year. Club turnovers below the very top are estimates.
+        case .engW1: return make(equal: 1.0, star: 0.5, revenue: [(45, 2), (60, 4), (90, 20)])
+        case .engW2: return make(equal: 0.15, revenue: [(35, 0.5), (42, 1), (50, 2.5)])
+        case .espW1: return make(equal: 0.2, star: 0.1, merit: (0.3, 0.02), revenue: [(45, 1), (55, 2), (95, 15)])
+        case .gerW1: return make(equal: 0.28, revenue: [(45, 1), (58, 2.5), (88, 10)])
+        case .fraW1: return make(equal: 0.1, revenue: [(45, 0.8), (55, 2), (95, 12)])
+        case .itaW1: return make(equal: 0.1, revenue: [(40, 0.5), (55, 1.5), (85, 6)])
+        case .usaW1: return make(equal: 3.2, revenue: [(55, 12), (70, 20), (85, 35)])
+        case .rus2: return make(equal: 0.1, revenue: [(31, 2.5), (38, 6), (46, 20)])
+        case .pol2: return make(equal: 0.4, revenue: [(29, 1.5), (36, 3.5), (44, 9)])
+        case .swe2: return make(equal: 0.6, revenue: [(26, 1.2), (31, 2.5), (37, 6)])
+        case .sco3: return make(equal: 0.15, revenue: [(25, 0.8), (28, 1.5), (31, 3)])
+        case .sco4: return make(equal: 0.1, revenue: [(20, 0.4), (21, 0.8), (23, 1.5)])
+        case .por2: return make(equal: 0.6, revenue: [(32, 1.5), (38, 3), (46, 8)])
+        case .bel2: return make(equal: 0.4, revenue: [(33, 2), (38, 4), (44, 9)])
+        case .aut2: return make(equal: 0.2, revenue: [(27, 0.8), (32, 1.5), (38, 4)])
+        case .jpn3: return make(equal: 0.2, revenue: [(28, 1.5), (31, 3), (35, 5)])
+        case .kor2: return make(equal: 0.3, revenue: [(26, 2), (31, 4), (38, 8)])
+        case .ksa2: return make(equal: 0.3, revenue: [(30, 1), (35, 2.5), (40, 6)])
+        case .mex2: return make(equal: 0.4, revenue: [(35, 1), (40, 2), (46, 5)])
+        case .usa3: return make(equal: 0.05, revenue: [(34, 0.8), (38, 1.5), (42, 3)])
+        case .arg2: return make(equal: 0.2, revenue: [(35, 0.8), (40, 1.5), (48, 4)])
         default: return lowerDivision(tier)
         }
     }
@@ -274,6 +308,11 @@ public enum CupMoney {
         case .portugal: return 300_000
         case .southKorea, .czechRepublic, .romania, .argentina, .mexico: return 250_000
         case .unitedStates: return 220_000
+        // Women's cups. The Women's FA Cup pays £430k to the winner in the
+        // final (about £0.6m over the run); the others are far smaller.
+        case .englandWomen: return 600_000
+        case .spainWomen, .germanyWomen, .franceWomen: return 100_000
+        case .italyWomen, .unitedStatesWomen: return 60_000
         case .norway, .denmark, .croatia: return 200_000
         case .sweden: return 100_000
         case .serbia, .australia: return 60_000

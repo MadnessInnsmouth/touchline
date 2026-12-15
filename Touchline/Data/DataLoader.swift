@@ -68,6 +68,8 @@ public final class DataLoader {
     public static func loadAllData() -> ([Club], [League]) {
         var allClubs: [Club] = []
         var allLeagues: [League] = []
+        // The players listed in the data (not the generated fillers).
+        var realPlayers = Set<String>()
 
         // Only countries whose club football is in the game (see WorldScope).
         for tier in LeagueTier.allCases where tier.country.hasClubLeagues {
@@ -75,6 +77,10 @@ public final class DataLoader {
             if let rawLeague = raw {
                 var leagueClubIds: [UUID] = []
                 for rawClub in rawLeague.clubs {
+                    // (England's non-league squads are generated in code.)
+                    if !(tier.country == .england && tier.level >= 5) {
+                        for p in rawClub.players { realPlayers.insert("\(p.firstName.lowercased())|\(p.lastName.lowercased())|\(p.age)") }
+                    }
                     let club = buildClub(from: rawClub, tier: tier)
                     allClubs.append(club)
                     leagueClubIds.append(club.id)
@@ -93,18 +99,21 @@ public final class DataLoader {
         // Remove duplicate players that appear in more than one club (the source
         // dataset occasionally lists the same player at two clubs). Keep the copy
         // at the higher-reputation club so the stronger side retains the player.
-        allClubs = deduplicatePlayers(across: allClubs)
+        allClubs = deduplicatePlayers(across: allClubs, realPlayers: realPlayers)
 
         return (allClubs, allLeagues)
     }
 
     /// Removes duplicate players (same first name, last name and age) that appear
     /// in more than one club, keeping the instance at the highest-reputation club.
-    private static func deduplicatePlayers(across clubs: [Club]) -> [Club] {
+    /// Only players listed in the data are checked: generated fillers come
+    /// from small name pools, so two of them share a name and age all the
+    /// time, and removing those stripped smaller clubs down to eight men.
+    private static func deduplicatePlayers(across clubs: [Club], realPlayers: Set<String>) -> [Club] {
         // Map a player signature to the index of the club that will retain them.
         var keeper: [String: Int] = [:]
         for (idx, club) in clubs.enumerated() {
-            for player in club.players {
+            for player in club.players where realPlayers.contains(player.dedupeKey) {
                 let key = player.dedupeKey
                 if let existing = keeper[key] {
                     if club.reputation > clubs[existing].reputation {
@@ -122,9 +131,10 @@ public final class DataLoader {
             var updated = club
             var seenKeys = Set<String>()
             updated.players = club.players.filter { player in
+                guard realPlayers.contains(player.dedupeKey) else { return true }
                 // Keep only the copy at the winning club, and guard against the
                 // same player being listed twice inside a single club.
-                keeper[player.dedupeKey] == idx && seenKeys.insert(player.dedupeKey).inserted
+                return keeper[player.dedupeKey] == idx && seenKeys.insert(player.dedupeKey).inserted
             }
             // Removing players can leave stale IDs in the XI/bench and an
             // outdated wage bill, so repair both before returning the club.
@@ -327,8 +337,10 @@ public final class DataLoader {
         default: foot = .right
         }
         
-        let height = raw.height ?? Int.random(in: 174...189)
-        let weight = raw.weight ?? Int.random(in: 68...84)
+        let female = tier.country.isWomen
+        let build = Player.randomBuild(position: primaryPos, female: female)
+        let height = raw.height ?? build.height
+        let weight = raw.weight ?? build.weight
         
         let attributes = generateAttributes(
             overall: raw.overall,
@@ -353,7 +365,8 @@ public final class DataLoader {
             overall: raw.overall,
             potential: max(raw.potential, raw.overall),
             contract: contract,
-            value: raw.value
+            value: raw.value,
+            female: female
         )
     }
     
@@ -644,19 +657,21 @@ public final class DataLoader {
             let weeklyWage = Player.calculateWage(overall: overall, age: age, tier: tier)
             let contract = Contract(wage: weeklyWage, yearsRemaining: Int.random(in: 1...4))
             
+            let build = Player.randomBuild(position: pos, female: tier.country.isWomen)
             let player = Player(
                 firstName: identity.first,
                 lastName: identity.last,
                 nationality: identity.nationality,
                 age: age,
-                height: pos == .GK ? Int.random(in: 187...196) : Int.random(in: 172...188),
-                weight: pos == .GK ? Int.random(in: 80...92) : Int.random(in: 66...82),
+                height: build.height,
+                weight: build.weight,
                 preferredFoot: Double.random(in: 0...1) < 0.25 ? .left : .right,
                 positions: [pos],
                 attributes: attrs,
                 overall: overall,
                 potential: potential,
-                contract: contract
+                contract: contract,
+                female: tier.country.isWomen
             )
             squad.append(player)
         }
@@ -706,19 +721,22 @@ public final class DataLoader {
             let attrs = generateAttributes(overall: overall, position: pos)
             // Academies are mostly local, with some overseas recruits.
             let identity = NamePools.randomIdentity(for: club.leagueTier.country)
+            let female = club.leagueTier.country.isWomen
+            let build = Player.randomBuild(position: pos, female: female)
             let player = Player(
                 firstName: identity.first,
                 lastName: identity.last,
                 nationality: identity.nationality,
                 age: age,
-                height: pos == .GK ? Int.random(in: 180...194) : Int.random(in: 165...188),
-                weight: pos == .GK ? Int.random(in: 72...88) : Int.random(in: 58...78),
+                height: build.height,
+                weight: build.weight,
                 preferredFoot: Double.random(in: 0...1) < 0.25 ? .left : .right,
                 positions: [pos],
                 attributes: attrs,
                 overall: overall,
                 potential: potential,
-                contract: Contract(wage: max(150, overall * 12), yearsRemaining: 3)
+                contract: Contract(wage: max(female ? 60 : 150, overall * (female ? 2 : 12)), yearsRemaining: 3),
+                female: female
             )
             prospects.append(player)
         }

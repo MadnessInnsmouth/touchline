@@ -27,6 +27,13 @@ extension LeagueCountry {
         case .saudiArabia: return 56
         case .mexico: return 56
         case .unitedStates: return 55
+        // The women's game on its own scale: how much a title or a good
+        // season counts for a club's and a manager's standing.
+        case .englandWomen: return 70
+        case .unitedStatesWomen: return 68
+        case .spainWomen: return 66
+        case .germanyWomen, .franceWomen: return 64
+        case .italyWomen: return 52
         case .scotland: return 54
         case .russia: return 52
         case .austria: return 52

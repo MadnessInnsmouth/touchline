@@ -1,1 +1,1299 @@
-{"name":"Brasileirão Série B","season":"2026-27","tier":142,"clubs":[{"name":"América Mineiro","shortName":"AMM","stadium":"Arena Independência","stadiumCapacity":23018,"city":"Belo Horizonte","primaryColor":"#37474F","secondaryColor":"#FFFFFF","reputation":57,"manager":"Head Coach","budget":0,"wageBudget":0,"players":[]},{"name":"Athletic","shortName":"ATE","stadium":"Arena Sicredi","stadiumCapacity":6000,"city":"São João del-Rei","primaryColor":"#F5A300","secondaryColor":"#FFFFFF","reputation":59,"manager":"Head Coach","budget":0,"wageBudget":0,"players":[]},{"name":"Atlético Goianiense","shortName":"ATG","stadium":"Antônio Accioly","stadiumCapacity":12500,"city":"Goiânia","primaryColor":"#0A7D3B","secondaryColor":"#FFFFFF","reputation":57,"manager":"Head Coach","budget":0,"wageBudget":0,"players":[]},{"name":"Avaí","shortName":"AVA","stadium":"Ressacada","stadiumCapacity":17826,"city":"Florianópolis","primaryColor":"#00838F","secondaryColor":"#FFFFFF","reputation":54,"manager":"Head Coach","budget":0,"wageBudget":0,"players":[]},{"name":"Botafogo-SP","shortName":"BOA","stadium":"Santa Cruz","stadiumCapacity":29292,"city":"Ribeirão Preto","primaryColor":"#00838F","secondaryColor":"#FFFFFF","reputation":54,"manager":"Head Coach","budget":0,"wageBudget":0,"players":[]},{"name":"Ceará","shortName":"CEA","stadium":"Castelão","stadiumCapacity":57876,"city":"Fortaleza","primaryColor":"#8B1E1E","secondaryColor":"#FFFFFF","reputation":58,"manager":"Head Coach","budget":0,"wageBudget":0,"players":[]},{"name":"CRB","shortName":"CRB","stadium":"Rei Pelé","stadiumCapacity":17126,"city":"Maceió","primaryColor":"#EF6C00","secondaryColor":"#FFFFFF","reputation":57,"manager":"Head Coach","budget":0,"wageBudget":0,"players":[]},{"name":"Criciúma","shortName":"CRI","stadium":"Heriberto Hülse","stadiumCapacity":19225,"city":"Criciúma","primaryColor":"#111111","secondaryColor":"#FFFFFF","reputation":55,"manager":"Head Coach","budget":0,"wageBudget":0,"players":[]},{"name":"Cuiabá","shortName":"CUI","stadium":"Arena Pantanal","stadiumCapacity":44000,"city":"Cuiabá","primaryColor":"#37474F","secondaryColor":"#FFFFFF","reputation":56,"manager":"Head Coach","budget":0,"wageBudget":0,"players":[{"firstName":"Pedro","lastName":"Henrique","nationality":"Brazil","age":30,"positions":["ST"],"overall":65,"potential":67,"preferredFoot":"left"},{"firstName":"João","lastName":"Carlos","nationality":"Brazil","age":23,"positions":["GK"],"overall":61,"potential":66,"preferredFoot":"right"},{"firstName":"Igor","lastName":"Inocêncio","nationality":"Brazil","age":30,"positions":["CB"],"overall":65,"potential":65,"preferredFoot":"right"},{"firstName":"Vitor","lastName":"Mendes","nationality":"Brazil","age":23,"positions":["CB"],"overall":62,"potential":64,"preferredFoot":"right"},{"firstName":"","lastName":"Calebe","nationality":"Brazil","age":25,"positions":["CM"],"overall":61,"potential":62,"preferredFoot":"right"},{"firstName":"","lastName":"Marlon","nationality":"Brazil","age":27,"positions":["CB"],"overall":65,"potential":67,"preferredFoot":"right"},{"firstName":"","lastName":"Ramon","nationality":"Brazil","age":22,"positions":["ST"],"overall":68,"potential":75,"preferredFoot":"right"},{"firstName":"","lastName":"Pepê","nationality":"Brazil","age":27,"positions":["CDM"],"overall":62,"potential":62,"preferredFoot":"left"},{"firstName":"","lastName":"Eliel","nationality":"Brazil","age":31,"positions":["LW"],"overall":61,"potential":61,"preferredFoot":"right"},{"firstName":"Gustavo","lastName":"Busatto","nationality":"Brazil","age":24,"positions":["GK"],"overall":66,"potential":66,"preferredFoot":"right"},{"firstName":"João","lastName":"Basso","nationality":"Brazil","age":27,"positions":["LB"],"overall":68,"potential":69,"preferredFoot":"right"},{"firstName":"Eric","lastName":"Melo","nationality":"Brazil","age":29,"positions":["RB"],"overall":64,"potential":64,"preferredFoot":"right"},{"firstName":"David","lastName":"Miguel","nationality":"Brazil","age":23,"positions":["CM"],"overall":64,"potential":67,"preferredFoot":"right"},{"firstName":"Rodrigo","lastName":"Rodrigues","nationality":"Brazil","age":27,"positions":["ST"],"overall":65,"potential":65,"preferredFoot":"right"},{"firstName":"Vinícius","lastName":"Peixoto","nationality":"Brazil","age":22,"positions":["RW"],"overall":66,"potential":68,"preferredFoot":"right"},{"firstName":"","lastName":"Raul","nationality":"Brazil","age":22,"positions":["CAM"],"overall":62,"potential":66,"preferredFoot":"right"},{"firstName":"Marcelo","lastName":"Carné","nationality":"Brazil","age":20,"positions":["GK"],"overall":62,"potential":72,"preferredFoot":"right"},{"firstName":"Alan","lastName":"Empereur","nationality":"Brazil","age":27,"positions":["CB"],"overall":63,"potential":65,"preferredFoot":"left"},{"firstName":"Jean","lastName":"Carlos","nationality":"Brazil","age":32,"positions":["GK"],"overall":67,"potential":67,"preferredFoot":"right"},{"firstName":"","lastName":"Lorenzo","nationality":"Brazil","age":31,"positions":["LB"],"overall":63,"potential":63,"preferredFoot":"right"},{"firstName":"","lastName":"Raylan","nationality":"Brazil","age":24,"positions":["RB"],"overall":66,"potential":66,"preferredFoot":"right"},{"firstName":"Kauan","lastName":"Cristtyan","nationality":"Brazil","age":32,"positions":["ST"],"overall":65,"potential":66,"preferredFoot":"right"},{"firstName":"João","lastName":"Araújo","nationality":"Brazil","age":25,"positions":["CM"],"overall":64,"potential":64,"preferredFoot":"left"},{"firstName":"","lastName":"Weverson","nationality":"Brazil","age":32,"positions":["LM"],"overall":63,"potential":64,"preferredFoot":"right"},{"firstName":"","lastName":"Tarcísio","nationality":"Brazil","age":24,"positions":["CB"],"overall":64,"potential":66,"preferredFoot":"right"},{"firstName":"Wesley","lastName":"Dias","nationality":"Brazil","age":27,"positions":["RM"],"overall":64,"potential":65,"preferredFoot":"right"},{"firstName":"Jean","lastName":"Dias","nationality":"Brazil","age":31,"positions":["CF"],"overall":63,"potential":63,"preferredFoot":"right"},{"firstName":"Pedro","lastName":"Mello","nationality":"Brazil","age":26,"positions":["GK"],"overall":60,"potential":60,"preferredFoot":"right"},{"firstName":"Fábio","lastName":"Gomes","nationality":"Brazil","age":18,"positions":["LW"],"overall":61,"potential":65,"preferredFoot":"right"},{"firstName":"Luis","lastName":"Soares","nationality":"Brazil","age":21,"positions":["CB"],"overall":62,"potential":71,"preferredFoot":"right"},{"firstName":"Luiz","lastName":"Otávio","nationality":"Brazil","age":27,"positions":["CDM"],"overall":68,"potential":68,"preferredFoot":"left"},{"firstName":"Nathan","lastName":"Cruz","nationality":"Brazil","age":23,"positions":["RW"],"overall":68,"potential":77,"preferredFoot":"right"},{"firstName":"","lastName":"Vitão","nationality":"Brazil","age":23,"positions":["CB"],"overall":61,"potential":64,"preferredFoot":"left"},{"firstName":"Luiz","lastName":"Felipe","nationality":"Brazil","age":26,"positions":["CAM"],"overall":65,"potential":65,"preferredFoot":"right"}]},{"name":"Fortaleza","shortName":"FOT","stadium":"Castelão","stadiumCapacity":57876,"city":"Fortaleza","primaryColor":"#111111","secondaryColor":"#FFFFFF","reputation":54,"manager":"Head Coach","budget":0,"wageBudget":0,"players":[]},{"name":"Goiás","shortName":"GOI","stadium":"Estádio da Serrinha","stadiumCapacity":14450,"city":"Goiânia","primaryColor":"#8B1E1E","secondaryColor":"#FFFFFF","reputation":58,"manager":"Head Coach","budget":0,"wageBudget":0,"players":[]},{"name":"Juventude","shortName":"JUE","stadium":"Alfredo Jaconi","stadiumCapacity":19924,"city":"Caxias do Sul","primaryColor":"#C8102E","secondaryColor":"#FFFFFF","reputation":58,"manager":"Head Coach","budget":0,"wageBudget":0,"players":[]},{"name":"Londrina","shortName":"LON","stadium":"Estádio do Café","stadiumCapacity":31000,"city":"Londrina","primaryColor":"#0B3D91","secondaryColor":"#FFFFFF","reputation":55,"manager":"Head Coach","budget":0,"wageBudget":0,"players":[]},{"name":"Náutico","shortName":"NAU","stadium":"Aflitos","stadiumCapacity":22856,"city":"Recife","primaryColor":"#0B3D91","secondaryColor":"#FFFFFF","reputation":56,"manager":"Head Coach","budget":0,"wageBudget":0,"players":[]},{"name":"Novorizontino","shortName":"NOV","stadium":"Doutor Jorge Ismael de Biasi","stadiumCapacity":16000,"city":"Novo Horizonte","primaryColor":"#00838F","secondaryColor":"#FFFFFF","reputation":59,"manager":"Head Coach","budget":0,"wageBudget":0,"players":[]},{"name":"Operário Ferroviário","shortName":"OPF","stadium":"Germano Krüger","stadiumCapacity":10632,"city":"Ponta Grossa","primaryColor":"#8B1E1E","secondaryColor":"#FFFFFF","reputation":55,"manager":"Head Coach","budget":0,"wageBudget":0,"players":[]},{"name":"Ponte Preta","shortName":"POP","stadium":"Moisés Lucarelli","stadiumCapacity":19728,"city":"Campinas","primaryColor":"#F5A300","secondaryColor":"#FFFFFF","reputation":56,"manager":"Head Coach","budget":0,"wageBudget":0,"players":[]},{"name":"São Bernardo","shortName":"SAE","stadium":"1º de Maio","stadiumCapacity":15159,"city":"São Bernardo do Campo","primaryColor":"#37474F","secondaryColor":"#FFFFFF","reputation":55,"manager":"Head Coach","budget":0,"wageBudget":0,"players":[]},{"name":"Sport","shortName":"SPR","stadium":"Ilha do Retiro","stadiumCapacity":32983,"city":"Recife","primaryColor":"#F5A300","secondaryColor":"#FFFFFF","reputation":59,"manager":"Head Coach","budget":0,"wageBudget":0,"players":[{"firstName":"","lastName":"Biel","nationality":"Brazil","age":25,"positions":["LW"],"overall":71,"potential":75,"preferredFoot":"right"},{"firstName":"Patrick","lastName":"de Paula","nationality":"Brazil","age":27,"positions":["CDM"],"overall":68,"potential":72,"preferredFoot":"left"},{"firstName":"Murilo","lastName":"Rhikman","nationality":"Brazil","age":20,"positions":["CDM"],"overall":58,"potential":70,"preferredFoot":"right"},{"firstName":"Neto","lastName":"Pessoa","nationality":"Brazil","age":32,"positions":["ST"],"overall":56,"potential":56,"preferredFoot":"left"},{"firstName":"Diego","lastName":"Hernández","nationality":"Uruguay","age":26,"positions":["LW"],"overall":65,"potential":69,"preferredFoot":"left"},{"firstName":"Willian","lastName":"Oliveira","nationality":"Brazil","age":33,"positions":["CDM"],"overall":55,"potential":55,"preferredFoot":"right"},{"firstName":"Kayky","lastName":"Almeida","nationality":"Brazil","age":21,"positions":["CB"],"overall":61,"potential":73,"preferredFoot":"left"},{"firstName":"","lastName":"Rafinha","nationality":"Spain","age":29,"positions":["CF"],"overall":52,"potential":54,"preferredFoot":"right"},{"firstName":"Dudu","lastName":"Teodora","nationality":"Brazil","age":27,"positions":["ST"],"overall":62,"potential":66,"preferredFoot":"right"},{"firstName":"Fernando","lastName":"Sobral","nationality":"Brazil","age":32,"positions":["CM"],"overall":65,"potential":65,"preferredFoot":"right"},{"firstName":"Marcelo","lastName":"Ajul","nationality":"Brazil","age":21,"positions":["CB"],"overall":59,"potential":69,"preferredFoot":"right"},{"firstName":"Marcelo","lastName":"Benevenuto","nationality":"Brazil","age":28,"positions":["CB"],"overall":59,"potential":61,"preferredFoot":"right"},{"firstName":"Juan","lastName":"Alano","nationality":"Brazil","age":23,"positions":["CM"],"overall":54,"potential":59,"preferredFoot":"right"},{"firstName":"Pedro","lastName":"Perotti","nationality":"Brazil","age":21,"positions":["ST"],"overall":59,"potential":62,"preferredFoot":"left"},{"firstName":"Carlos","lastName":"de Pena","nationality":"Uruguay","age":24,"positions":["CDM"],"overall":59,"potential":61,"preferredFoot":"right"},{"firstName":"","lastName":"Denis","nationality":"Brazil","age":22,"positions":["GK"],"overall":55,"potential":65,"preferredFoot":"right"},{"firstName":"","lastName":"Brenno","nationality":"Brazil","age":31,"positions":["GK"],"overall":58,"potential":58,"preferredFoot":"right"},{"firstName":"Zé","lastName":"Gabriel","nationality":"Brazil","age":23,"positions":["CM"],"overall":56,"potential":64,"preferredFoot":"right"},{"firstName":"","lastName":"Clayson","nationality":"Brazil","age":21,"positions":["LW"],"overall":54,"potential":64,"preferredFoot":"right"},{"firstName":"Thiago","lastName":"Couto","nationality":"Brazil","age":29,"positions":["GK"],"overall":55,"potential":57,"preferredFoot":"left"},{"firstName":"","lastName":"Claudinho","nationality":"Brazil","age":26,"positions":["CB"],"overall":53,"potential":55,"preferredFoot":"right"},{"firstName":"","lastName":"Habraão","nationality":"Brazil","age":23,"positions":["LB"],"overall":55,"potential":59,"preferredFoot":"right"},{"firstName":"Chrystian","lastName":"Barletta","nationality":"Brazil","age":21,"positions":["ST"],"overall":53,"potential":61,"preferredFoot":"right"},{"firstName":"Marlon","lastName":"Douglas","nationality":"Brazil","age":21,"positions":["RW"],"overall":54,"potential":59,"preferredFoot":"right"},{"firstName":"","lastName":"Adriano","nationality":"Brazil","age":23,"positions":["GK"],"overall":53,"potential":62,"preferredFoot":"right"},{"firstName":"Fábio","lastName":"Matheus","nationality":"Brazil","age":21,"positions":["CAM"],"overall":55,"potential":63,"preferredFoot":"right"},{"firstName":"","lastName":"Adriel","nationality":"Brazil","age":23,"positions":["CM"],"overall":59,"potential":69,"preferredFoot":"right"},{"firstName":"","lastName":"Felipinho","nationality":"Brazil","age":26,"positions":["RB"],"overall":56,"potential":58,"preferredFoot":"right"},{"firstName":"","lastName":"Patrick","nationality":"Brazil","age":21,"positions":["CB"],"overall":57,"potential":66,"preferredFoot":"right"},{"firstName":"Augusto","lastName":"Pucci","nationality":"Brazil","age":27,"positions":["LB"],"overall":56,"potential":57,"preferredFoot":"right"},{"firstName":"Raí","lastName":"Lopes","nationality":"Brazil","age":22,"positions":["RB"],"overall":54,"potential":62,"preferredFoot":"right"},{"firstName":"Kervin","lastName":"Andrade","nationality":"Venezuela","age":29,"positions":["LM"],"overall":54,"potential":56,"preferredFoot":"right"},{"firstName":"Edson","lastName":"Lucas","nationality":"Brazil","age":30,"positions":["CB"],"overall":55,"potential":55,"preferredFoot":"left"}]},{"name":"Vila Nova","shortName":"VIN","stadium":"Onésio Brasileiro Alvarenga","stadiumCapacity":6500,"city":"Goiânia","primaryColor":"#8B1E1E","secondaryColor":"#FFFFFF","reputation":55,"manager":"Head Coach","budget":0,"wageBudget":0,"players":[]}]}
+{
+ "name": "Brasileirão Série B",
+ "season": "2026-27",
+ "tier": 142,
+ "clubs": [
+  {
+   "name": "América Mineiro",
+   "shortName": "AMM",
+   "stadium": "Arena Independência",
+   "stadiumCapacity": 23018,
+   "city": "Belo Horizonte",
+   "primaryColor": "#37474F",
+   "secondaryColor": "#FFFFFF",
+   "reputation": 57,
+   "manager": "Alberto Valentim",
+   "budget": 0,
+   "wageBudget": 0,
+   "players": []
+  },
+  {
+   "name": "Athletic",
+   "shortName": "ATE",
+   "stadium": "Arena Sicredi",
+   "stadiumCapacity": 6000,
+   "city": "São João del-Rei",
+   "primaryColor": "#F5A300",
+   "secondaryColor": "#FFFFFF",
+   "reputation": 59,
+   "manager": "Rui Duarte",
+   "budget": 0,
+   "wageBudget": 0,
+   "players": []
+  },
+  {
+   "name": "Atlético Goianiense",
+   "shortName": "ATG",
+   "stadium": "Antônio Accioly",
+   "stadiumCapacity": 12500,
+   "city": "Goiânia",
+   "primaryColor": "#0A7D3B",
+   "secondaryColor": "#FFFFFF",
+   "reputation": 57,
+   "manager": "Eduardo Souza",
+   "budget": 0,
+   "wageBudget": 0,
+   "players": []
+  },
+  {
+   "name": "Avaí",
+   "shortName": "AVA",
+   "stadium": "Ressacada",
+   "stadiumCapacity": 17826,
+   "city": "Florianópolis",
+   "primaryColor": "#00838F",
+   "secondaryColor": "#FFFFFF",
+   "reputation": 54,
+   "manager": "Cauan de Almeida",
+   "budget": 0,
+   "wageBudget": 0,
+   "players": []
+  },
+  {
+   "name": "Botafogo-SP",
+   "shortName": "BOA",
+   "stadium": "Santa Cruz",
+   "stadiumCapacity": 29292,
+   "city": "Ribeirão Preto",
+   "primaryColor": "#00838F",
+   "secondaryColor": "#FFFFFF",
+   "reputation": 54,
+   "manager": "Cláudio Tencati",
+   "budget": 0,
+   "wageBudget": 0,
+   "players": []
+  },
+  {
+   "name": "Ceará",
+   "shortName": "CEA",
+   "stadium": "Castelão",
+   "stadiumCapacity": 57876,
+   "city": "Fortaleza",
+   "primaryColor": "#8B1E1E",
+   "secondaryColor": "#FFFFFF",
+   "reputation": 58,
+   "manager": "Mozart",
+   "budget": 0,
+   "wageBudget": 0,
+   "players": [
+    {
+     "firstName": "Rafael",
+     "lastName": "Ramos",
+     "nationality": "Portugal",
+     "age": 30,
+     "positions": [
+      "RB"
+     ],
+     "overall": 64,
+     "potential": 64,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Vinícius",
+     "lastName": "Zanocelo",
+     "nationality": "Brazil",
+     "age": 24,
+     "positions": [
+      "CM",
+      "CDM"
+     ],
+     "overall": 64,
+     "potential": 67,
+     "preferredFoot": "right"
+    }
+   ]
+  },
+  {
+   "name": "CRB",
+   "shortName": "CRB",
+   "stadium": "Rei Pelé",
+   "stadiumCapacity": 17126,
+   "city": "Maceió",
+   "primaryColor": "#EF6C00",
+   "secondaryColor": "#FFFFFF",
+   "reputation": 57,
+   "manager": "Eduardo Barroca",
+   "budget": 0,
+   "wageBudget": 0,
+   "players": []
+  },
+  {
+   "name": "Criciúma",
+   "shortName": "CRI",
+   "stadium": "Heriberto Hülse",
+   "stadiumCapacity": 19225,
+   "city": "Criciúma",
+   "primaryColor": "#111111",
+   "secondaryColor": "#FFFFFF",
+   "reputation": 55,
+   "manager": "Eduardo Baptista",
+   "budget": 0,
+   "wageBudget": 0,
+   "players": []
+  },
+  {
+   "name": "Cuiabá",
+   "shortName": "CUI",
+   "stadium": "Arena Pantanal",
+   "stadiumCapacity": 44000,
+   "city": "Cuiabá",
+   "primaryColor": "#37474F",
+   "secondaryColor": "#FFFFFF",
+   "reputation": 56,
+   "manager": "Eduardo Barros",
+   "budget": 0,
+   "wageBudget": 0,
+   "players": [
+    {
+     "firstName": "Pedro",
+     "lastName": "Henrique",
+     "nationality": "Brazil",
+     "age": 30,
+     "positions": [
+      "ST"
+     ],
+     "overall": 65,
+     "potential": 67,
+     "preferredFoot": "left"
+    },
+    {
+     "firstName": "João",
+     "lastName": "Carlos",
+     "nationality": "Brazil",
+     "age": 23,
+     "positions": [
+      "GK"
+     ],
+     "overall": 61,
+     "potential": 66,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Igor",
+     "lastName": "Inocêncio",
+     "nationality": "Brazil",
+     "age": 30,
+     "positions": [
+      "CB"
+     ],
+     "overall": 65,
+     "potential": 65,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Vitor",
+     "lastName": "Mendes",
+     "nationality": "Brazil",
+     "age": 23,
+     "positions": [
+      "CB"
+     ],
+     "overall": 62,
+     "potential": 64,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "",
+     "lastName": "Calebe",
+     "nationality": "Brazil",
+     "age": 25,
+     "positions": [
+      "CM"
+     ],
+     "overall": 61,
+     "potential": 62,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "",
+     "lastName": "Marlon",
+     "nationality": "Brazil",
+     "age": 27,
+     "positions": [
+      "CB"
+     ],
+     "overall": 65,
+     "potential": 67,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "",
+     "lastName": "Ramon",
+     "nationality": "Brazil",
+     "age": 22,
+     "positions": [
+      "ST"
+     ],
+     "overall": 68,
+     "potential": 75,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "",
+     "lastName": "Pepê",
+     "nationality": "Brazil",
+     "age": 27,
+     "positions": [
+      "CDM"
+     ],
+     "overall": 62,
+     "potential": 62,
+     "preferredFoot": "left"
+    },
+    {
+     "firstName": "",
+     "lastName": "Eliel",
+     "nationality": "Brazil",
+     "age": 31,
+     "positions": [
+      "LW"
+     ],
+     "overall": 61,
+     "potential": 61,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Gustavo",
+     "lastName": "Busatto",
+     "nationality": "Brazil",
+     "age": 24,
+     "positions": [
+      "GK"
+     ],
+     "overall": 66,
+     "potential": 66,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "João",
+     "lastName": "Basso",
+     "nationality": "Brazil",
+     "age": 27,
+     "positions": [
+      "LB"
+     ],
+     "overall": 68,
+     "potential": 69,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Eric",
+     "lastName": "Melo",
+     "nationality": "Brazil",
+     "age": 29,
+     "positions": [
+      "RB"
+     ],
+     "overall": 64,
+     "potential": 64,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "David",
+     "lastName": "Miguel",
+     "nationality": "Brazil",
+     "age": 23,
+     "positions": [
+      "CM"
+     ],
+     "overall": 64,
+     "potential": 67,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Rodrigo",
+     "lastName": "Rodrigues",
+     "nationality": "Brazil",
+     "age": 27,
+     "positions": [
+      "ST"
+     ],
+     "overall": 65,
+     "potential": 65,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Vinícius",
+     "lastName": "Peixoto",
+     "nationality": "Brazil",
+     "age": 22,
+     "positions": [
+      "RW"
+     ],
+     "overall": 66,
+     "potential": 68,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "",
+     "lastName": "Raul",
+     "nationality": "Brazil",
+     "age": 22,
+     "positions": [
+      "CAM"
+     ],
+     "overall": 62,
+     "potential": 66,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Marcelo",
+     "lastName": "Carné",
+     "nationality": "Brazil",
+     "age": 20,
+     "positions": [
+      "GK"
+     ],
+     "overall": 62,
+     "potential": 72,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Alan",
+     "lastName": "Empereur",
+     "nationality": "Brazil",
+     "age": 27,
+     "positions": [
+      "CB"
+     ],
+     "overall": 63,
+     "potential": 65,
+     "preferredFoot": "left"
+    },
+    {
+     "firstName": "Jean",
+     "lastName": "Carlos",
+     "nationality": "Brazil",
+     "age": 32,
+     "positions": [
+      "GK"
+     ],
+     "overall": 67,
+     "potential": 67,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "",
+     "lastName": "Lorenzo",
+     "nationality": "Brazil",
+     "age": 31,
+     "positions": [
+      "LB"
+     ],
+     "overall": 63,
+     "potential": 63,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "",
+     "lastName": "Raylan",
+     "nationality": "Brazil",
+     "age": 24,
+     "positions": [
+      "RB"
+     ],
+     "overall": 66,
+     "potential": 66,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Kauan",
+     "lastName": "Cristtyan",
+     "nationality": "Brazil",
+     "age": 32,
+     "positions": [
+      "ST"
+     ],
+     "overall": 65,
+     "potential": 66,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "João",
+     "lastName": "Araújo",
+     "nationality": "Brazil",
+     "age": 25,
+     "positions": [
+      "CM"
+     ],
+     "overall": 64,
+     "potential": 64,
+     "preferredFoot": "left"
+    },
+    {
+     "firstName": "",
+     "lastName": "Weverson",
+     "nationality": "Brazil",
+     "age": 32,
+     "positions": [
+      "LM"
+     ],
+     "overall": 63,
+     "potential": 64,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "",
+     "lastName": "Tarcísio",
+     "nationality": "Brazil",
+     "age": 24,
+     "positions": [
+      "CB"
+     ],
+     "overall": 64,
+     "potential": 66,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Wesley",
+     "lastName": "Dias",
+     "nationality": "Brazil",
+     "age": 27,
+     "positions": [
+      "RM"
+     ],
+     "overall": 64,
+     "potential": 65,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Jean",
+     "lastName": "Dias",
+     "nationality": "Brazil",
+     "age": 31,
+     "positions": [
+      "CF"
+     ],
+     "overall": 63,
+     "potential": 63,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Pedro",
+     "lastName": "Mello",
+     "nationality": "Brazil",
+     "age": 26,
+     "positions": [
+      "GK"
+     ],
+     "overall": 60,
+     "potential": 60,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Fábio",
+     "lastName": "Gomes",
+     "nationality": "Brazil",
+     "age": 18,
+     "positions": [
+      "LW"
+     ],
+     "overall": 61,
+     "potential": 65,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Luis",
+     "lastName": "Soares",
+     "nationality": "Brazil",
+     "age": 21,
+     "positions": [
+      "CB"
+     ],
+     "overall": 62,
+     "potential": 71,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Luiz",
+     "lastName": "Otávio",
+     "nationality": "Brazil",
+     "age": 27,
+     "positions": [
+      "CDM"
+     ],
+     "overall": 68,
+     "potential": 68,
+     "preferredFoot": "left"
+    },
+    {
+     "firstName": "Nathan",
+     "lastName": "Cruz",
+     "nationality": "Brazil",
+     "age": 23,
+     "positions": [
+      "RW"
+     ],
+     "overall": 68,
+     "potential": 77,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "",
+     "lastName": "Vitão",
+     "nationality": "Brazil",
+     "age": 23,
+     "positions": [
+      "CB"
+     ],
+     "overall": 61,
+     "potential": 64,
+     "preferredFoot": "left"
+    },
+    {
+     "firstName": "Luiz",
+     "lastName": "Felipe",
+     "nationality": "Brazil",
+     "age": 26,
+     "positions": [
+      "CAM"
+     ],
+     "overall": 65,
+     "potential": 65,
+     "preferredFoot": "right"
+    }
+   ]
+  },
+  {
+   "name": "Fortaleza",
+   "shortName": "FOT",
+   "stadium": "Castelão",
+   "stadiumCapacity": 57876,
+   "city": "Fortaleza",
+   "primaryColor": "#111111",
+   "secondaryColor": "#FFFFFF",
+   "reputation": 54,
+   "manager": "Thiago Carpini",
+   "budget": 0,
+   "wageBudget": 0,
+   "players": [
+    {
+     "firstName": "Lucas",
+     "lastName": "Sasha",
+     "nationality": "Brazil",
+     "age": 35,
+     "positions": [
+      "CDM",
+      "CM"
+     ],
+     "overall": 65,
+     "potential": 65,
+     "preferredFoot": "right"
+    }
+   ]
+  },
+  {
+   "name": "Goiás",
+   "shortName": "GOI",
+   "stadium": "Estádio da Serrinha",
+   "stadiumCapacity": 14450,
+   "city": "Goiânia",
+   "primaryColor": "#8B1E1E",
+   "secondaryColor": "#FFFFFF",
+   "reputation": 58,
+   "manager": "Daniel Paulista",
+   "budget": 0,
+   "wageBudget": 0,
+   "players": [
+    {
+     "firstName": "",
+     "lastName": "Tadeu",
+     "nationality": "Brazil",
+     "age": 33,
+     "positions": [
+      "GK"
+     ],
+     "overall": 64,
+     "potential": 64,
+     "preferredFoot": "right",
+     "height": 188
+    }
+   ]
+  },
+  {
+   "name": "Juventude",
+   "shortName": "JUE",
+   "stadium": "Alfredo Jaconi",
+   "stadiumCapacity": 19924,
+   "city": "Caxias do Sul",
+   "primaryColor": "#C8102E",
+   "secondaryColor": "#FFFFFF",
+   "reputation": 58,
+   "manager": "Maurício Barbieri",
+   "budget": 0,
+   "wageBudget": 0,
+   "players": [
+    {
+     "firstName": "",
+     "lastName": "Jandrei",
+     "nationality": "Brazil",
+     "age": 32,
+     "positions": [
+      "GK"
+     ],
+     "overall": 64,
+     "potential": 64,
+     "preferredFoot": "right",
+     "height": 188
+    },
+    {
+     "firstName": "Rodrigo",
+     "lastName": "Sam",
+     "nationality": "Brazil",
+     "age": 28,
+     "positions": [
+      "CB"
+     ],
+     "overall": 63,
+     "potential": 64,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "",
+     "lastName": "Messias",
+     "nationality": "Brazil",
+     "age": 30,
+     "positions": [
+      "CB"
+     ],
+     "overall": 64,
+     "potential": 64,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Raí",
+     "lastName": "Ramos",
+     "nationality": "Brazil",
+     "age": 30,
+     "positions": [
+      "RB"
+     ],
+     "overall": 62,
+     "potential": 62,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "",
+     "lastName": "Aderlan",
+     "nationality": "Brazil",
+     "age": 34,
+     "positions": [
+      "RB"
+     ],
+     "overall": 61,
+     "potential": 61,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Lucas",
+     "lastName": "Mineiro",
+     "nationality": "Brazil",
+     "age": 29,
+     "positions": [
+      "CDM",
+      "CM"
+     ],
+     "overall": 64,
+     "potential": 64,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Pablo",
+     "lastName": "Roberto",
+     "nationality": "Brazil",
+     "age": 27,
+     "positions": [
+      "CAM",
+      "CM"
+     ],
+     "overall": 63,
+     "potential": 64,
+     "preferredFoot": "left"
+    },
+    {
+     "firstName": "Alisson",
+     "lastName": "Safira",
+     "nationality": "Brazil",
+     "age": 32,
+     "positions": [
+      "ST"
+     ],
+     "overall": 63,
+     "potential": 63,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Alan",
+     "lastName": "Kardec",
+     "nationality": "Brazil",
+     "age": 36,
+     "positions": [
+      "ST"
+     ],
+     "overall": 62,
+     "potential": 62,
+     "preferredFoot": "left",
+     "height": 187
+    }
+   ]
+  },
+  {
+   "name": "Londrina",
+   "shortName": "LON",
+   "stadium": "Estádio do Café",
+   "stadiumCapacity": 31000,
+   "city": "Londrina",
+   "primaryColor": "#0B3D91",
+   "secondaryColor": "#FFFFFF",
+   "reputation": 55,
+   "manager": "Roger Silva",
+   "budget": 0,
+   "wageBudget": 0,
+   "players": []
+  },
+  {
+   "name": "Náutico",
+   "shortName": "NAU",
+   "stadium": "Aflitos",
+   "stadiumCapacity": 22856,
+   "city": "Recife",
+   "primaryColor": "#0B3D91",
+   "secondaryColor": "#FFFFFF",
+   "reputation": 56,
+   "manager": "Hélio dos Anjos",
+   "budget": 0,
+   "wageBudget": 0,
+   "players": []
+  },
+  {
+   "name": "Novorizontino",
+   "shortName": "NOV",
+   "stadium": "Doutor Jorge Ismael de Biasi",
+   "stadiumCapacity": 16000,
+   "city": "Novo Horizonte",
+   "primaryColor": "#00838F",
+   "secondaryColor": "#FFFFFF",
+   "reputation": 59,
+   "manager": "Enderson Moreira",
+   "budget": 0,
+   "wageBudget": 0,
+   "players": [
+    {
+     "firstName": "",
+     "lastName": "Jordi",
+     "nationality": "Brazil",
+     "age": 31,
+     "positions": [
+      "GK"
+     ],
+     "overall": 64,
+     "potential": 64,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Luís",
+     "lastName": "Oyama",
+     "nationality": "Brazil",
+     "age": 28,
+     "positions": [
+      "CDM",
+      "CM"
+     ],
+     "overall": 64,
+     "potential": 65,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Matheus",
+     "lastName": "Bianqui",
+     "nationality": "Brazil",
+     "age": 25,
+     "positions": [
+      "CM",
+      "CAM"
+     ],
+     "overall": 63,
+     "potential": 66,
+     "preferredFoot": "right"
+    }
+   ]
+  },
+  {
+   "name": "Operário Ferroviário",
+   "shortName": "OPF",
+   "stadium": "Germano Krüger",
+   "stadiumCapacity": 10632,
+   "city": "Ponta Grossa",
+   "primaryColor": "#8B1E1E",
+   "secondaryColor": "#FFFFFF",
+   "reputation": 55,
+   "manager": "Alex de Souza",
+   "budget": 0,
+   "wageBudget": 0,
+   "players": []
+  },
+  {
+   "name": "Ponte Preta",
+   "shortName": "POP",
+   "stadium": "Moisés Lucarelli",
+   "stadiumCapacity": 19728,
+   "city": "Campinas",
+   "primaryColor": "#F5A300",
+   "secondaryColor": "#FFFFFF",
+   "reputation": 56,
+   "manager": "Marcelo Fernandes",
+   "budget": 0,
+   "wageBudget": 0,
+   "players": []
+  },
+  {
+   "name": "São Bernardo",
+   "shortName": "SAE",
+   "stadium": "1º de Maio",
+   "stadiumCapacity": 15159,
+   "city": "São Bernardo do Campo",
+   "primaryColor": "#37474F",
+   "secondaryColor": "#FFFFFF",
+   "reputation": 55,
+   "manager": "Ricardo Catalá",
+   "budget": 0,
+   "wageBudget": 0,
+   "players": []
+  },
+  {
+   "name": "Sport",
+   "shortName": "SPR",
+   "stadium": "Ilha do Retiro",
+   "stadiumCapacity": 32983,
+   "city": "Recife",
+   "primaryColor": "#F5A300",
+   "secondaryColor": "#FFFFFF",
+   "reputation": 59,
+   "manager": "Mariano Soso",
+   "budget": 0,
+   "wageBudget": 0,
+   "players": [
+    {
+     "firstName": "",
+     "lastName": "Biel",
+     "nationality": "Brazil",
+     "age": 25,
+     "positions": [
+      "LW"
+     ],
+     "overall": 71,
+     "potential": 75,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Patrick",
+     "lastName": "de Paula",
+     "nationality": "Brazil",
+     "age": 27,
+     "positions": [
+      "CDM"
+     ],
+     "overall": 68,
+     "potential": 72,
+     "preferredFoot": "left"
+    },
+    {
+     "firstName": "Murilo",
+     "lastName": "Rhikman",
+     "nationality": "Brazil",
+     "age": 20,
+     "positions": [
+      "CDM"
+     ],
+     "overall": 58,
+     "potential": 70,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Neto",
+     "lastName": "Pessoa",
+     "nationality": "Brazil",
+     "age": 32,
+     "positions": [
+      "ST"
+     ],
+     "overall": 56,
+     "potential": 56,
+     "preferredFoot": "left"
+    },
+    {
+     "firstName": "Diego",
+     "lastName": "Hernández",
+     "nationality": "Uruguay",
+     "age": 26,
+     "positions": [
+      "LW"
+     ],
+     "overall": 65,
+     "potential": 69,
+     "preferredFoot": "left"
+    },
+    {
+     "firstName": "Willian",
+     "lastName": "Oliveira",
+     "nationality": "Brazil",
+     "age": 33,
+     "positions": [
+      "CDM"
+     ],
+     "overall": 55,
+     "potential": 55,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Kayky",
+     "lastName": "Almeida",
+     "nationality": "Brazil",
+     "age": 21,
+     "positions": [
+      "CB"
+     ],
+     "overall": 61,
+     "potential": 73,
+     "preferredFoot": "left"
+    },
+    {
+     "firstName": "",
+     "lastName": "Rafinha",
+     "nationality": "Spain",
+     "age": 29,
+     "positions": [
+      "CF"
+     ],
+     "overall": 52,
+     "potential": 54,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Dudu",
+     "lastName": "Teodora",
+     "nationality": "Brazil",
+     "age": 27,
+     "positions": [
+      "ST"
+     ],
+     "overall": 62,
+     "potential": 66,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Fernando",
+     "lastName": "Sobral",
+     "nationality": "Brazil",
+     "age": 32,
+     "positions": [
+      "CM"
+     ],
+     "overall": 65,
+     "potential": 65,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Marcelo",
+     "lastName": "Ajul",
+     "nationality": "Brazil",
+     "age": 21,
+     "positions": [
+      "CB"
+     ],
+     "overall": 59,
+     "potential": 69,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Marcelo",
+     "lastName": "Benevenuto",
+     "nationality": "Brazil",
+     "age": 28,
+     "positions": [
+      "CB"
+     ],
+     "overall": 59,
+     "potential": 61,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Juan",
+     "lastName": "Alano",
+     "nationality": "Brazil",
+     "age": 23,
+     "positions": [
+      "CM"
+     ],
+     "overall": 54,
+     "potential": 59,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Pedro",
+     "lastName": "Perotti",
+     "nationality": "Brazil",
+     "age": 21,
+     "positions": [
+      "ST"
+     ],
+     "overall": 59,
+     "potential": 62,
+     "preferredFoot": "left"
+    },
+    {
+     "firstName": "Carlos",
+     "lastName": "de Pena",
+     "nationality": "Uruguay",
+     "age": 24,
+     "positions": [
+      "CDM"
+     ],
+     "overall": 59,
+     "potential": 61,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "",
+     "lastName": "Denis",
+     "nationality": "Brazil",
+     "age": 22,
+     "positions": [
+      "GK"
+     ],
+     "overall": 55,
+     "potential": 65,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "",
+     "lastName": "Brenno",
+     "nationality": "Brazil",
+     "age": 31,
+     "positions": [
+      "GK"
+     ],
+     "overall": 58,
+     "potential": 58,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Zé",
+     "lastName": "Gabriel",
+     "nationality": "Brazil",
+     "age": 23,
+     "positions": [
+      "CM"
+     ],
+     "overall": 56,
+     "potential": 64,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "",
+     "lastName": "Clayson",
+     "nationality": "Brazil",
+     "age": 21,
+     "positions": [
+      "LW"
+     ],
+     "overall": 54,
+     "potential": 64,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Thiago",
+     "lastName": "Couto",
+     "nationality": "Brazil",
+     "age": 29,
+     "positions": [
+      "GK"
+     ],
+     "overall": 55,
+     "potential": 57,
+     "preferredFoot": "left"
+    },
+    {
+     "firstName": "",
+     "lastName": "Claudinho",
+     "nationality": "Brazil",
+     "age": 26,
+     "positions": [
+      "CB"
+     ],
+     "overall": 53,
+     "potential": 55,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "",
+     "lastName": "Habraão",
+     "nationality": "Brazil",
+     "age": 23,
+     "positions": [
+      "LB"
+     ],
+     "overall": 55,
+     "potential": 59,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Chrystian",
+     "lastName": "Barletta",
+     "nationality": "Brazil",
+     "age": 21,
+     "positions": [
+      "ST"
+     ],
+     "overall": 53,
+     "potential": 61,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Marlon",
+     "lastName": "Douglas",
+     "nationality": "Brazil",
+     "age": 21,
+     "positions": [
+      "RW"
+     ],
+     "overall": 54,
+     "potential": 59,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "",
+     "lastName": "Adriano",
+     "nationality": "Brazil",
+     "age": 23,
+     "positions": [
+      "GK"
+     ],
+     "overall": 53,
+     "potential": 62,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Fábio",
+     "lastName": "Matheus",
+     "nationality": "Brazil",
+     "age": 21,
+     "positions": [
+      "CAM"
+     ],
+     "overall": 55,
+     "potential": 63,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "",
+     "lastName": "Adriel",
+     "nationality": "Brazil",
+     "age": 23,
+     "positions": [
+      "CM"
+     ],
+     "overall": 59,
+     "potential": 69,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "",
+     "lastName": "Felipinho",
+     "nationality": "Brazil",
+     "age": 26,
+     "positions": [
+      "RB"
+     ],
+     "overall": 56,
+     "potential": 58,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "",
+     "lastName": "Patrick",
+     "nationality": "Brazil",
+     "age": 21,
+     "positions": [
+      "CB"
+     ],
+     "overall": 57,
+     "potential": 66,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Augusto",
+     "lastName": "Pucci",
+     "nationality": "Brazil",
+     "age": 27,
+     "positions": [
+      "LB"
+     ],
+     "overall": 56,
+     "potential": 57,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Raí",
+     "lastName": "Lopes",
+     "nationality": "Brazil",
+     "age": 22,
+     "positions": [
+      "RB"
+     ],
+     "overall": 54,
+     "potential": 62,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Kervin",
+     "lastName": "Andrade",
+     "nationality": "Venezuela",
+     "age": 29,
+     "positions": [
+      "LM"
+     ],
+     "overall": 54,
+     "potential": 56,
+     "preferredFoot": "right"
+    },
+    {
+     "firstName": "Edson",
+     "lastName": "Lucas",
+     "nationality": "Brazil",
+     "age": 30,
+     "positions": [
+      "CB"
+     ],
+     "overall": 55,
+     "potential": 55,
+     "preferredFoot": "left"
+    }
+   ]
+  },
+  {
+   "name": "Vila Nova",
+   "shortName": "VIN",
+   "stadium": "Onésio Brasileiro Alvarenga",
+   "stadiumCapacity": 6500,
+   "city": "Goiânia",
+   "primaryColor": "#8B1E1E",
+   "secondaryColor": "#FFFFFF",
+   "reputation": 55,
+   "manager": "Umberto Louzer",
+   "budget": 0,
+   "wageBudget": 0,
+   "players": []
+  }
+ ]
+}

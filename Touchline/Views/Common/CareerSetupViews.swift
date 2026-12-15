@@ -412,12 +412,16 @@ public struct ClubSelectView: View {
     @State private var tier: LeagueTier = .eng1
     @State private var preview: Club?
     @State private var didPickDefaults = false
+    /// Men's or women's football.
+    @State private var womens = false
 
     private var searching: Bool { !searchText.trimmingCharacters(in: .whitespaces).isEmpty }
 
+    private var hasWomensFootball: Bool { gameState.clubs.contains { $0.isWomen } }
+
     private var countries: [LeagueCountry] {
         let present = Set(gameState.clubs.map { $0.leagueTier.country })
-        return LeagueCountry.allCases.filter { present.contains($0) }
+        return LeagueCountry.allCases.filter { present.contains($0) && $0.isWomen == womens }
     }
 
     private func tiers(of country: LeagueCountry) -> [LeagueTier] {
@@ -446,6 +450,12 @@ public struct ClubSelectView: View {
                                 subtitle: "Every club is open to you. Big clubs bring big budgets and a board that expects trophies; smaller clubs give you time to build.")
 
                 if !searching {
+                    if hasWomensFootball {
+                        filterRow(title: "Football") {
+                            SetupChip(title: "Men's", selected: !womens) { switchGame(women: false) }
+                            SetupChip(title: "Women's", selected: womens) { switchGame(women: true) }
+                        }
+                    }
                     filterRow(title: "Country") {
                         ForEach(countries) { c in
                             SetupChip(title: c.displayName, selected: c == country) {
@@ -494,6 +504,14 @@ public struct ClubSelectView: View {
             didPickDefaults = true
             if !countries.contains(country), let first = countries.first { country = first }
             if !tiers(of: country).contains(tier), let first = tiers(of: country).first { tier = first }
+        }
+    }
+
+    private func switchGame(women: Bool) {
+        womens = women
+        if let first = countries.first {
+            country = first
+            tier = tiers(of: first).first ?? tier
         }
     }
 

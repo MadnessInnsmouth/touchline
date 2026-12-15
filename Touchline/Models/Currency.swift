@@ -25,6 +25,8 @@ public struct Currency: Equatable {
     public static var active: Currency = .pound
 
     public static func of(_ country: LeagueCountry) -> Currency {
+        // A women's league uses its nation's money.
+        if country.isWomen { return of(country.baseCountry) }
         switch country {
         case .england, .scotland: return .pound
         case .spain, .italy, .germany, .france, .portugal, .netherlands, .belgium, .austria, .croatia, .greece:
